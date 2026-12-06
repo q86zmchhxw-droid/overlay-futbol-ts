@@ -1,4 +1,3 @@
-// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
 // Paletas de colores (lógica en comun/paletas.ts).
 // Las secciones del panel se unen en orden en un solo bloque al compilar (ver orden.json).
 // ---- paletas de colores: ARFA (la original) + 20 más + las que guarde el usuario ----
@@ -18,10 +17,10 @@ function paintPalettes() {
   const cur = all.find(palIsCur); const sm = $('sum-colores'); if (sm) sm.textContent = cur ? 'Paleta: ' + cur.n : 'Colores personalizados';
 }
 $('palGrid').addEventListener('click', e => {
-  const g = $('palGrid'), d = e.target.closest('[data-paldel]');
-  if (d) { e.stopPropagation(); const p = g._all[+d.dataset.paldel]; Paletas.borrar(S, p.n); commit(); return; }
-  const b = e.target.closest('[data-pal]'); if (!b) return;
-  const p = g._all[+b.dataset.pal]; if (p && !palIsCur(p)) applyPalette(p);
+  const g = $('palGrid'), d = (e.target as ElementoUI).closest<ElementoUI>('[data-paldel]');
+  if (d) { e.stopPropagation(); const p = g._all![+d.dataset.paldel!]; Paletas.borrar(S, p.n); commit(); return; }
+  const b = (e.target as ElementoUI).closest<ElementoUI>('[data-pal]'); if (!b) return;
+  const p = g._all![+b.dataset.pal!]; if (p && !palIsCur(p)) applyPalette(p);
 });
 $('palSave').onclick = () => {
   const r = Paletas.guardarActual(S, $('palName').value);

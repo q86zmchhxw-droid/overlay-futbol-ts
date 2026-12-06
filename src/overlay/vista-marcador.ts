@@ -1,47 +1,46 @@
-// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
 // Vista del marcador: dibujo general (render), tarjetas, penales y goles.
 // Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
 function render(fresh) {
   const P = prev;
   const safe = f => { try { f(); } catch (e) { console.error('overlay:', e); } };
-  safe(() => document.body.classList.toggle('lite', !!S.lite));
-  safe(() => { const b = document.body.classList, z = ['s','m','l'].includes(S.bugSize) ? S.bugSize : 'm', f = ['classic','pill','angular'].includes(S.bugShape) ? S.bugShape : 'classic';
+  safe(() => document.body.classList.toggle('lite', !!S!.lite));
+  safe(() => { const b = document.body.classList, z = ['s','m','l'].includes(S!.bugSize) ? S!.bugSize : 'm', f = ['classic','pill','angular'].includes(S!.bugShape) ? S!.bugShape : 'classic';
     ['s','m','l'].forEach(k => b.toggle('bug-' + k, k === z)); ['classic','pill','angular'].forEach(k => b.toggle('shape-' + k, k === f)); });
   // 1. eventos primero (gol y tarjeta), así ningún otro error los puede bloquear
-  safe(() => { if (fresh && P && S.goal && S.goal.id && S.goal.id !== (P.goal || {}).id) playGoal(S.goal.team); });
-  safe(() => { if (fresh && P && S.show.bug && S.cardEv && S.cardEv.id && S.cardEv.id !== (P.cardEv || {}).id) playCard(S.cardEv); });
+  safe(() => { if (fresh && P && S!.goal && S!.goal.id && S!.goal.id !== (P.goal || {}).id) playGoal(S!.goal.team); });
+  safe(() => { if (fresh && P && S!.show.bug && S!.cardEv && S!.cardEv.id && S!.cardEv.id !== (P.cardEv || {}).id) playCard(S!.cardEv); });
   safe(paintLogos);
   // 2. cada parte se dibuja por separado
   safe(() => {
     const r = document.documentElement.style;
-    r.setProperty('--main', S.colors.main); r.setProperty('--dark', S.colors.dark); r.setProperty('--accent', S.colors.accent);
-    document.querySelectorAll('[data-t]').forEach(e => e.textContent = get(S, e.dataset.t) ?? '');
+    r.setProperty('--main', S!.colors.main); r.setProperty('--dark', S!.colors.dark); r.setProperty('--accent', S!.colors.accent);
+    document.querySelectorAll<ElementoUI>('[data-t]').forEach(e => e.textContent = get(S, e.dataset.t) ?? '');
   });
   safe(() => {
-    if (P) { bump($('s1'), S.team1.score); bump($('s2'), S.team2.score); }
-    else { $('s1').textContent = S.team1.score; $('s2').textContent = S.team2.score; }
-    document.querySelectorAll('.r1').forEach(e => e.textContent = S.team1.score);
-    document.querySelectorAll('.r2').forEach(e => e.textContent = S.team2.score);
+    if (P) { bump($('s1'), S!.team1.score); bump($('s2'), S!.team2.score); }
+    else { $('s1').textContent = String(S!.team1.score); $('s2').textContent = String(S!.team2.score); }
+    document.querySelectorAll<ElementoUI>('.r1').forEach(e => e.textContent = String(S!.team1.score));
+    document.querySelectorAll<ElementoUI>('.r2').forEach(e => e.textContent = String(S!.team2.score));
   });
-  safe(() => toggle($('bug'), S.show.bug, P ? P.show.bug : false));
-  safe(() => toggle($('intro'), S.show.intro, P ? P.show.intro : false));
+  safe(() => toggle($('bug'), S!.show.bug, P ? P.show.bug : false));
+  safe(() => toggle($('intro'), S!.show.intro, P ? P.show.intro : false));
   safe(() => {
     const card = s => s && (s.show.result || s.show.half);
-    $('resHead').textContent = S.show.half ? S.halfTitle : S.resultTitle;
+    $('resHead').textContent = S!.show.half ? S!.halfTitle : S!.resultTitle;
     toggle($('result'), card(S), card(P));
     // resultado final empatado con penales: se indican los penales junto al marcador
-    const F = TND_final(S, L), pe = $('resPen'), v = F.pen && !S.show.half ? `PENALES ${F.m[0].pens} - ${F.m[1].pens}` : '';
+    const F = TND_final(S!, L), pe = $('resPen'), v = F.pen && !S!.show.half ? `PENALES ${F.m[0].pens} - ${F.m[1].pens}` : '';
     if (pe.textContent !== v) pe.textContent = v; pe.classList.toggle('hidden', !v);
   });
   safe(() => { paintCards(1); paintCards(2); });
-  safe(() => $('led').classList.toggle('on', !!S.clock.running));
-  safe(() => { const foot = $('resFoot'); foot.textContent = S.stadium || ''; foot.classList.toggle('hidden', !(S.show.half && S.stadium)); });
-  safe(() => toggle($('pens'), !!S.show.pens, P ? !!P.show.pens : false));
+  safe(() => $('led').classList.toggle('on', !!S!.clock.running));
+  safe(() => { const foot = $('resFoot'); foot.textContent = S!.stadium || ''; foot.classList.toggle('hidden', !(S!.show.half && S!.stadium)); });
+  safe(() => toggle($('pens'), !!S!.show.pens, P ? !!P.show.pens : false));
   safe(paintPens);
   safe(paintGoals);
   safe(() => {
-    const lu = S.show.lineup || 0, plu = P ? (P.show.lineup || 0) : 0;
-    if (lu && (lu !== plu || !P || JSON.stringify([S['team' + lu].xi, S['team' + lu].subs]) !== JSON.stringify([P['team' + lu].xi, P['team' + lu].subs]) || S['team' + lu].name !== P['team' + lu].name || S.lineupMode !== P.lineupMode || S['team' + lu].formation !== P['team' + lu].formation || S['team' + lu].logo !== P['team' + lu].logo || S['team' + lu].kit !== P['team' + lu].kit)) paintLineup(lu);
+    const lu = S!.show.lineup || 0, plu = P ? (P.show.lineup || 0) : 0;
+    if (lu && (lu !== plu || !P || JSON.stringify([S!['team' + lu].xi, S!['team' + lu].subs]) !== JSON.stringify([P['team' + lu].xi, P['team' + lu].subs]) || S!['team' + lu].name !== P['team' + lu].name || S!.lineupMode !== P.lineupMode || S!['team' + lu].formation !== P['team' + lu].formation || S!['team' + lu].logo !== P['team' + lu].logo || S!['team' + lu].kit !== P['team' + lu].kit)) paintLineup(lu);
     if (lu && plu && lu !== plu) { const el = $('lineup'); el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
     toggle($('lineup'), !!lu, !!plu);
     safe(() => renderFans(P));
@@ -52,20 +51,20 @@ function render(fresh) {
   safe(tandaSync);
   safe(() => {
     const ad = $('added'), was = P ? P.added : 0;
-    if (S.added > 0) { ad.textContent = '+' + S.added; if (!(was > 0)) { ad.classList.remove('hidden', 'show'); void ad.offsetWidth; ad.classList.add('show'); } }
+    if (S!.added > 0) { ad.textContent = '+' + S!.added; if (!(was > 0)) { ad.classList.remove('hidden', 'show'); void ad.offsetWidth; ad.classList.add('show'); } }
     else ad.classList.add('hidden');
   });
   prev = structuredClone(S);
 }
 
 function paintCards(n) {
-  const t = S['team' + n], p = prev && prev['team' + n], box = $('c' + n);
-  const items = [];
+  const t = S!['team' + n], p = prev && prev['team' + n], box = $('c' + n);
+  const items: [string, number, boolean][] = [];
   if (t.yellow > 0) items.push(['y', t.yellow, !p || t.yellow > (p.yellow || 0)]);
   if (t.red > 0) items.push(['r', t.red, !p || t.red > (p.red || 0)]);
   if (n === 2) items.reverse();
   box.innerHTML = '';
-  items.forEach(([c, v, isNew]) => { const i = document.createElement('i'); i.className = c + (isNew && prev ? ' pop' : ''); i.textContent = v; box.appendChild(i); });
+  items.forEach(([c, v, isNew]) => { const i = document.createElement('i'); i.className = c + (isNew && prev ? ' pop' : ''); i.textContent = String(v); box.appendChild(i); });
 }
 
 // colores de cada lado según la camiseta del equipo (Quillota azul, Los Placeres amarillo)
@@ -79,10 +78,10 @@ function penWinner(a, b, reg) {
   if (na === nb && ga !== gb) return ga > gb ? 1 : 2; return 0;
 }
 function paintPens() {
-  const P = S.pens || { t1: [], t2: [], slots: 5 }, PP = prev && prev.pens, el = $('pens');
-  const style = S.pensStyle === 'bar' ? 'bar' : 'duel';
+  const P = S!.pens || { t1: [], t2: [], slots: 5 }, PP = prev && prev.pens, el = $('pens');
+  const style = S!.pensStyle === 'bar' ? 'bar' : 'duel';
   el.classList.toggle('st-duel', style === 'duel'); el.classList.toggle('st-bar', style === 'bar');
-  [1, 2].forEach(n => { const c = PEN_COL[S['team' + n].kit] || PEN_COL[n === 1 ? 'qui' : 'aflp'], k = n === 1 ? 'a' : 'b';
+  [1, 2].forEach(n => { const c = PEN_COL[S!['team' + n].kit] || PEN_COL[n === 1 ? 'qui' : 'aflp'], k = n === 1 ? 'a' : 'b';
     el.style.setProperty('--p' + k, c[0]); el.style.setProperty('--p' + k + '2', c[1]); el.style.setProperty('--p' + k + 'fg', c[2]);
     $('pS' + n).classList.toggle('dk', c[2] !== '#fff'); });
   const a = P.t1 || [], b = P.t2 || [], w = penWinner(a, b, 5);
@@ -99,14 +98,15 @@ function paintPens() {
     [$('pc' + n), $('pn' + n)].forEach(e => { if (e.textContent !== goals) { e.textContent = goals; if (prev && goals !== oldG) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } } });
     $('pS' + n).classList.toggle('win', w === n); $('pT' + n).classList.toggle('win', w === n);
   });
-  $('pbl').textContent = w ? 'GANA ' + (S['team' + w].abbr || '') : 'PENALES';
+  $('pbl').textContent = w ? 'GANA ' + (S!['team' + w].abbr || '') : 'PENALES';
 }
 
 
-function esc(x) { return String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+const ESC_HTML: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+function esc(x) { return String(x).replace(/[&<>"']/g, c => ESC_HTML[c]); }
 function paintGoals() {
   [1, 2].forEach(n => {
-    const g = (S['team' + n].goals || []);
+    const g = (S!['team' + n].goals || []);
     $('gl' + n).innerHTML = g.map(x => `<div>⚽ <b>${esc(x.min || '')}${x.min ? "'" : ''}</b>${esc((x.name || '').replace(/^\s*\d{1,3}\s*[-.)·:]?\s+/, '').toLocaleUpperCase('es-CL'))}</div>`).join('');
   });
 }

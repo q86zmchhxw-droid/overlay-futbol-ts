@@ -13,6 +13,8 @@ Estado del refactoring y estructura del código: [PLAN.md](PLAN.md).
 - 🔒 **Partido en curso:** al iniciar el cronómetro, Pre-partido (equipos, formaciones, holograma, textos, logos, colores) queda bloqueado para evitar cambios por error. El candado de la cabecera lo quita (con confirmación).
 - 📚 **Biblioteca:** datos con `{llaves}` usables en cualquier texto (al escribir `{` aparece la lista), logos con "usar como Local / Visita / Torneo", imágenes (botón 📚 en el editor de la tanda) y videos propios (se suben a este repositorio y OBS los descarga solo; bloque "Video de la Biblioteca").
 - 📥 **Importar** los datos de la versión actual.
+- 🌙/☀️ **Modo noche y día** del panel.
+- 📶 **Redes 3G/4G:** avisos livianos (solo lo que cambió), música y videos listos de antemano, copias en el disco de OBS y medidor en Sistema → Conexión con OBS.
 
 ## Desarrollo
 - Código en `src/` (TypeScript) → se compila a `js/`. Estilos en `estilos/`.

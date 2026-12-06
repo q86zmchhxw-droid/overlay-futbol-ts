@@ -33,7 +33,7 @@ const TND_TYPES: Record<string, { name: string; sync?: string; f: CampoTanda[] }
   avC:   { name: 'Muro de auspiciadores', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['items', 'Auspiciadores (hasta 9)', 'list', [['img', 'Logo', 'img'], ['icon', 'Ícono (emoji)', 'text'], ['name', 'Nombre', 'text'], ['cat', 'Rubro', 'text'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text']], 9]] },
   promo: { name: 'Autopromoción', f: [['q1', 'Pregunta', 'text'], ['q2', 'Pregunta (destacado)', 'text'], ['items', 'Lista (una por línea)', 'area'], ['media', 'Pantalla inclinada', 'sel', [['draw', '🏟️ Dibujo: cancha con el marcador'], ['video', '🎬 Video: 2 repeticiones en secuencia y bucle'], ['photo', '🖼️ Foto: la que subas abajo']]], ['img', 'Foto (para la opción Foto)', 'img'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text']] },
   tor:   { name: 'Próximos partidos', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['items', 'Partidos (hasta 4)', 'list', [['date', 'Fecha', 'text'], ['time', 'Hora', 'text'], ['home', 'Local', 'text'], ['away', 'Visita', 'text']], 4], ['msg', 'Mensaje final', 'text']] },
-  vArfa: { name: 'Video ARFA SUB 17', sync: 'Video a pantalla completa, sin sonido. Dura lo que dura el video.', f: [['clip', 'Versión', 'sel', [['arfa-verde', '🟢 Verde'], ['arfa-azul', '🔵 Azul']]]] },
+  vArfa: { name: 'Video ARFA SUB 17', sync: 'Video a pantalla completa, sin sonido. Dura lo que dura el video.', f: [['clip', 'Versión', 'sel', [['arfa-verde', '🟢 Verde']]]] },
   vPva:  { name: 'Video PVA SPORT', sync: 'Video a pantalla completa, sin sonido. Dura lo que dura el video.', f: [['clip', 'Versión', 'sel', [['pva-negro', '⚫ Negro'], ['pva-rojo', '🔴 Rojo vino'], ['pva-azul', '🔵 Azul'], ['pva-negro-v2', '⚫ Negro · versión 2']]]] },
   vUser: { name: 'Video de la Biblioteca', sync: 'Un video que subiste en la pestaña Biblioteca. Pantalla completa, sin sonido. Dura lo que dura el video.', f: [['clip', 'Video', 'sel', [['', '— Aún no hay videos en la Biblioteca —']]]] },
   close: { name: 'Cortina de salida', sync: 'Los escudos son los de los equipos del marcador.', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['secs', 'Segundos de cuenta regresiva', 'num']] }
@@ -109,6 +109,7 @@ function TND_fix(T: Tanda | null | undefined): Tanda {
     const P = T.profiles[k] = Object.assign({ stripT: def[k].stripT }, T.profiles[k] || def[k]);
     P.blocks = (Array.isArray(P.blocks) ? P.blocks : def[k].blocks).filter(b => b && TND_TYPES[b.type]).map(b => Object.assign({ id: TND_id(), on: true, label: '' }, JSON.parse(JSON.stringify(TND_BASE[b.type])), b));
     P.blocks.forEach(b => { if (seen.has(b.id)) b.id = TND_id(); seen.add(b.id); });
+    P.blocks.forEach(b => { if (b.type === 'vArfa' && !TND_CLIPS[b.clip]) b.clip = 'arfa-verde'; });   // versión retirada (ARFA Azul) → Verde
   }
   return TND_useProf(T, prev || 'ent');
 }
@@ -120,7 +121,7 @@ const TND_TPL: readonly { type: string; ic: string; desc: string; b: Partial<Blo
   { type: 'avC', ic: '🧱', desc: 'Logos de todos los auspiciadores', b: { small: 'GRACIAS A', title: 'AUSPICIAN ESTA TRANSMISIÓN', items: [{ img: '', icon: '⭐', name: 'AUSPICIADOR 1', cat: 'RUBRO' }, { img: '', icon: '⭐', name: 'AUSPICIADOR 2', cat: 'RUBRO' }, { img: '', icon: '⭐', name: 'AUSPICIADOR 3', cat: 'RUBRO' }] } }
 ];
 // Videos propios (1080p, sin audio, optimizados para web): duración de cada uno en segundos
-const TND_CLIPS: Record<string, number> = { 'arfa-verde': 5, 'arfa-azul': 5, 'pva-negro': 5, 'pva-rojo': 5, 'pva-azul': 5, 'pva-negro-v2': 5 };
+const TND_CLIPS: Record<string, number> = { 'arfa-verde': 5, 'pva-negro': 5, 'pva-rojo': 5, 'pva-azul': 5, 'pva-negro-v2': 5 };
 const TND_VTYPES: readonly string[] = ['vArfa', 'vPva', 'vUser'];
 /** Videos de la Biblioteca: 'u_<id>' → ruta en el repositorio (videos/usuario/…). Los registra BibliotecaRecursos.sincronizarVideos. */
 const TND_UCLIPS: Record<string, Url> = {};

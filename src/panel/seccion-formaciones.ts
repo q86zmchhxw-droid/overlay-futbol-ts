@@ -1,4 +1,3 @@
-// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
 // Formaciones: planteles, once titular y suplentes.
 // Las secciones del panel se unen en orden en un solo bloque al compilar (ver orden.json).
 // ---- formaciones y goleadores ----
@@ -9,20 +8,20 @@
     if (up !== $('ro' + n).value) { $('ro' + n).value = up; S['team' + n].roster = up; commit(); }
   };
 });
-document.querySelectorAll('[data-gadd]').forEach(b => b.onclick = () => { const t = S['team' + b.dataset.gadd]; (t.goals = t.goals || []).push({ min: '', name: '' }); commit(); });
-document.querySelectorAll('[data-lsave]').forEach(b => b.onclick = () => {
+document.querySelectorAll<ElementoUI>('[data-gadd]').forEach(b => b.onclick = () => { const t = S['team' + b.dataset.gadd]; (t.goals = t.goals || []).push({ min: '', name: '' }); commit(); });
+document.querySelectorAll<ElementoUI>('[data-lsave]').forEach(b => b.onclick = () => {
   const t = S['team' + b.dataset.lsave];
   if (!(t.roster || '').trim()) return toast('Primero pega el plantel');
   ensureXI(t); LIB[t.name] = t.roster; LIB[XIK + t.name] = JSON.stringify({ formation: t.formation, xi: t.xi, subs: t.subs });
   if (conn) conn.publishRosters(LIB); paint();
   b.textContent = '✔ Guardado'; setTimeout(() => b.textContent = '💾 Guardar en biblioteca', 1500);
 });
-document.querySelectorAll('[data-lload]').forEach(b => b.onclick = () => {
-  const n = b.dataset.lload, name = document.querySelector(`[data-llib="${n}"]`).value;
+document.querySelectorAll<ElementoUI>('[data-lload]').forEach(b => b.onclick = () => {
+  const n = b.dataset.lload, name = document.querySelector<ElementoUI>(`[data-llib="${n}"]`)!.value;
   if (!LIB[name]) return toast('No hay listas guardadas todavía');
   const t = S['team' + n]; t.roster = LIB[name];
   try { const x = JSON.parse(LIB[XIK + name] || 'null'); if (x) { t.formation = x.formation; t.xi = x.xi; t.subs = x.subs; ensureXI(t); } } catch (e) {}
-  commit(); paintXI(+n, true);
+  commit(); paintXI(+n!, true);
 });
 
 // ---- jugadores: casillero de número por jugador ----
@@ -31,7 +30,7 @@ function rosterText(r) {
   return r.starters.map(ln).concat(r.subs.length ? ['SUPLENTES'].concat(r.subs.map(ln)) : []).join('\n');
 }
 const plantel = n => { const r = parseRoster(S['team' + n].roster); return r.starters.concat(r.subs); };
-function paintPlayers(n, force) {
+function paintPlayers(n, force?: boolean) {
   const box = $('plst' + n);
   if (!force && box.contains(document.activeElement)) return;   // no redibujar mientras se escribe
   const list = plantel(n), out = document.createDocumentFragment();
@@ -68,14 +67,14 @@ function keepPlace(n, slot, fn) {
   const y = window.scrollY, x = window.scrollX;
   fn();
   const back = () => { if (Math.abs(window.scrollY - y) > 1) window.scrollTo(x, y); };
-  if (slot) { const el = document.querySelector(`#xi${n} [data-slot="${slot}"] select, #sb${n} [data-slot="${slot}"] select`); if (el) try { el.focus({ preventScroll: true }); } catch (e) {} }
+  if (slot) { const el = document.querySelector<ElementoUI>(`#xi${n} [data-slot="${slot}"] select, #sb${n} [data-slot="${slot}"] select`); if (el) try { el.focus({ preventScroll: true }); } catch (e) {} }
   back(); requestAnimationFrame(back); setTimeout(back, 150);
 }
 function slotRow(n, getSlot, pref, onClear, slot) {
   const t = S['team' + n], x = getSlot(), used = usedNames(t, x), pl = plantel(n);
   const row = document.createElement('div'); row.className = 'xr' + (x.name ? '' : ' empty'); if (slot) row.dataset.slot = slot;
   const sel = document.createElement('select');
-  const add = (v, txt, dis) => { const o = document.createElement('option'); o.value = v; o.textContent = txt; if (dis) o.disabled = true; sel.appendChild(o); };
+  const add = (v, txt, dis?) => { const o = document.createElement('option'); o.value = v; o.textContent = txt; if (dis) o.disabled = true; sel.appendChild(o); };
   add('', pl.length ? '— Elegir jugador —' : '(carga el plantel)');
   const GROUP = { ARQUERO: 'Arqueros', DEFENSA: 'Defensas', MEDIOCAMPO: 'Mediocampistas', DELANTERO: 'Delanteros', '': 'Sin posición' };
   const groups = (pref ? [pref] : []).concat(POSITIONS.filter(x => x !== pref), ['']);
@@ -98,7 +97,7 @@ function slotRow(n, getSlot, pref, onClear, slot) {
   d.onclick = () => keepPlace(n, null, () => { onClear(); commit(); paintXI(n, true); });
   row.append(sel, a, b, d); return row;
 }
-function paintXI(n, force) {
+function paintXI(n, force?: boolean) {
   const t = S['team' + n], box = $('xi' + n), sb = $('sb' + n);
   if (!force && (box.contains(document.activeElement) || sb.contains(document.activeElement))) return;
   ensureXI(t); const L4 = xiLines(t);
@@ -112,4 +111,4 @@ function paintXI(n, force) {
   t.subs.forEach((_, i) => fs.appendChild(slotRow(n, () => S['team' + n].subs[i] || emptySlot(), '', () => { S['team' + n].subs.splice(i, 1); }, 'sb' + i)));
   sb.replaceChildren(fs);
 }
-document.querySelectorAll('[data-sbadd]').forEach(b => b.onclick = () => { const n = +b.dataset.sbadd; ensureXI(S['team' + n]).subs.push(emptySlot()); commit(); paintXI(n, true); });
+document.querySelectorAll<ElementoUI>('[data-sbadd]').forEach(b => b.onclick = () => { const n = +b.dataset.sbadd!; ensureXI(S['team' + n]).subs.push(emptySlot()); commit(); paintXI(n, true); });

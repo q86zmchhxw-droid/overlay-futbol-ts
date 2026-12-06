@@ -1,8 +1,7 @@
-// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
 // Vista de la formación titular.
 // Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
 function paintLineup(n) {
-  const t = S['team' + n], el = $('lineup'), pitch = S.lineupMode === 'pitch';
+  const t = S!['team' + n], el = $('lineup'), pitch = S!.lineupMode === 'pitch';
   $('luLogo').src = teamLogo(S, L, n); $('luName').textContent = t.name;
   el.classList.toggle('pm', pitch); el.classList.toggle('kit-qui', t.kit === 'qui');
   const X = xiLines(t);
@@ -11,8 +10,8 @@ function paintLineup(n) {
     || '<div class="pl"><span>Define el once titular en el panel</span></div>';
   if (pitch) {
     $('luForm').textContent = t.formation;
-    const g = document.querySelector('#luPitch .stripes');
-    if (!g.childElementCount) g.innerHTML = Array.from({ length: 10 }, (_, i) => `<rect class="${i % 2 ? 'g2' : 'g1'}" x="0" y="${i * 78}" width="1040" height="78" fill="${i % 2 ? '#2f8a3c' : '#38994a'}"/>`).join('');
+    const g = document.querySelector<ElementoUI>('#luPitch .stripes');
+    if (!g!.childElementCount) g!.innerHTML = Array.from({ length: 10 }, (_, i) => `<rect class="${i % 2 ? 'g2' : 'g1'}" x="0" y="${i * 78}" width="1040" height="78" fill="${i % 2 ? '#2f8a3c' : '#38994a'}"/>`).join('');
     const rows = [X.fwd, X.mid, X.def, X.gk], Y = [16, 39, 63, 84];   // % de alto: delanteros, medios, defensas, arquero
     let k = 0;
     $('luPks').innerHTML = rows.map((ln, ri) => ln.map((p, i) => {

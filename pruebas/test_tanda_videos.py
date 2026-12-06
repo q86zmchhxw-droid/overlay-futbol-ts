@@ -23,7 +23,7 @@ async def main():
         g = await cp.inner_text('#tdTpl')
         gu = g.upper()
         ok('La galería tiene el grupo "Videos propios" con las dos plantillas', 'VIDEOS PROPIOS' in gu and 'VIDEO ARFA SUB 17' in gu and 'VIDEO PVA SPORT' in gu, g[:200])
-        ok('Cada plantilla indica sus versiones y duración', '2 VERSIONES' in gu and '4 VERSIONES' in gu and '5 S' in gu)
+        ok('Cada plantilla indica sus versiones y duración', '1 VERSIÓN' in gu and '4 VERSIONES' in gu and '5 S' in gu)
         n0 = await cp.evaluate('__TT().blocks.length')
         await cp.click('[data-t="ovPva"]'); await W(600)
         tb = await cp.evaluate('__TT().blocks'); nb = [b for b in tb if b['type'] == 'vPva']
@@ -51,7 +51,7 @@ async def main():
         # ARFA
         await cp.click('[data-tds="ctl"]'); await W(300); await cp.click('#tdNew'); await W(300); await cp.click('[data-t="ovArfa"]'); await W(600)
         opts = await cp.eval_on_selector_all('#tdFields select[data-tdp="clip"] option', 'e=>e.map(o=>o.textContent)')
-        ok('"Video ARFA SUB 17": dos versiones para escoger', opts == ['🟢 Verde', '🔵 Azul'], opts)
+        ok('"Video ARFA SUB 17": solo la versión Verde (la Azul se retiró)', opts == ['🟢 Verde'], opts)
         await cp.click('#tdView'); await ov.wait_for_timeout(2200)
         a = await ov.evaluate("(()=>{const v=document.querySelector('#tblocks .blk.on video.clipv');return v&&{src:v.dataset.src||v.getAttribute('src'),paused:v.paused}})()")
         ok('El video ARFA Verde sale al aire', a and a['src'].endswith('arfa-verde.mp4') and not a['paused'], a)

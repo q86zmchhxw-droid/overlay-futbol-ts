@@ -1,4 +1,3 @@
-// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
 // Cronómetro y bloqueo "Partido en curso" (se activa al iniciar el reloj).
 // Las secciones del panel se unen en orden en un solo bloque al compilar (ver orden.json).
 // ---- cronómetro ----
@@ -45,8 +44,8 @@ function lockPaint() {
 $('lockBtn').onclick = lockAsk;
 $('lockOpen').onclick = lockAsk;
 $('startStop').onclick = startStop;
-$('resetClk').onclick = e => confirmClick(e.currentTarget, () => { S.clock = { running: false, startedAt: 0, baseMs: 0 }; commit(); });
-document.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => {
+$('resetClk').onclick = e => confirmClick((e.currentTarget as ElementoUI), () => { S.clock = { running: false, startedAt: 0, baseMs: 0 }; commit(); });
+document.querySelectorAll<ElementoUI>('[data-adj]').forEach(b => b.onclick = () => {
   const c = S.clock; c.baseMs = Math.max(0, clockMs(c) + Number(b.dataset.adj) * 1000); c.startedAt = now(); commit();
 });
 $('setBtn').onclick = () => {
@@ -54,9 +53,9 @@ $('setBtn').onclick = () => {
   if (!m) return toast('Escribe el tiempo como mm:ss, por ejemplo 40:00');
   S.clock.baseMs = (Number(m[1]) * 60 + Number(m[2] || 0)) * 1000; S.clock.startedAt = now(); $('setTime').value = ''; commit();
 };
-document.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { S.period = b.dataset.per; commit(); });
-$('period').oninput = e => { S.period = e.target.value; publish(); };
+document.querySelectorAll<ElementoUI>('[data-per]').forEach(b => b.onclick = () => { S.period = b.dataset.per!; commit(); });
+$('period').oninput = e => { S.period = (e.target as ElementoUI).value; publish(); };
 document.addEventListener('keydown', e => {
-  if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement.tagName)) { e.preventDefault(); startStop(); }
+  if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement!.tagName)) { e.preventDefault(); startStop(); }
 });
 setInterval(() => { $('clk').textContent = fmtClock(clockMs(S.clock)); paintClockSummary(); }, 200);

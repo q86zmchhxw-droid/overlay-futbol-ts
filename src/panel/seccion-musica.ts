@@ -1,11 +1,10 @@
-// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
 // Música de fondo y medidor de nivel.
 // Las secciones del panel se unen en orden en un solo bloque al compilar (ver orden.json).
 // ======================= MÚSICA DE FONDO =======================
 // El panel solo guarda en el estado qué suena y desde cuándo; el overlay de OBS reproduce.
 const muM = () => { if (!S.music) S.music = MUS_DEF(); return S.music; };
-var MST = {};   // último informe de cada overlay de OBS conectado (var: el panel puede pintarse antes de llegar aquí)
-var MUP = {}, MUSHIFT = {}, MUORD = '', muOffAt = 0, muPrevTl = 1;   // hora en que se presionó cada orden · corrimientos ya aplicados · última confirmación
+var MST: Record<string, { st: any; at: number }> = {};   // último informe de cada overlay de OBS conectado (var: el panel puede pintarse antes de llegar aquí)
+var MUP: Record<number, number> = {}, MUSHIFT: Record<number, number> = {}, MUORD = '', muOffAt = 0, muPrevTl = 1;   // hora en que se presionó cada orden · corrimientos ya aplicados · última confirmación
 function muOnSt(st, from) {
   if (!st) return;
   if (st.state === 'gone') delete MST[from || '?']; else MST[from || '?'] = { st, at: Date.now() };
@@ -38,20 +37,20 @@ function muMode(mode) {
 }
 $('muPlay').onclick = () => { const m = muM(); if (m.on && !musPos(m, now()).ended) muStop(); else muPlay(); };
 $('muDuck').onclick = () => { const m = muM(); m.duck = !m.duck; commit(); };
-$('muVol').oninput = () => { muM().vol = $('muVol').value / 100; $('muVolV').textContent = $('muVol').value + '%'; publish(); muEngApply(); };
+$('muVol').oninput = () => { muM().vol = +$('muVol').value / 100; $('muVolV').textContent = $('muVol').value + '%'; publish(); muEngApply(); };
 $('muNp').onchange = () => { muM().np = $('muNp').checked; commit(); };
-$('muModes').onclick = e => { const b = e.target.closest('[data-mumode]'); if (b) muMode(b.dataset.mumode); };
+$('muModes').onclick = e => { const b = (e.target as ElementoUI).closest<ElementoUI>('[data-mumode]'); if (b) muMode(b.dataset.mumode); };
 $('muTrks').onclick = e => {
-  const st = e.target.closest('[data-mustar]');
-  if (st) { const m = muM(), t = musTrack(st.dataset.mustar); m.ptrack = Object.assign({ ini: 'ini1', ent: 'ent1', fin: 'fin1' }, m.ptrack || {}, { [t.prof]: t.id }); commit(); return; }
-  const b = e.target.closest('[data-mut]'); if (b) muPick(b.dataset.mut);
+  const st = (e.target as ElementoUI).closest<ElementoUI>('[data-mustar]');
+  if (st) { const m = muM(), t = musTrack(st.dataset.mustar!); m.ptrack = Object.assign({ ini: 'ini1', ent: 'ent1', fin: 'fin1' }, m.ptrack || {}, { [t.prof]: t.id }); commit(); return; }
+  const b = (e.target as ElementoUI).closest<ElementoUI>('[data-mut]'); if (b) muPick(b.dataset.mut);
 };
 $('muAuto').onchange = () => { muM().auto = $('muAuto').checked; commit(); };
-$('muFade').onclick = e => { const b = e.target.closest('[data-mufade]'); if (b) { muM().fade = +b.dataset.mufade; commit(); } };
+$('muFade').onclick = e => { const b = (e.target as ElementoUI).closest<ElementoUI>('[data-mufade]'); if (b) { muM().fade = +b.dataset.mufade!; commit(); } };
 // Copia local de la música en este panel, en silencio: alimenta el medidor y permite "Escuchar aquí".
 // Sigue el mismo estado que el overlay de OBS, así que mide exactamente lo que suena allá.
 const MUE = MusicEngine({ muted: !UI.muMon, now: () => now() });
-window.MUE = MUE;
+(window as Window & { MUE?: unknown }).MUE = MUE;
 function muEngApply() { try { MUE.apply(muM(), now()); } catch (e) { console.error('música:', e); } }
 $('muMon').onchange = () => { UI.muMon = $('muMon').checked; saveUI(); MUE.setMuted(!UI.muMon); };
 // ---- medidor de nivel estilo mezclador de OBS ----
@@ -61,7 +60,7 @@ function muMeterDraw() {
   const cv = $('muCv'); if (!cv || !cv.offsetWidth) return;
   const dpr = window.devicePixelRatio || 1, W = cv.offsetWidth, H = 44;
   if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const g = cv.getContext('2d'); g!.setTransform(dpr, 0, 0, dpr, 0, 0); g!.clearRect(0, 0, W, H);
   const t = performance.now(), dt = Math.min(0.1, (t - MTR.last) / 1000); MTR.last = t;
   const live = MUE.meter(), m = muM(), on = m.on && !musPos(m, now()).ended;
   const x = db => Math.max(0, Math.min(1, (db - M_MIN) / -M_MIN)) * W;
@@ -73,17 +72,17 @@ function muMeterDraw() {
     if (pk >= MTR.hold[c]) { MTR.hold[c] = pk; MTR.holdAt[c] = t; } else if (t - MTR.holdAt[c] > 1500) MTR.hold[c] = Math.max(pk, MTR.hold[c] - 20 * dt);
     const y = 2 + c * (barH + 3), lx = x(MTR.lvl[c]);
     // fondo oscuro de las tres zonas y nivel encendido encima
-    [[0, xY, OBS_COL.bgG, OBS_COL.fgG], [xY, xR, OBS_COL.bgY, OBS_COL.fgY], [xR, W, OBS_COL.bgR, OBS_COL.fgR]].forEach(([a, b, bg, fg]) => {
-      g.fillStyle = bg; g.fillRect(a, y, b - a, barH);
-      if (lx > a) { g.fillStyle = fg; g.fillRect(a, y, Math.min(lx, b) - a, barH); }
+    ([[0, xY, OBS_COL.bgG, OBS_COL.fgG], [xY, xR, OBS_COL.bgY, OBS_COL.fgY], [xR, W, OBS_COL.bgR, OBS_COL.fgR]] as [number, number, string, string][]).forEach(([a, b, bg, fg]) => {
+      g!.fillStyle = bg; g!.fillRect(a, y, b - a, barH);
+      if (lx > a) { g!.fillStyle = fg; g!.fillRect(a, y, Math.min(lx, b) - a, barH); }
     });
-    if (MTR.hold[c] > M_MIN) { const hx = x(MTR.hold[c]); g.fillStyle = MTR.hold[c] >= -9 ? OBS_COL.fgR : MTR.hold[c] >= -20 ? OBS_COL.fgY : OBS_COL.fgG; g.fillRect(Math.max(0, hx - 2), y, 2, barH); }
+    if (MTR.hold[c] > M_MIN) { const hx = x(MTR.hold[c]); g!.fillStyle = MTR.hold[c] >= -9 ? OBS_COL.fgR : MTR.hold[c] >= -20 ? OBS_COL.fgY : OBS_COL.fgG; g!.fillRect(Math.max(0, hx - 2), y, 2, barH); }
   }
   // escala en dB como en OBS: 0, -5, -10 … -60
-  g.fillStyle = '#8fa1ad'; g.font = '10px Poppins, Arial'; g.textBaseline = 'top';
+  g!.fillStyle = '#8fa1ad'; g!.font = '10px Poppins, Arial'; g!.textBaseline = 'top';
   for (let d = 0; d >= M_MIN; d -= 5) {
-    const px = x(d); g.fillRect(Math.round(px) - (d === 0 ? 1 : 0), 26, 1, 4);
-    const tx = String(d); const w = g.measureText(tx).width; g.fillText(tx, Math.max(0, Math.min(W - w, px - w / 2)), 31);
+    const px = x(d); g!.fillRect(Math.round(px) - (d === 0 ? 1 : 0), 26, 1, 4);
+    const tx = String(d); const w = g!.measureText(tx).width; g!.fillText(tx, Math.max(0, Math.min(W - w, px - w / 2)), 31);
   }
   const top = Math.max(MTR.hold[0], MTR.hold[1]);
   const txt = top > M_MIN ? top.toFixed(1) + ' dB' : '-inf dB';
@@ -132,27 +131,27 @@ function muPaint() {
   if ($('muTrks').dataset.h !== html) { $('muTrks').innerHTML = html; $('muTrks').dataset.h = html; }
   $('muPlay').textContent = on ? '⏹ Detener' : '▶ Reproducir'; $('muPlay').className = on ? 'warn' : 'go';
   $('muDuck').classList.toggle('on', !!m.duck);
-  document.querySelectorAll('#muModes [data-mumode]').forEach(b => b.classList.toggle('on', b.dataset.mumode === m.mode));
-  if (document.activeElement !== $('muVol')) { const v = Math.round((m.vol ?? 0.8) * 100); if (+$('muVol').value !== v) $('muVol').value = v; $('muVolV').textContent = v + '%'; }
+  document.querySelectorAll<ElementoUI>('#muModes [data-mumode]').forEach(b => b.classList.toggle('on', b.dataset.mumode === m.mode));
+  if (document.activeElement !== $('muVol')) { const v = Math.round((m.vol ?? 0.8) * 100); if (+$('muVol').value !== v) $('muVol').value = String(v); $('muVolV').textContent = v + '%'; }
   $('muNp').checked = m.np !== false; $('muMon').checked = !!UI.muMon;
-  $('muAuto').checked = m.auto !== false; $('muAutoRow').style.opacity = m.auto !== false ? 1 : .45;
-  document.querySelectorAll('#muFade [data-mufade]').forEach(b => b.classList.toggle('on', +b.dataset.mufade === (+m.fade || 4)));
+  $('muAuto').checked = m.auto !== false; $('muAutoRow').style.opacity = m.auto !== false ? '1' : '.45';
+  document.querySelectorAll<ElementoUI>('#muFade [data-mufade]').forEach(b => b.classList.toggle('on', +b.dataset.mufade! === (+m.fade || 4)));
   muEngApply();
   const t = P.t, a = t.ls / t.dur * 100, b = t.le / t.dur * 100;
   $('muLp').style.cssText = m.mode === 'loop' ? `left:${a}%;width:${b - a}%` : 'display:none';
   $('muA').style.left = a + '%'; $('muB').style.left = b + '%';
-  $('muA').querySelector('b').textContent = musFmt(t.ls); $('muB').querySelector('b').textContent = musFmt(t.le);
+  $('muA').querySelector<ElementoUI>('b')!.textContent = musFmt(t.ls); $('muB').querySelector<ElementoUI>('b')!.textContent = musFmt(t.le);
   $('muA').title = 'Inicio del loop · ' + musFmt(t.ls); $('muB').title = 'Final del loop · ' + musFmt(t.le) + ' (vuelve a ' + musFmt(t.ls) + ')';
   $('muMarks').classList.toggle('off', m.mode !== 'loop');
   $('muInfo').textContent = m.mode === 'loop' ? '🔁 loop' : '🏁 completo'; $('muEnd').textContent = musFmt(t.dur);
   muPaintProg();
   const sum = on ? '🔊 ' + t.name + ' · ' + (m.mode === 'loop' ? 'loop' : 'completo') + (m.duck ? ' · bajada para hablar' : '') : 'En silencio · ' + t.name;
   const se = $('sum-musica'); if (se && se.textContent !== sum) se.textContent = sum;
-  const tb = document.querySelector('.tabs [data-tab="musica"]'); if (tb) tb.classList.toggle('air', on);
+  const tb = document.querySelector<ElementoUI>('.tabs [data-tab="musica"]'); if (tb) tb.classList.toggle('air', on);
   muPaintSt();
 }
 function muPaintProg() {
   const m = muM(), P = musPos(m, now()), on = m.on && !P.ended, p = on ? P.p : 0;
-  $('muProg').querySelector('i').style.width = (p / P.t.dur * 100) + '%';
+  $('muProg').querySelector<ElementoUI>('i')!.style.width = (p / P.t.dur * 100) + '%';
   const v = musFmt(p); if ($('muNow').textContent !== v) $('muNow').textContent = v;
 }

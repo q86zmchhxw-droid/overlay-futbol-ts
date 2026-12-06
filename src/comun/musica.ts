@@ -77,6 +77,7 @@ class MotorMusica {
   private live: Sonando | null = null;
   private cfg: Musica = MUS_DEF();
   private want: number | null = null;
+  private cargando: IdTema | null = null;   // tema que se está preparando para la orden actual
   private gen = 0;
   private preT = 0;
   private tLvl = 1;
@@ -229,7 +230,10 @@ class MotorMusica {
       if (buf && d > 0.4 && !want2.ended && want2.p >= 0) { this.live = this.start(t, buf, want2.loop, want2.p, 0, 0.25, undefined); this.live.seq = cfg.seq; this.fadeOut(live, 0.25); }
       return;
     }
+    // la misma orden repetida mientras el tema se prepara (p. ej. el estado completo que llega después): se sigue con la carga en curso
+    if (this.status.state === 'loading' && this.want === cfg.seq && this.cargando === t.id) return;
     const arrived = musPos(cfg, this.ahora()).p, t0 = performance.now();   // dónde iba el tema al llegar la orden
+    this.cargando = t.id;
     const my = ++this.gen; this.want = cfg.seq;
     this.status.state = 'loading'; this.avisar();
     let buf: AudioBuffer;

@@ -1,4 +1,3 @@
-// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
 // Respaldo: guardado en el navegador, descarga y carga de archivos.
 // Las secciones del panel se unen en orden en un solo bloque al compilar (ver orden.json).
 // ---- respaldo ----
@@ -12,13 +11,14 @@ function saveLocalNow() { clearTimeout(saveT); try { localStorage.setItem(LKEY()
 // al refrescar, cerrar o cambiar de pestaña: se envía y se guarda todo al instante
 function flushAll() {
   if (pubTimer) { clearTimeout(pubTimer); pubTimer = 0; if (conn) conn.publishState(S); }
+  if (conn) conn.flush();   // el estado completo pendiente queda guardado en el servidor antes de cerrar
   if (tdPubT) { tdPublish(true); tdPubT = 0; }
   saveLocalNow(); saveSY();
 }
 addEventListener('pagehide', flushAll);
 addEventListener('beforeunload', flushAll);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushAll(); });
-function loadLocal() { try { return JSON.parse(localStorage.getItem(LKEY())); } catch (e) { return null; } }
+function loadLocal() { try { return JSON.parse(localStorage.getItem(LKEY())!); } catch (e) { return null; } }
 function makeBackup() {
   return { app: 'overlay-futbol', version: STATE_VERSION, savedAt: Date.now(), room, state: S, logos: L, rosters: LIB, tanda: TT };
 }
@@ -43,14 +43,14 @@ $('bkDown').onclick = () => {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   toast('Respaldo descargado: ' + name, true);
 };
-let pendingBk = null;
+let pendingBk: { state: Estado; logos?: Logos; rosters?: Planteles; tanda?: Tanda; savedAt?: number; [k: string]: unknown } | null = null;
 $('bkFile').onchange = () => {
-  const f = $('bkFile').files[0]; pendingBk = null; $('bkRestore').disabled = true;
+  const f = $('bkFile').files![0]; pendingBk = null; $('bkRestore').disabled = true;
   if (!f) return;
   const rd = new FileReader();
   rd.onload = () => {
     try {
-      const data = JSON.parse(rd.result);
+      const data = JSON.parse(String(rd.result));
       if (data.app !== 'overlay-futbol' || !data.state) throw new Error('formato');
       pendingBk = data; $('bkRestore').disabled = false;
       const when = data.savedAt ? new Date(data.savedAt).toLocaleString('es-CL') : 'fecha desconocida';
@@ -60,7 +60,7 @@ $('bkFile').onchange = () => {
   };
   rd.readAsText(f);
 };
-$('bkRestore').onclick = e => confirmClick(e.currentTarget, () => {
+$('bkRestore').onclick = e => confirmClick((e.currentTarget as ElementoUI), () => {
   if (!pendingBk) return;
   applyBackup(pendingBk, true);
   pendingBk = null; $('bkRestore').disabled = true; $('bkFile').value = '';
@@ -69,10 +69,10 @@ $('bkRestore').onclick = e => confirmClick(e.currentTarget, () => {
 
 // ---- importar datos de la versión original (solo lee sus datos "ofb_…": nunca los modifica ni borra) ----
 function impFind() {
-  const out = [];
+  const out: { k: string; sala: string; d: any; at: number }[] = [];
   for (const k of Almacen.clavesOriginales()) {
     if (!/^ofb_bk_/.test(k)) continue;
-    const d = Almacen.leerOriginal(k);
+    const d = Almacen.leerOriginal<{ state?: Estado; savedAt?: number; [k: string]: any }>(k);
     if (!d || !d.state) continue;
     out.push({ k, sala: k.slice(7), d, at: d.savedAt || 0 });
   }
@@ -93,8 +93,8 @@ function impPaint() {
 }
 $('impScan').onclick = () => { impPaint(); const n = ($('impList')._list || []).length; toast(n ? `Se encontraron ${n} respaldo(s) de la versión actual` : 'No se encontraron datos de la versión actual', !!n); };
 $('impList').addEventListener('click', e => {
-  const b = e.target.closest('[data-imp]'); if (!b) return;
-  const x = ($('impList')._list || [])[+b.dataset.imp]; if (!x) return;
+  const b = (e.target as ElementoUI).closest<ElementoUI>('[data-imp]'); if (!b) return;
+  const x = ($('impList')._list || [])[+b.dataset.imp!]; if (!x) return;
   confirmClick(b, () => {
     // se copia todo y se mezclan las listas de jugadores guardadas; la versión original queda igual
     const keep = { palettes: S.palettes, bib: S.bib };

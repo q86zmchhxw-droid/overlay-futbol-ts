@@ -4,7 +4,8 @@
     "composite": true,
     "outDir": "../../js/panel",
     "rootDir": ".",
-    "tsBuildInfoFile": "../../.build/panel.tsbuildinfo"
+    "tsBuildInfoFile": "../../.build/panel.tsbuildinfo",
+    "noImplicitAny": false
   },
   "include": [
     "*.ts",

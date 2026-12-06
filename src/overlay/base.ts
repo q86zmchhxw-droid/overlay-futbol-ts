@@ -1,10 +1,10 @@
-// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
 // Base del overlay: estado recibido (S, L), utilidades de dibujo y logos.
 // Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
 if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
 const get = (o, path) => path.split('.').reduce((x, k) => x && x[k], o);
-let S = null, L = Object.assign({}, DEFAULT_LOGOS), prev = null;
-const $ = id => document.getElementById(id);
+let S: Estado | null = null, L: Logos = Object.assign({}, DEFAULT_LOGOS), prev: Estado | null = null;
+/** Elemento de la página por id (existe en el HTML). Tipo amplio: campos, imágenes, videos e iframes. */
+const $ = (id: string): ElementoUI => document.getElementById(id) as ElementoUI;
 
 function toggle(el, on, wasOn) {
   if (on && !wasOn) { el.classList.remove('hidden', 'out'); void el.offsetWidth; el.classList.add('in'); }
@@ -13,5 +13,5 @@ function toggle(el, on, wasOn) {
 function bump(el, v) { if (el.textContent !== String(v)) { el.textContent = v; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
 
 function paintLogos() {
-  document.querySelectorAll('[data-l]').forEach(e => { const k = e.dataset.l, v = k === 'team1' ? teamLogo(S, L, 1) : k === 'team2' ? teamLogo(S, L, 2) : L[k]; if (v && e.getAttribute('src') !== v) e.src = v; });
+  document.querySelectorAll<ElementoUI>('[data-l]').forEach(e => { const k = e.dataset.l, v = k === 'team1' ? teamLogo(S, L, 1) : k === 'team2' ? teamLogo(S, L, 2) : L[k!]; if (v && e.getAttribute('src') !== v) e.src = v as string; });
 }

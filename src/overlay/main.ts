@@ -1,4 +1,3 @@
-// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
 // Arranque del overlay: conexión, pre-visualización, confirmaciones, música, copias en disco y ciclos.
 // Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
 const room = roomFromUrl();
@@ -6,8 +5,8 @@ paintLogos();
 if (!room) $('nosala').classList.remove('hidden');
 // Pre-visualización del panel (?pvw): muestra el estado en vivo + el cambio que se está por enviar (llega por postMessage)
 const PVW = new URLSearchParams(location.search).has('pvw');
-let PVW_OV = null, LIVE_S = null;
-let PVW_TD = null;   // revisión de un bloque de tanda (solo en la pre-visualización)
+let PVW_OV: Partial<EnPantalla> | null = null, LIVE_S: Estado | null = null;
+let PVW_TD: TandaAlAire | null = null;   // revisión de un bloque de tanda (solo en la pre-visualización)
 const pvwMerge = s => (!PVW_OV && !PVW_TD) ? s : Object.assign({}, s, PVW_OV ? { show: Object.assign({}, s.show, PVW_OV) } : {}, PVW_TD ? { tanda: PVW_TD } : {});
 if (PVW) addEventListener('message', e => {
   if (!e.data || e.data.type !== 'pvw') return;
@@ -26,13 +25,14 @@ const conn = room ? connectRoom(room, {
     s = BibliotecaRecursos.expandirEstado(s);
     LIVE_S = s; S = PVW ? pvwMerge(s) : s; render(!retained); musApply();
   },
-  onLogos: l => { L = l; paintLogos(); if (S && S.show.lineup) paintLineup(S.show.lineup); if (S && S.show.holo && hgTeam) fillHolo(hgTeam); if (S) { try { syncPlayer(); } catch (e) { console.warn(e); } } },
+  onLogos: l => { L = l; paintLogos(); if (S && S!.show.lineup) paintLineup(S!.show.lineup); if (S && S!.show.holo && hgTeam) fillHolo(hgTeam); if (S) { try { syncPlayer(); } catch (e) { console.warn(e); } } },
   onTanda: t => { try { tandaSet(t); } catch (e) { console.error('tanda:', e); } },
   onStatus: (t, ok) => { netNote(ok); if (new URLSearchParams(location.search).has('debug')) console.log('MQTT:', t); if (ok) musReport(true); },
   onApplied: (k, sentAt) => ackLater(k, sentAt)
 }) : null;
+if (new URLSearchParams(location.search).has('debug')) (window as Window & { __conn?: unknown }).__conn = conn;   // solo para pruebas
 // ===== Confirmación al panel: "OBS aplicó este cambio" (solo el overlay de OBS, no la vista previa) =====
-const ACKQ = {}; let ackT = 0;
+const ACKQ: Record<string, number> = {}; let ackT = 0;
 function ackLater(k, sentAt) {
   if (!conn || new URLSearchParams(location.search).has('preview')) return;
   ACKQ[k] = Math.max(ACKQ[k] || 0, sentAt || 0);
@@ -69,18 +69,18 @@ let pgFirst = true;   // el primer estado recibido al abrir solo se anota (una o
 function purgeCheck(s) {
   const first = pgFirst; pgFirst = false;
   const pg = s && s.sys && s.sys.purge; if (!pg || PREVIEW) return;
-  let seen = 0; try { seen = +localStorage.getItem('pva2_purge') || 0; } catch (e) {}
+  let seen = 0; try { seen = +(localStorage.getItem('pva2_purge') || 0) || 0; } catch (e) {}
   if (pg === seen) return;
   try { localStorage.setItem('pva2_purge', pg); } catch (e) {}
   if (first || Date.now() - clockSkew - pg > 60000) return;   // orden anterior a abrir el overlay, o antigua: solo se anota
   if (SWOK && navigator.serviceWorker.controller) swAsk('clear'); else location.reload();
 }
 $('npEq').innerHTML = '<i></i>'.repeat(9);
-function musApply() { if (!S) return; try { MUS.apply(S.music, Date.now() - clockSkew); } catch (e) { console.error('música:', e); } }
+function musApply() { if (!S) return; try { MUS.apply(S!.music, Date.now() - clockSkew); } catch (e) { console.error('música:', e); } }
 let musLast = '', musLastAt = 0;
-function musReport(force) {   // informa al panel si el audio está sonando de verdad (solo el overlay de OBS, no la vista previa)
+function musReport(force?: boolean) {   // informa al panel si el audio está sonando de verdad (solo el overlay de OBS, no la vista previa)
   if (!conn || PREVIEW) return;
-  const st = { state: MUS.status.state, ctx: MUS.ctxState, track: MUS.trackId, err: MUS.status.err, pos: +MUS.position().toFixed(1), ready: MUS.ready, total: MUS_TRACKS.length,
+  const st: { [k: string]: any; med?: InformeMedios } = { state: MUS.status.state, ctx: MUS.ctxState, track: MUS.trackId, err: MUS.status.err, pos: +MUS.position().toFixed(1), ready: MUS.ready, total: MUS_TRACKS.length,
     seq: MUS.seq, shift: MUS.shift, loadMs: MUS.status.loadMs, rtt: conn.rtt(), br: conn.brokers().map(b => b.connected ? 1 : 0) };
   const all = TND_mediaAll(), miss = TND_vidMiss();
   st.med = { musOk: MUS.rawIds, musDec: MUS.decIds, vidOk: all.length - miss.length, vidTot: all.length, vidMiss: miss,
@@ -93,14 +93,14 @@ function musReport(force) {   // informa al panel si el audio está sonando de v
 }
 function musTick() {
   if (!S) return;
-  const m = S.music || {}, P = musPos(m, Date.now() - clockSkew);
+  const m = S!.music || {}, P = musPos(m, Date.now() - clockSkew);
   // música lanzada por la tanda: se desvanece al final de la tanda (o al apagarla)
-  const tl = musTandaLevel(m, S.tanda, T, Date.now() - clockSkew);
-  MUS.setTandaLevel(tl, tl === 0 && S.tanda && !S.tanda.on ? Math.max(1, +m.fade || 4) : 0);
+  const tl = musTandaLevel(m, S!.tanda, T, Date.now() - clockSkew);
+  MUS.setTandaLevel(tl, tl === 0 && S!.tanda && !S!.tanda.on ? Math.max(1, +m.fade || 4) : 0);
   const show = !!(m.on && m.np !== false && !P.ended && MUS.playing && tl > 0.02);   // se oculta al terminar el desvanecido de la tanda
   const np = $('np'); if (np.classList.contains('show') !== show) np.classList.toggle('show', show);
   const nm = MUS.trackId ? musTrack(MUS.trackId).name : P.t.name; if ($('npName').textContent !== nm) $('npName').textContent = nm;
-  if (show) { const d = MUS.levels(), bars = $('npEq').children, t = Date.now() / 160; for (let i = 0; i < bars.length; i++) bars[i].style.height = (10 + (d ? d[1 + i * 3] / 255 : PREVIEW ? .35 + .3 * Math.sin(t + i * 1.7) : 0) * 50) + 'px'; }
+  if (show) { const d = MUS.levels(), bars = $('npEq').children, t = Date.now() / 160; for (let i = 0; i < bars.length; i++) (bars[i] as HTMLElement).style.height = (10 + (d ? d[1 + i * 3] / 255 : PREVIEW ? .35 + .3 * Math.sin(t + i * 1.7) : 0) * 50) + 'px'; }
   if (m.on && P.ended && MUS.playing) musApply();   // modo completo: terminó el tema
   musReport(false);
 }

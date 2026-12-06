@@ -1,4 +1,3 @@
-// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
 // Conexión con OBS: indicador, confirmaciones, medidor de red y reenvío.
 // Las secciones del panel se unen en orden en un solo bloque al compilar (ver orden.json).
 // ======================= CONEXIÓN CON OBS: indicador, confirmaciones y reenvío =======================
@@ -65,18 +64,18 @@ function cxPaintMed() {
   cxSet('cxDisk', md.disk != null ? `${String(md.disk).replace('.', ',')} MB guardados (versión ${md.ver})` : md.sw === false ? '— (no disponible en este OBS)' : '⏳ activándose…');
 }
 // aviso preventivo (no bloquea): lo que se pone al aire y OBS todavía no tiene descargado
-function obsWarn(track, blocks) {
+function obsWarn(track, blocks?) {
   const o = obsMed(), md = o && o.st.med; if (!md) return;
-  const miss = [];
+  const miss: string[] = [];
   if (track && !(md.musOk || []).includes(track)) miss.push('este tema de música');
-  if (blocks && blocks.some(b => b && TND_VTYPES.includes(b.type) && (md.vidMiss || []).includes(TND_clipSrc(b).split('/').pop().replace('.mp4', '')))) miss.push('un video de la tanda');
+  if (blocks && blocks.some(b => b && TND_VTYPES.includes(b.type) && (md.vidMiss || []).includes((TND_clipSrc(b).split('/').pop() || '').replace('.mp4', '')))) miss.push('un video de la tanda');
   if (miss.length) toast('⚠ OBS aún descarga ' + miss.join(' y ') + ': puede tardar en verse/sonar');
 }
 $('cxPurge').onclick = () => {
   if (!confirm('¿Borrar los archivos guardados en el computador de OBS y volver a descargarlos?\n\nEl overlay de OBS se recargará (tarda unos segundos). Tus datos del panel NO se borran.')) return;
   S.sys = Object.assign({}, S.sys, { purge: Date.now() }); commit(); toast('Orden enviada a OBS');
 };
-$('obsSt').onclick = () => { const b = document.querySelector('.tabs [data-tab="sys"]'); if (b) b.click(); setTimeout(() => { const x = document.querySelector('[data-sec="conexion"]'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); };
+$('obsSt').onclick = () => { const b = document.querySelector<ElementoUI>('.tabs [data-tab="sys"]'); if (b) b.click(); setTimeout(() => { const x = document.querySelector<ElementoUI>('[data-sec="conexion"]'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80); };
 $('cxResend').onclick = () => {
   if (!conn) return;
   conn.publishState(S); conn.publishLogos(L); conn.publishRosters(LIB); if (TT) conn.publishTanda(TT);

@@ -1,12 +1,11 @@
-// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
 // Vista de la tanda comercial: arma los bloques, sigue la secuencia y reproduce videos.
 // Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
 // ---------- tanda comercial de entretiempo ----------
-// El contenido (bloques, textos, imágenes) llega por su propio canal; S.tanda dice si está al aire, el modo y el bloque.
+// El contenido (bloques, textos, imágenes) llega por su propio canal; S!.tanda dice si está al aire, el modo y el bloque.
 // Qué bloque se ve se calcula con la hora (TND_plan), así OBS, la vista previa y el celular muestran lo mismo.
-let T = null, tOn = false, tTarget = false, tPowT = 0, tKey = '', tIdx = -1, tStart = 0, tSigs = [], tLastN = -1, tChampN = 0;
+let T: Tanda | null = null, tOn = false, tTarget = false, tPowT = 0, tKey = '', tIdx = -1, tStart = 0, tSigs: string[] = [], tLastN = -1, tChampN = 0;
 const tEl = i => document.getElementById('tb-' + i);
-const tProf = () => (S && S.tanda && S.tanda.prof) || 'ent';   // perfil al aire: Comienzo, Entretiempo o Final
+const tProf = () => (S && S!.tanda && S!.tanda.prof) || 'ent';   // perfil al aire: Comienzo, Entretiempo o Final
 function tandaSet(t) {
   T = t ? TND_useProf(TND_fix(t), tProf()) : null;
   tBuild();
@@ -17,18 +16,18 @@ function tBuild() {
   const st = $('tanda').style, wp = $('wipe').style;
   for (const [k, v] of TND_vars(T.g)) { st.setProperty(k, v); wp.setProperty(k, v); }   // la paleta afecta a toda la tanda
   $('twm').src = T.g.wm || ''; $('twm').style.display = T.g.wm ? '' : 'none';
-  const onId = tIdx >= 0 && box.children[tIdx] ? box.children[tIdx].dataset.id : '';
-  box.innerHTML = T.blocks.map((b, i) => `<div class="blk k-${b.type}" id="tb-${i}" data-id="${b.id}"></div>`).join('');
-  tSigs = T.blocks.map((b, i) => { const e = tEl(i); e.innerHTML = TND_render(b, S, L); TND_fit(e); return TND_sig(b, S, L); });
+  const onId = tIdx >= 0 && box.children[tIdx] ? (box.children[tIdx] as HTMLElement).dataset.id : '';
+  box.innerHTML = T.blocks!.map((b, i) => `<div class="blk k-${b.type}" id="tb-${i}" data-id="${b.id}"></div>`).join('');
+  tSigs = T.blocks!.map((b, i) => { const e = tEl(i); e!.innerHTML = TND_render(b, S, L); TND_fit(e!); return TND_sig(b, S, L); });
   // el bloque al aire sigue al aire (con su contenido nuevo) aunque cambie el orden
-  const ni = T.blocks.findIndex(b => b.id === onId);
-  if (tOn && ni >= 0) { tIdx = ni; const e = tEl(ni); e.classList.add('on'); tAfterEnter(e, T.blocks[ni]); } else if (tOn) { tKey = ''; tIdx = -1; }
+  const ni = T.blocks!.findIndex(b => b.id === onId);
+  if (tOn && ni >= 0) { tIdx = ni; const e = tEl(ni); e!.classList.add('on'); tAfterEnter(e, T.blocks![ni]); } else if (tOn) { tKey = ''; tIdx = -1; }
   tandaSync();
 }
 // datos del marcador global → bloques que los muestran (resumen, cortinas, franja)
 function tandaSync() {
   if (!T || !S) return;
-  T.blocks.forEach((b, i) => {
+  T.blocks!.forEach((b, i) => {
     const sg = TND_sig(b, S, L); if (sg === tSigs[i]) return;
     tSigs[i] = sg; const e = tEl(i); if (!e) return;
     e.innerHTML = TND_render(b, S, L); TND_fit(e);
@@ -36,33 +35,46 @@ function tandaSync() {
   });
   const sp = $('strip'); sp.innerHTML = TND_strip(T, S, L); TND_fit(sp, 'strip');
 }
-function tVideos(e) { document.querySelectorAll('#tblocks .blk').forEach(x => TND_vid(x, x === e)); }   // solo suena/corre el video del bloque al aire
+function tVideos(e) { document.querySelectorAll<ElementoUI>('#tblocks .blk').forEach(x => TND_vid(x, x === e)); }   // solo suena/corre el video del bloque al aire
 // bloque "Campeón": muestra el banner de campeón real (cinta, hinchas, fuegos artificiales) mientras está al aire
 // automático: el ganador del marcador (y de los penales si hay empate); se actualiza si cambia el resultado mientras está al aire
 let tChampK = '';
 function tChampShow(b) {
-  const n = TND_champN(b, S); if (!n) { tChampHide(); return; }
-  const F = TND_final(S, L), inf = b.info || 'full', k = n + '|' + inf + '|' + (inf === 'full' ? F.txt : '') + '|' + S['team' + n].name;
+  const n = TND_champN(b, S!); if (!n) { tChampHide(); return; }
+  const F = TND_final(S!, L), inf = b.info || 'full', k = n + '|' + inf + '|' + (inf === 'full' ? F.txt : '') + '|' + S!['team' + n].name;
   if (tChampN === n && tChampK === k) return; tChampN = n; tChampK = k;
-  paintChamp(n, inf === 'none' ? null : { name: S['team' + n].name, line: inf === 'full' ? F.txt : '' });
+  paintChamp(n, inf === 'none' ? null : { name: S!['team' + n].name, line: inf === 'full' ? F.txt : '' });
 }
-function tChampHide() { tChampK = ''; if (!tChampN) return; tChampN = 0; if (S && S.show.champ) { champKey = ''; renderChamp(); } else hideChamp(); }
+function tChampHide() { tChampK = ''; if (!tChampN) return; tChampN = 0; if (S && S!.show.champ) { champKey = ''; renderChamp(); } else hideChamp(); }
 function tAfterEnter(e, b) {
   tVideos(e);
   if (b.type === 'champ') tChampShow(b); else tChampHide();
   $('tbg').classList.toggle('show', b.type !== 'avB' && b.type !== 'champ' && !TND_VTYPES.includes(b.type));   // los videos cubren toda la pantalla
-  $('strip').classList.toggle('show', !!T.g.strip && !TND_NOSTRIP.includes(b.type));
+  $('strip').classList.toggle('show', !!T!.g.strip && !TND_NOSTRIP.includes(b.type));
   tLastN = -1;
+}
+// Audio y video juntos (redes lentas): si la tanda lanzó la música y OBS todavía la está preparando,
+// la tanda espera a que suene (como máximo 1,5 s) para que imagen y sonido partan al mismo tiempo.
+let tEsperaDesde = 0;
+function tEsperaMusica(): boolean {
+  if (typeof MUS === 'undefined' || PREVIEW || !S) return false;
+  const m = S.music, c = S.tanda, run = c && (c.run || c.at);
+  if (!m || !m.on || !m.byTanda || m.byTanda !== run || musPos(m, Date.now() - clockSkew).ended) { tEsperaDesde = 0; return false; }
+  if (MUS.status.state !== 'loading' && MUS.status.state !== 'idle') { tEsperaDesde = 0; return false; }   // ya suena (o no puede sonar)
+  if (!tEsperaDesde) tEsperaDesde = Date.now();
+  if (Date.now() - tEsperaDesde > 1500) { tEsperaDesde = 0; return false; }
+  return true;
 }
 function tandaUpdate() {
   if (!S || !T) return;
   if (T._prof !== tProf()) { TND_useProf(T, tProf()); tKey = ''; tIdx = -1; tBuild(); }   // cambió el perfil al aire
-  const now = Date.now() - clockSkew, p = TND_plan(T, S.tanda, now), want = p.idx >= 0;
+  const now = Date.now() - clockSkew, p = TND_plan(T, S!.tanda, now), want = p.idx >= 0;
+  if (want && !tTarget && tEsperaMusica()) return;   // audio y video juntos: la tanda entra cuando su música ya suena
   if (want !== tTarget) {   // encender / apagar con cortina
     tTarget = want; const w = $('wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go');
     clearTimeout(tPowT);
     tPowT = setTimeout(() => {
-      tOn = tTarget; document.querySelectorAll('#tblocks .blk').forEach(b => b.classList.remove('on', 'leave')); tVideos(null); if (!tOn) tChampHide();
+      tOn = tTarget; document.querySelectorAll<ElementoUI>('#tblocks .blk').forEach(b => b.classList.remove('on', 'leave')); tVideos(null); if (!tOn) tChampHide();
       $('tanda').classList.toggle('off', !tOn); $('tbg').classList.remove('show'); $('strip').classList.remove('show'); tKey = ''; tIdx = -1;
       tandaUpdate();
     }, 480);
@@ -70,23 +82,23 @@ function tandaUpdate() {
   }
   if (!tOn || !want) return;
   if (p.key !== tKey) {
-    const prev = tIdx >= 0 && tIdx !== p.idx ? tEl(tIdx) : null, e = tEl(p.idx), b = T.blocks[p.idx];
-    tKey = p.key; tIdx = p.idx; tStart = p.start;
-    document.querySelectorAll('#tblocks .blk.on').forEach(x => { if (x !== e && x !== prev) x.classList.remove('on'); });
-    const enter = () => { if (tIdx !== p.idx || !e) return; document.querySelectorAll('#tblocks .blk.on').forEach(x => { if (x !== e) x.classList.remove('on'); }); e.classList.remove('leave', 'on'); void e.offsetWidth; e.classList.add('on'); TND_fit(e); tAfterEnter(e, b); };
+    const prev = tIdx >= 0 && tIdx !== p.idx ? tEl(tIdx) : null, e = tEl(p.idx), b = T.blocks![p.idx];
+    tKey = p.key!; tIdx = p.idx; tStart = p.start!;
+    document.querySelectorAll<ElementoUI>('#tblocks .blk.on').forEach(x => { if (x !== e && x !== prev) x.classList.remove('on'); });
+    const enter = () => { if (tIdx !== p.idx || !e) return; document.querySelectorAll<ElementoUI>('#tblocks .blk.on').forEach(x => { if (x !== e) x.classList.remove('on'); }); e.classList.remove('leave', 'on'); void e.offsetWidth; e.classList.add('on'); TND_fit(e); tAfterEnter(e, b); };
     if (prev && prev.classList.contains('on')) { prev.classList.remove('on'); prev.classList.add('leave'); setTimeout(() => prev.classList.remove('leave'), 460); setTimeout(enter, 260); }
     else enter();
   }
-  const b = T.blocks[tIdx], e = tEl(tIdx);
+  const b = T.blocks![tIdx], e = tEl(tIdx);
   if (b && b.type === 'champ' && e && e.classList.contains('on')) tChampShow(b);   // por si cambia el marcador o los penales
   if (b && b.type === 'count' && e) {   // cuenta regresiva al inicio (minutos:segundos)
-    const left = Math.max(0, TND_secs(b) - Math.floor((now - tStart) / 1000)), C = e.querySelector('.clk');
+    const left = Math.max(0, TND_secs(b) - Math.floor((now - tStart) / 1000)), C = e.querySelector<ElementoUI>('.clk');
     const v = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
     if (C && C.textContent !== v) C.textContent = v;
   }
   if (b && b.type === 'close' && e) {   // cuenta regresiva según la hora (igual en todos los equipos)
-    const S0 = TND_secs(b), el = (now - tStart) / 1000, n = Math.max(1, S0 - Math.floor(el)), N = e.querySelector('.n'), A = e.querySelector('.arc');
-    if (N && n !== tLastN) { tLastN = n; N.textContent = n; N.classList.remove('tickA'); void N.offsetWidth; N.classList.add('tickA'); }
-    if (A) A.style.strokeDashoffset = 1193.8 * Math.min(1, el / S0);
+    const S0 = TND_secs(b), el = (now - tStart) / 1000, n = Math.max(1, S0 - Math.floor(el)), N = e.querySelector<ElementoUI>('.n'), A = e.querySelector<ElementoUI>('.arc');
+    if (N && n !== tLastN) { tLastN = n; N.textContent = String(n); N.classList.remove('tickA'); void N.offsetWidth; N.classList.add('tickA'); }
+    if (A) A.style.strokeDashoffset = String(1193.8 * Math.min(1, el / S0));
   }
 }

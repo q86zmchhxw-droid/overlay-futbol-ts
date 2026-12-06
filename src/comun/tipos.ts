@@ -83,7 +83,7 @@ interface Estado {
   // biblioteca de recursos (Etapa 7) — los datos livianos viajan con el estado
   bib?: BibliotecaLiviana;
   // bloqueo "Partido en curso" (Etapa 5)
-  lock?: { on: boolean; until?: number };
+  lock?: { on: boolean; at?: number; until?: number };
 }
 
 // ---------- Los tres grupos ----------
@@ -149,4 +149,26 @@ interface InformeMedios {
   musOk: IdTema[]; musDec: IdTema[]; vidOk: number; vidTot: number; vidMiss: string[];
   lastVid: { clip: string; ms: number } | null; disk: number | null; ver: string; sw: boolean;
   cuts: number; cutMax: number;
+}
+
+// ---------- interfaz ----------
+/** Elemento del HTML usado por las vistas: cualquier elemento con lo propio de campos, imágenes, videos e iframes. */
+interface ElementoUI extends HTMLInputElement {
+  // propio de otros tipos de elemento que usan las vistas (listas, iframes, videos, lienzos)
+  options: HTMLOptionsCollection; selectedIndex: number;
+  contentWindow: WindowProxy | null;
+  paused: boolean; currentTime: number; play(): Promise<void>; pause(): void;
+  getContext(id: '2d'): CanvasRenderingContext2D | null;
+  // las búsquedas dentro del elemento devuelven elementos del mismo tipo amplio
+  querySelector<E extends Element = ElementoUI>(selectors: string): E | null;
+  querySelectorAll<E extends Element = ElementoUI>(selectors: string): NodeListOf<E>;
+  closest<E extends Element = ElementoUI>(selectors: string): E | null;
+  /** datos auxiliares que el panel guarda en algunos elementos */
+  _h?: any; _items?: { n: string; src: Url; id?: string }[]; _all?: Paleta[]; _list?: { k: string; sala: string; d: any; at: number }[]; _init?: boolean; _k?: number;
+}
+/** Lo que el overlay y el panel dejan en window (pruebas, depuración y el jugador 3D). */
+interface Window {
+  MUS?: MotorMusica; SWINFO?: { mb: number | null; n: number; ver: string }; swAsk?: (m: string) => void;
+  P3D?: { mount?: (...a: any[]) => any; [k: string]: any }; P3D_STATUS?: string;
+  __S?: () => Estado; __commit?: () => void; __TT?: () => Tanda | null; __L?: () => Logos; __LIB?: () => Planteles;
 }

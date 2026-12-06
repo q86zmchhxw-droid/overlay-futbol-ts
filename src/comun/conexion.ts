@@ -18,7 +18,9 @@ interface MqttCliente {
 declare const mqtt: { connect(url: string, o: Record<string, unknown>): MqttCliente } | undefined;
 
 /** Tema de MQTT (dentro de la sala). */
-type Tema = '/state' | '/logos' | '/tick' | '/rosters' | '/tanda' | '/musicst' | '/ack';
+type Tema = '/state' | '/delta' | '/logos' | '/tick' | '/rosters' | '/tanda' | '/musicst' | '/ack';
+/** Cambio liviano del estado: solo las claves que cambiaron, encadenado al mensaje anterior (base). */
+interface Delta { base: string; d: Record<string, unknown> }
 type TemaGuardado = '/state' | '/logos' | '/rosters' | '/tanda';
 type Confirmacion = Partial<Record<'state' | 'logos' | 'rosters' | 'tanda', number>>;
 
@@ -43,7 +45,9 @@ interface Servidor {
 interface Mensaje { sentAt?: number; from?: string; mid?: string; [k: string]: unknown }
 
 class Conexion {
-  static readonly TEMAS: readonly Tema[] = ['/state', '/logos', '/tick', '/rosters', '/tanda', '/musicst', '/ack'];
+  static readonly TEMAS: readonly Tema[] = ['/state', '/delta', '/logos', '/tick', '/rosters', '/tanda', '/musicst', '/ack'];
+  /** Espera antes de mandar el estado completo (guardado en el servidor) después de un cambio liviano. */
+  static readonly ESPERA_COMPLETO = 1000;
   static readonly GUARDADOS: readonly TemaGuardado[] = ['/state', '/logos', '/rosters', '/tanda'];   // los que el servidor retiene
 
   readonly me = 'ofb_' + Math.random().toString(16).slice(2, 10);
@@ -55,12 +59,21 @@ class Conexion {
   private readonly held = new Map<string, number>();                                  // copias del respaldo esperando a la del principal
   private readonly onCon: ((i: number) => void)[] = [];
   private lastSt = '';
+  // ---- avisos livianos (redes 3G/4G) ----
+  private enviadoPrevio: Estado | null = null;   // último estado que este equipo envió (para calcular el cambio)
+  private baseEnvio = '';                         // id del último mensaje de estado enviado (la cadena de cambios)
+  private completoT: ReturnType<typeof setTimeout> | 0 = 0;
+  private completoPend: Estado | null = null;
+  private completoAt = 0;                         // hora del cambio que contiene el estado completo pendiente
+  private recibidoAt = 0;                         // hora del último estado aplicado (no se aplica uno más antiguo)
+  private recibido: Estado | null = null;         // último estado recibido (completo o con cambios aplicados)
+  private baseRecibida = '';                      // id del último mensaje de estado aplicado
 
   constructor(room: string, private readonly cb: EventosConexion) {
     this.base = TOPIC_BASE + room;
     this.B = BROKERS.map((url, i) => ({ i, url, name: BROKER_NAMES[i], client: null, connected: false, lastPong: Date.now(), rtt: -1, got: {} }));
     // los métodos públicos quedan enlazados a esta conexión: el código heredado los copia y los envuelve
-    for (const k of ['onConnect', 'brokers', 'rtt', 'resync', 'publishState', 'publishLogos', 'publishRosters', 'publishTanda', 'publishMusicSt', 'publishAck', 'tick'] as const)
+    for (const k of ['onConnect', 'brokers', 'rtt', 'resync', 'publishState', 'publishLogos', 'publishRosters', 'publishTanda', 'publishMusicSt', 'publishAck', 'tick', 'flush'] as const)
       (this as Record<string, unknown>)[k] = (this[k] as (...a: unknown[]) => unknown).bind(this);
     this.B.forEach(b => this.conectar(b));
     // Vigilancia propia: cada 4 s un "ping" a sí mismo por cada servidor. Si no vuelve en 12 s,
@@ -141,7 +154,8 @@ class Conexion {
     this.process(sub, data, raw, retained, id);
   }
   private process(sub: string, data: Mensaje, raw: string, retained: boolean, id: string) {
-    const cb = this.cb, at = data.sentAt || 0;
+    // at = hora del cambio (el estado completo diferido trae aparte la hora en que ocurrió el cambio que contiene)
+    const cb = this.cb, at = (data.cambio as number) || data.sentAt || 0;
     if ((Conexion.GUARDADOS as readonly string[]).includes(sub)) {
       const t = sub as TemaGuardado, nw = this.newest[t];
       // lo guardado en un servidor que estuvo caído puede ser antiguo: si es más viejo que lo ya conocido, se ignora
@@ -151,7 +165,28 @@ class Conexion {
     this.remember(id);
     if (data.from && data.from === this.me) return;   // eco de un mensaje propio: lo local ya está más nuevo
     if (!retained) noteSkew(data.sentAt);
-    if (sub === '/state') cb.onState && cb.onState(withDefaults(data.state as Partial<Estado>), retained, at);
+    if (sub === '/state') {
+      if (at && at < this.recibidoAt) return;   // estado más antiguo que el ya aplicado (otro panel cambió algo después)
+      this.recibidoAt = Math.max(this.recibidoAt, at);
+      const st = withDefaults(data.state as Partial<Estado>);
+      // el estado completo diferido suele traer lo mismo que ya llegó con los cambios livianos: solo se anota
+      const igual = !!this.recibido && JSON.stringify(this.recibido) === JSON.stringify(st);
+      this.recibido = st; this.baseRecibida = id;
+      if (igual && !retained) { this.enviadoPrevio = st; this.baseEnvio = id; cb.onApplied && cb.onApplied('state', at, retained); return; }
+      if (!retained || !this.enviadoPrevio) { this.enviadoPrevio = st; this.baseEnvio = id; }   // los próximos cambios propios parten de aquí
+      cb.onState && cb.onState(structuredClone(st), retained, at);   // copia: el panel modifica su estado en el lugar
+    }
+    else if (sub === '/delta') {
+      // cambio liviano: solo se aplica sobre el mismo estado del que partió quien lo envió; si no, se espera el completo
+      const dl = data as unknown as Delta & Mensaje;
+      if (!this.recibido || dl.base !== this.baseRecibida) return;
+      const st = Conexion.aplicarCambio(this.recibido, dl.d);
+      this.recibido = st; this.baseRecibida = id; this.recibidoAt = Math.max(this.recibidoAt, at);
+      this.enviadoPrevio = st; this.baseEnvio = id;
+      cb.onState && cb.onState(structuredClone(st), false, at);
+      cb.onApplied && cb.onApplied('state', at, false);
+      return;
+    }
     else if (sub === '/logos') cb.onLogos && cb.onLogos(Object.assign({}, DEFAULT_LOGOS, data.logos), at);
     else if (sub === '/rosters') cb.onRosters && cb.onRosters((data.rosters as Planteles) || {}, at);
     else if (sub === '/tanda') cb.onTanda && cb.onTanda((data.tanda as Tanda) || null, at);
@@ -170,8 +205,9 @@ class Conexion {
     }, 2500);
   }
   /** Publica por todos los servidores. done(err) se llama con la primera confirmación (o si todos fallan). */
-  private pub(sub: Tema, obj: Record<string, unknown>, retain: boolean, done?: (err?: unknown) => void) {
-    const raw = JSON.stringify(Object.assign({ sentAt: Date.now(), from: this.me, mid: this.me + ':' + (++this.n) }, obj));
+  private pub(sub: Tema, obj: Record<string, unknown>, retain: boolean, done?: (err?: unknown) => void): string {
+    const mid = this.me + ':' + (++this.n);
+    const raw = JSON.stringify(Object.assign({ sentAt: Date.now(), from: this.me, mid }, obj));
     if (retain) { const d = JSON.parse(raw); this.newest[sub as TemaGuardado] = { sentAt: d.sentAt, raw }; }
     let fin = false, errs = 0; const B = this.B;
     B.forEach(b => {
@@ -182,6 +218,7 @@ class Conexion {
         });
       } catch (e) { if (++errs === B.length && !fin) { fin = true; done && done(e); } }
     });
+    return mid;
   }
 
   // ---- API pública (misma que la versión original) ----
@@ -191,7 +228,57 @@ class Conexion {
   rtt(): number { const r = this.B.filter(b => b.connected && b.rtt >= 0).map(b => b.rtt); return r.length ? Math.min(...r) : -1; }
   /** Vuelve a pedir a los servidores todo lo guardado (corrige cualquier cambio que se haya perdido). */
   resync() { this.B.forEach(b => { if (b.connected) { try { b.client!.subscribe(Conexion.GUARDADOS.map(t => this.base + t), { qos: 1 }); } catch (e) { /* sigue */ } } }); }
-  publishState(s: Estado, done?: (err?: unknown) => void) { this.pub('/state', { state: s }, true, done); }
+  /**
+   * Envía el estado. Si ya se envió uno antes, primero sale solo lo que cambió (/delta, liviano: llega rápido
+   * aunque la red sea lenta) y, un segundo después, el estado completo que queda guardado en el servidor
+   * para quien se conecte más tarde.
+   */
+  publishState(s: Estado, done?: (err?: unknown) => void) {
+    const prev = this.enviadoPrevio, copia = structuredClone(s);
+    if (prev && this.baseEnvio && !new URLSearchParams(location.search).has('sindelta')) {
+      const d = Conexion.calcularCambio(prev, s), tam = JSON.stringify(d).length;
+      if (!Object.keys(d).length) { done && done(); return; }
+      if (tam < 6000) {
+        this.baseEnvio = this.pub('/delta', { base: this.baseEnvio, d }, false, done);
+        this.enviadoPrevio = copia; this.propio(copia);
+        this.completoPend = copia; this.completoAt = Date.now(); clearTimeout(this.completoT);
+        this.completoT = setTimeout(() => this.flush(), Conexion.ESPERA_COMPLETO);
+        return;
+      }
+    }
+    clearTimeout(this.completoT); this.completoT = 0; this.completoPend = null;
+    this.baseEnvio = this.pub('/state', { state: copia }, true, done);
+    this.enviadoPrevio = copia; this.propio(copia);
+  }
+  /** Lo que este equipo envía también es el último estado conocido: los cambios de otros panels encadenan sobre él. */
+  private propio(s: Estado) { this.recibido = s; this.baseRecibida = this.baseEnvio; this.recibidoAt = Date.now(); }
+  /** Envía ya el estado completo pendiente (al cerrar la página o si no se quiere esperar). */
+  flush() {
+    const s = this.completoPend; clearTimeout(this.completoT); this.completoT = 0; this.completoPend = null;
+    // lleva la hora del cambio (no la del envío): así nunca pisa un cambio más nuevo hecho en otro panel
+    if (s) this.baseEnvio = this.pub('/state', { state: s, cambio: this.completoAt }, true);
+  }
+  /** Claves que cambiaron entre dos estados (en los equipos, por campo). */
+  static calcularCambio(a: Estado, b: Estado): Record<string, unknown> {
+    const d: Record<string, unknown> = {}, A = a as unknown as Record<string, unknown>, B = b as unknown as Record<string, unknown>;
+    for (const k of Object.keys(B)) {
+      if (k === 'team1' || k === 'team2') {
+        const ta = (A[k] || {}) as Record<string, unknown>, tb = B[k] as Record<string, unknown>, dt: Record<string, unknown> = {};
+        for (const j of Object.keys(tb)) if (JSON.stringify(ta[j]) !== JSON.stringify(tb[j])) dt[j] = tb[j];
+        if (Object.keys(dt).length) d[k] = dt;
+      } else if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) d[k] = B[k];
+    }
+    return d;
+  }
+  /** Aplica un cambio liviano sobre un estado (devuelve un estado nuevo). */
+  static aplicarCambio(s: Estado, d: Record<string, unknown>): Estado {
+    const o = structuredClone(s) as unknown as Record<string, unknown>;
+    for (const [k, v] of Object.entries(d)) {
+      if ((k === 'team1' || k === 'team2') && v && typeof v === 'object') Object.assign(o[k] as object, structuredClone(v));
+      else o[k] = structuredClone(v);
+    }
+    return withDefaults(o as unknown as Estado);
+  }
   publishLogos(l: Logos, done?: (err?: unknown) => void) { this.pub('/logos', { logos: l }, true, done); }
   publishRosters(r: Planteles, done?: (err?: unknown) => void) { this.pub('/rosters', { rosters: r }, true, done); }
   publishTanda(t: Tanda, done?: (err?: unknown) => void) { this.pub('/tanda', { tanda: t }, true, done); }

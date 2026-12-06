@@ -1,4 +1,3 @@
-// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
 // Vista de los hinchas animados junto a la formación.
 // Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
 // ---- hinchas: 6 del equipo cuya formación se muestra (3 a cada lado de la tarjeta) ----
@@ -123,11 +122,11 @@ function waveFlag(x0, y0, w, h, kit, crest, text, amp, tf = .64) {
   }
   return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${content}</defs></svg>${strips}`;
 }
-const ANIMS = [];
+const ANIMS: Animation[] = [];
 function anim(el, kf, opt) { try { const a = el.animate(kf, opt); ANIMS.push(a); return a; } catch (e) { return null; } }
 function stopAnims() { ANIMS.splice(0).forEach(a => { try { a.cancel(); } catch (e) {} }); }
 function waveStrips(root) {
-  if (S.lite) return;
+  if (S!.lite) return;
   root.querySelectorAll('.fs').forEach(st => {
     const a = +st.dataset.a, d = -(+st.dataset.d) * 1000;
     anim(st, [{ transform: `translateY(${-a}px)` }, { transform: `translateY(${a}px)` }, { transform: `translateY(${-a}px)` }], { duration: 1150, iterations: Infinity, easing: 'ease-in-out', delay: d });
@@ -161,8 +160,8 @@ function startPyro(box, zone, kit) {
     const up = 380 + Math.random() * 120;
     g.innerHTML = `<i class="rk" style="background:${col}"></i>` + Array.from({ length: 24 }, (_, i) => `<i class="pp" style="background:${i % 3 ? col : col2}"></i>`).join('');
     P.appendChild(g);
-    g.querySelector('.rk').animate([{ transform: `translateY(${up}px)`, opacity: 1 }, { transform: 'translateY(0)', opacity: 1, offset: .9 }, { transform: 'translateY(0)', opacity: 0 }], { duration: 500, easing: 'ease-out', fill: 'forwards' });
-    g.querySelectorAll('.pp').forEach((pp, i) => {
+    g.querySelector<ElementoUI>('.rk')!.animate([{ transform: `translateY(${up}px)`, opacity: 1 }, { transform: 'translateY(0)', opacity: 1, offset: .9 }, { transform: 'translateY(0)', opacity: 0 }], { duration: 500, easing: 'ease-out', fill: 'forwards' });
+    g.querySelectorAll<ElementoUI>('.pp').forEach((pp, i) => {
       const a = i / 24 * Math.PI * 2, r = 95 + Math.random() * 45, tx = Math.cos(a) * r, ty = Math.sin(a) * r;
       pp.animate([{ opacity: 1, transform: 'translate(0,0) scale(1.2)' }, { opacity: 1, transform: `translate(${tx}px,${ty}px) scale(.9)`, offset: .75 }, { opacity: 0, transform: `translate(${tx}px,${ty + 45}px) scale(.4)` }],
         { duration: 1150, delay: 450, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' });
@@ -173,8 +172,8 @@ function startPyro(box, zone, kit) {
 }
 function fanKit(t) { const k = FAN_KIT[t.kit] || FAN_KIT.qui; return VERDE && k.trim === '#1E8E3E' ? Object.assign({}, k, { trim: '#0B3A1C' }) : k; }
 function paintFans(n) {
-  const box = $('fans'), t = S['team' + n], kit = fanKit(t), crest = teamLogo(S, L, n);
-  const zone = S.lineupMode === 'pitch' ? 430 : 550;   // ancho libre a cada lado de la tarjeta
+  const box = $('fans'), t = S!['team' + n], kit = fanKit(t), crest = teamLogo(S, L, n);
+  const zone = S!.lineupMode === 'pitch' ? 430 : 550;   // ancho libre a cada lado de la tarjeta
   // orden de afuera hacia adentro: izquierda = joven con bandera, niña, abuelo · derecha = señora con bufanda, chica, papá
   const ORDER = [[2, 1, 0], [3, 4, 5]], f = zone / 550;
   const party = !!kit.chant;   // lienzos con el grito del equipo, papel picado y fuegos artificiales
@@ -188,7 +187,7 @@ function paintFans(n) {
     const x = j === 0 ? -15 : j === 1 ? zone * .5 - w / 2 : zone - w + 25;
     el.style.left = (side ? 1920 - x - w : x) + 'px';
     el.style.animationDelay = (.25 + j * .14 + side * .07) + 's';
-    el.style.zIndex = j === 1 ? 3 : 2;
+    el.style.zIndex = j === 1 ? '3' : '2';
     el.innerHTML = fanSVG(fan, kit, crest);
     box.appendChild(el); placed[id] = { left: side ? 1920 - x - w : x, w, h, sc };
   }));
@@ -199,9 +198,9 @@ function paintFans(n) {
       const lz = document.createElement('div'); lz.className = 'lz'; lz.style.cssText += `left:${x1}px;top:${top}px;width:${W}px;height:${H}px;animation-delay:${.65 + side * .07}s,${.65 + side * .07 + .6}s`;
       lz.innerHTML = waveFlag(0, 0, W, H, kit, crest, kit.chant, 5);
       box.appendChild(lz); waveStrips(lz);
-      confetti(box, side ? 1920 - zone : 0, zone, kit, S.lite ? 10 : 34);
+      confetti(box, side ? 1920 - zone : 0, zone, kit, S!.lite ? 10 : 34);
     });
-    if (!S.lite) startPyro(box, zone, kit);
+    if (!S!.lite) startPyro(box, zone, kit);
   }
   fansTeam = n;
 }
@@ -211,8 +210,8 @@ function hideFans() {
   fansTimer = setTimeout(() => { if (!fansTeam) { stopAnims(); box.innerHTML = ''; box.classList.remove('out'); } }, 550);
 }
 function renderFans(P) {
-  const lu = S.show.lineup || 0, on = lu && S.lineupFans !== false;
+  const lu = S!.show.lineup || 0, on = lu && S!.lineupFans !== false;
   if (!on) { hideFans(); return; }
-  const p = P ? P : {}, pt = (P && P['team' + lu]) || {}, t = S['team' + lu];
-  if (fansTeam !== lu || !P || p.lineupMode !== S.lineupMode || pt.kit !== t.kit || !!p.lite !== !!S.lite || pt.logo !== t.logo || (P.lineupFans === false)) paintFans(lu);
+  const p = P ? P : {}, pt = (P && P['team' + lu]) || {}, t = S!['team' + lu];
+  if (fansTeam !== lu || !P || p.lineupMode !== S!.lineupMode || pt.kit !== t.kit || !!p.lite !== !!S!.lite || pt.logo !== t.logo || (P.lineupFans === false)) paintFans(lu);
 }

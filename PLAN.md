@@ -41,6 +41,22 @@ Panel y overlay: sus archivos se unen en orden (`orden.json`) en un solo bloque 
 | 6 | Importar datos de la versión actual (Sistema → Respaldo) | ✅ |
 | 7 | Biblioteca: datos con `{llaves}`, logos, imágenes (📚 en el editor de la tanda), videos (subida a GitHub) | ✅ |
 
-### Pendiente (tipado fino)
-Las vistas del overlay y las secciones heredadas del panel ya están separadas pero conservan `@ts-nocheck`.
-Se quitan de a una, cada una con su prueba, sin cambiar comportamiento.
+### Tipado fino ✅
+Ya no queda ningún archivo con `@ts-nocheck`.
+- `src/comun/` (núcleo, vista de la tanda, Biblioteca): TypeScript **estricto** completo.
+- `src/panel/` y `src/overlay/`: revisión de nulos y de tipos activa; los parámetros de funciones antiguas aún pueden
+  quedar sin tipo explícito (`noImplicitAny: false` en esos dos proyectos). Siguiente paso posible: activarlo y tipar esos parámetros.
+
+### Redes 3G/4G
+- **Avisos livianos:** cada cambio viaja solo con lo que cambió (`/delta`, ~200 bytes) y el estado completo se guarda
+  en el servidor 1 s después (para quien se conecte tarde). Con dos paneles, los cambios se encadenan y el estado completo
+  diferido nunca pisa un cambio más nuevo. `?sindelta` desactiva los avisos livianos (pruebas).
+- **Audio y video juntos:** si la tanda lanza la música y OBS aún la prepara, la tanda espera a que suene (máx. 1,5 s).
+- Ya estaban: videos y música listos de antemano, copias en disco (service worker) y medidor en Sistema.
+
+### Interfaz
+- **Modo noche / día** del panel (botón 🌙/☀️ en la cabecera, se recuerda en el navegador). El overlay de OBS no cambia.
+- Siguiente paso posible: **Svelte** (requiere poder instalar paquetes en el entorno de trabajo).
+
+### Otros
+- Video **ARFA Azul** retirado (tenía el texto de muestra "YOUR LOGO"); las tandas que lo usaban pasan solas a la versión Verde.

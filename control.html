@@ -6,11 +6,12 @@
 <title>Panel de control – Marcador</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilos/panel.css?v=20261206-01">
+<script>/* modo día / noche: se aplica antes de dibujar (sin parpadeo) */try{var t=localStorage.getItem('pva2_tema');if(t==='dia')document.documentElement.dataset.tema='dia'}catch(e){}</script>
 </head>
 <body>
 <header>
   <h1>⚽ Panel de control – Marcador</h1>
-  <span id="syncSt" class="sy" title="Estado del guardado"></span><button id="lockBtn" class="lockb" title="Bloqueo &quot;Partido en curso&quot;: protege equipos, logos, textos y colores de cambios por error">🔓 Pre-partido editable</button><button id="obsSt" class="obs" title="Estado del overlay de OBS y de los servidores (clic para ver detalles)">⚪ OBS</button><span id="status" class="st">Conectando…</span>
+  <span id="syncSt" class="sy" title="Estado del guardado"></span><button id="temaBtn" class="temab" title="Cambiar entre modo noche y modo día">🌙</button><button id="lockBtn" class="lockb" title="Bloqueo &quot;Partido en curso&quot;: protege equipos, logos, textos y colores de cambios por error">🔓 Pre-partido editable</button><button id="obsSt" class="obs" title="Estado del overlay de OBS y de los servidores (clic para ver detalles)">⚪ OBS</button><span id="status" class="st">Conectando…</span>
 </header>
 <main>
   <div class="layout">
