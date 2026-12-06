@@ -8,9 +8,9 @@ U = 'http://localhost:8766'; RES = []; RAIZ = os.path.dirname(os.path.dirname(os
 def ok(n, c, x=''):
     RES.append(bool(c)); print(('OK   ' if c else 'FALLA') + ' ' + n + (('  -> ' + str(x)[:300]) if x else ''), flush=True)
 async def main():
-    js = os.listdir(os.path.join(RAIZ, 'js'))
-    ok('Compilación: se generan los 5 archivos', all(f + '.js' in js for f in ['state', 'tanda', 'musica', 'panel', 'overlay']), js)
-    leg = [f for f in ['state', 'tanda', 'musica', 'panel', 'overlay'] if open(os.path.join(RAIZ, 'js', f + '.js')).read().lstrip().startswith('"use strict"')]
+    js = os.listdir(os.path.join(RAIZ, 'js')) + os.listdir(os.path.join(RAIZ, 'js', 'comun'))
+    ok('Compilación: se generan los 5 archivos', all(f + '.js' in js for f in ['constantes', 'modelo', 'conexion', 'tanda', 'musica', 'panel', 'overlay']), js)
+    leg = [f for f in ['tanda', 'musica', 'panel', 'overlay'] if open(os.path.join(RAIZ, 'js', ('comun' if f in ('tanda','musica') else ''), f + '.js')).read().find('@ts-nocheck') >= 0 and open(os.path.join(RAIZ, 'js', ('comun' if f in ('constantes','modelo','conexion','tanda','musica') else ''), f + '.js')).read().lstrip().startswith('"use strict"')]
     ok('El código heredado no queda en modo estricto (mismo comportamiento que antes)', not leg, leg)
     async with async_playwright() as p:
         br = await p.chromium.launch(executable_path='/usr/bin/google-chrome')

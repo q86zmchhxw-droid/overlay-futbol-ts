@@ -8,9 +8,7 @@
   },
   "include": [
     "*.ts",
-    "../../js/state.d.ts",
-    "../../js/tanda.d.ts",
-    "../../js/musica.d.ts"
+    "../../js/comun/*.d.ts"
   ],
   "references": [
     {

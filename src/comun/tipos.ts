@@ -1,0 +1,150 @@
+// =====================================================================================
+// Modelo de datos del marcador (Etapa 2).
+// Misma forma que los mensajes de la versión original (compatibles entre sí), pero cada
+// dato queda clasificado en tres grupos:
+//   · Constantes ......... nunca cambian (servidores, temas de música, paletas incluidas…) → constantes.ts
+//   · ConfigPartido ...... se arma en Pre-partido y queda fija durante el juego (equipos, logos, textos…)
+//   · EstadoVivo ......... cambia todo el tiempo durante el partido (marcador, reloj, gráficos al aire…)
+// Además: Biblioteca (recursos que agrega el usuario: datos con {llaves}, logos, imágenes, videos).
+// Este archivo solo declara tipos: no genera código.
+// =====================================================================================
+
+type Lado = 1 | 2;
+type ClaveEquipo = 'team1' | 'team2';
+type IdTema = string;            // id de un tema de música (MUS_TRACKS)
+type Color = string;             // '#RRGGBB'
+type Url = string;               // ruta relativa, https: o data:
+
+// ---------- Jugadores y equipos ----------
+interface Jugador { num: string; name: string; pos?: string }
+interface Puesto { num: string; name: string }
+type Esquema = '4-3-3' | '4-4-2';
+interface OnceTitular { gk: Puesto[]; def: Puesto[]; mid: Puesto[]; fwd: Puesto[] }
+interface RondaCamino { round: string; rival: string; gf: string; gc: string; pen: string }
+interface MiembroCT { role: string; name: string }
+interface Goleador { name: string; goals?: number | string; [k: string]: unknown }
+interface Holograma { path: RondaCamino[]; scorers: Goleador[]; staff: MiembroCT[] }
+interface Gol { min?: number | string; name?: string; [k: string]: unknown }
+
+/** Datos de un equipo que se definen antes del partido y no cambian durante el juego. */
+interface EquipoConfig {
+  logo: 'team1' | 'team2';       // referencia al logo (viaja con el equipo al intercambiar local/visita)
+  kit: string;
+  name: string;
+  abbr: string;
+  formation: Esquema;
+  roster: string;                // plantel en texto (una línea por jugador)
+  xi: OnceTitular;
+  subs: Puesto[];
+  holo: Holograma;
+}
+/** Datos de un equipo que cambian durante el partido. */
+interface EquipoVivo {
+  score: number;
+  yellow: number;
+  red: number;
+  goals: Gol[];
+}
+type Equipo = EquipoConfig & EquipoVivo;
+
+// ---------- Partes del estado ----------
+interface Colores { main: Color; dark: Color; accent: Color }
+interface PaletaGuardada { n: string; main: Color; dark: Color; accent: Color }
+interface Reloj { running: boolean; startedAt: number; baseMs: number }
+interface EnPantalla { bug: boolean; intro: boolean; result: boolean; half: boolean; pens: boolean; lineup: number; holo: number; champ: number }
+interface FilaHolo { k: 'path' | 'scorers' | 'staff'; on: boolean }
+type PerfilTanda = 'ini' | 'ent' | 'fin';
+interface Musica {
+  on: boolean; track: IdTema; mode: 'loop' | 'full'; seq: number; at: number; pos: number;
+  duck: boolean; vol: number; np: boolean; auto: boolean; fade: number;
+  ptrack: Record<PerfilTanda, IdTema>; byTanda: number;
+}
+interface TandaAlAire { on: boolean; mode: 'manual' | 'auto' | string; cur: string; at: number; run: number; prof: PerfilTanda }
+interface Penales { t1: string[]; t2: string[]; slots: number }
+
+/** Estado completo tal como viaja por MQTT (tema /state). */
+interface Estado {
+  team1: Equipo; team2: Equipo;
+  // textos del partido
+  subtitle: string; introTitle: string; introSub: string; resultTitle: string; halfTitle: string;
+  stadium: string; champTitle: string; champSub: string;
+  // apariencia
+  colors: Colores; palette: string; palettes: PaletaGuardada[];
+  bugSize: 's' | 'm' | 'l'; bugShape: 'classic' | 'pill' | 'angular';
+  lite: boolean; lineupFans: boolean; lineupMode: 'list' | 'pitch';
+  holoPos: 'left' | 'center' | 'right'; holoStyle: 'glass' | 'solid'; holoRows: FilaHolo[]; holoPlayer: boolean;
+  pensStyle: 'duel' | 'bar';
+  // en vivo
+  added: number; period: string; clock: Reloj; show: EnPantalla;
+  goal: { team: number; id: number }; cardEv: { team: number; type: string; id: number };
+  music: Musica; tanda: TandaAlAire; pens: Penales;
+  // sistema
+  sys: { purge: number };
+  // biblioteca de recursos (Etapa 7) — los datos livianos viajan con el estado
+  bib?: BibliotecaLiviana;
+  // bloqueo "Partido en curso" (Etapa 5)
+  lock?: { on: boolean; until?: number };
+}
+
+// ---------- Los tres grupos ----------
+/** Claves del estado que son configuración del partido (fijas durante el juego). */
+type ClaveConfig = 'subtitle' | 'introTitle' | 'introSub' | 'resultTitle' | 'halfTitle' | 'stadium' | 'champTitle' | 'champSub'
+  | 'colors' | 'palette' | 'palettes' | 'bugSize' | 'bugShape' | 'lite' | 'lineupFans' | 'lineupMode'
+  | 'holoPos' | 'holoStyle' | 'holoRows' | 'holoPlayer' | 'pensStyle';
+/** Configuración del partido: solo lectura para todo el código, salvo el Store. */
+type ConfigPartido = Readonly<Pick<Estado, ClaveConfig>> & {
+  readonly team1: Readonly<EquipoConfig>;
+  readonly team2: Readonly<EquipoConfig>;
+};
+/** Estado en vivo del partido. */
+type EstadoVivo = Readonly<Omit<Estado, ClaveConfig | 'team1' | 'team2'>> & {
+  readonly team1: Readonly<EquipoVivo>;
+  readonly team2: Readonly<EquipoVivo>;
+};
+
+// ---------- Logos (tema /logos) ----------
+interface LogoGaleria { id: string; n: string; src: Url }
+interface Logos { team1: Url; team2: Url; league: Url; lib?: LogoGaleria[]; [k: string]: Url | LogoGaleria[] | undefined }
+
+// ---------- Planteles guardados (tema /rosters) ----------
+/** nombreEquipo → plantel en texto; 'xi:'+equipo → once en JSON; 'ct:'+equipo → cuerpo técnico. */
+type Planteles = Record<string, string>;
+
+// ---------- Tanda (tema /tanda) ----------
+interface BloqueTanda { id: string; type: string; on: boolean; label: string; dur?: number; [k: string]: unknown }
+interface PerfilTandaDatos { stripT: string; blocksTotal?: number; blocks: BloqueTanda[] }
+interface Tanda {
+  g: { main: Color; dark: Color; acc: Color; wm?: Url; strip?: boolean; endOff?: boolean; [k: string]: unknown };
+  profiles: Record<PerfilTanda, PerfilTandaDatos>;
+  tpl: BloqueTanda[];
+  _prof?: PerfilTanda;
+  blocks?: BloqueTanda[];
+}
+
+// ---------- Biblioteca de recursos (Etapa 7) ----------
+type TipoRecurso = 'logo' | 'imagen' | 'video';
+interface Recurso<T extends TipoRecurso = TipoRecurso> {
+  id: string;          // 'logo:colo-colo'
+  tipo: T;
+  nombre: string;
+  src: Url;            // logos/imágenes: data:image/webp…  · videos: ruta en el repositorio (videos/usuario/…)
+  dur?: number;        // videos: duración en segundos
+  creado: number;
+}
+/** Parte liviana de la biblioteca: viaja dentro del estado (datos con {llaves} y lista de videos). */
+interface BibliotecaLiviana {
+  datos: Record<string, string>;           // { whatsapp: '+56 9 …', instagram: '@pvasport' }
+  videos: Recurso<'video'>[];
+}
+/** Biblioteca completa (las imágenes viajan con los logos, que ya se reducen a WebP). */
+interface Biblioteca extends BibliotecaLiviana {
+  logos: Recurso<'logo'>[];
+  imagenes: Recurso<'imagen'>[];
+}
+
+// ---------- Mensajes de estado del overlay de OBS (tema /musicst) ----------
+interface InformeMedios {
+  musOk: IdTema[]; musDec: IdTema[]; vidOk: number; vidTot: number; vidMiss: string[];
+  lastVid: { clip: string; ms: number } | null; disk: number | null; ver: string; sw: boolean;
+  cuts: number; cutMax: number;
+}

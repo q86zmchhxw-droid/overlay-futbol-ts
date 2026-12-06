@@ -16,8 +16,9 @@ execFileSync(tsc, ['-b'], { cwd: RAIZ, stdio: 'inherit' });
 
 // El código heredado (marcado con @ts-nocheck) se escribió para modo no estricto:
 // se quita el "use strict" que agrega TypeScript (se deja la línea vacía para no mover los mapas de código).
-for (const f of readdirSync(join(RAIZ, 'js')).filter(f => f.endsWith('.js'))) {
-  const p = join(RAIZ, 'js', f), s = readFileSync(p, 'utf8');
+const jsFiles = d => readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? jsFiles(join(d, e.name)) : e.name.endsWith('.js') ? [join(d, e.name)] : []);
+for (const p of jsFiles(join(RAIZ, 'js'))) {
+  const s = readFileSync(p, 'utf8');
   if (s.startsWith('"use strict";\n// @ts-nocheck')) writeFileSync(p, s.replace('"use strict";', ''));
 }
 

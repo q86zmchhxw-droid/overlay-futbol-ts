@@ -3,7 +3,7 @@
   "compilerOptions": {
     "composite": true,
     "declaration": true,
-    "outDir": "../../js",
+    "outDir": "../../js/comun",
     "rootDir": ".",
     "tsBuildInfoFile": "../../.build/comun.tsbuildinfo"
   },

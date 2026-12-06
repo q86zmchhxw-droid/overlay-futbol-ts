@@ -1,0 +1,209 @@
+// =====================================================================================
+// Conexion: sincronización en tiempo real entre el panel y el overlay de OBS a través de
+// tres servidores MQTT públicos a la vez. Todos los que usan el mismo código de "sala"
+// ven y controlan el mismo marcador.
+// =====================================================================================
+
+// ---- tipos mínimos de la librería mqtt.js (se carga desde CDN) ----
+interface MqttCliente {
+  connected: boolean; reconnecting: boolean;
+  on(ev: 'connect' | 'reconnect' | 'offline' | 'close', f: () => void): void;
+  on(ev: 'error', f: (e: Error) => void): void;
+  on(ev: 'message', f: (topic: string, payload: { toString(): string }, packet: { retain?: boolean }) => void): void;
+  subscribe(t: string | string[], o: { qos: 0 | 1 }): void;
+  publish(t: string, m: string, o: { qos: 0 | 1; retain?: boolean }, cb?: (err?: Error) => void): void;
+  end(force: boolean, cb?: () => void): void;
+  reconnect(): void;
+}
+declare const mqtt: { connect(url: string, o: Record<string, unknown>): MqttCliente } | undefined;
+
+/** Tema de MQTT (dentro de la sala). */
+type Tema = '/state' | '/logos' | '/tick' | '/rosters' | '/tanda' | '/musicst' | '/ack';
+type TemaGuardado = '/state' | '/logos' | '/rosters' | '/tanda';
+type Confirmacion = Partial<Record<'state' | 'logos' | 'rosters' | 'tanda', number>>;
+
+interface InfoServidor { name: string; url: string; connected: boolean; rtt: number }
+interface EventosConexion {
+  onState?(s: Estado, retained: boolean, sentAt: number): void;
+  onLogos?(l: Logos, sentAt: number): void;
+  onRosters?(r: Planteles, sentAt: number): void;
+  onTanda?(t: Tanda | null, sentAt: number): void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onMusicSt?(st: any, from: string, sentAt: number): void;
+  onAck?(a: Confirmacion | null, from: string, sentAt: number): void;
+  onApplied?(k: string, sentAt: number, retained: boolean): void;
+  onStatus?(texto: string, ok: boolean): void;
+  onBrokers?(b: InfoServidor[]): void;
+  onRtt?(ms: number, i: number): void;
+}
+interface Servidor {
+  i: number; url: string; name: string; client: MqttCliente | null;
+  connected: boolean; lastPong: number; rtt: number; got: Partial<Record<TemaGuardado, number>>;
+}
+interface Mensaje { sentAt?: number; from?: string; mid?: string; [k: string]: unknown }
+
+class Conexion {
+  static readonly TEMAS: readonly Tema[] = ['/state', '/logos', '/tick', '/rosters', '/tanda', '/musicst', '/ack'];
+  static readonly GUARDADOS: readonly TemaGuardado[] = ['/state', '/logos', '/rosters', '/tanda'];   // los que el servidor retiene
+
+  readonly me = 'ofb_' + Math.random().toString(16).slice(2, 10);
+  private readonly base: string;
+  private readonly B: Servidor[];
+  private n = 0;
+  private readonly seen = new Map<string, number>();                                  // mensajes ya procesados (id → hora)
+  private readonly newest: Partial<Record<TemaGuardado, { sentAt: number; raw: string }>> = {};   // lo más nuevo conocido por tema
+  private readonly held = new Map<string, number>();                                  // copias del respaldo esperando a la del principal
+  private readonly onCon: ((i: number) => void)[] = [];
+  private lastSt = '';
+
+  constructor(room: string, private readonly cb: EventosConexion) {
+    this.base = TOPIC_BASE + room;
+    this.B = BROKERS.map((url, i) => ({ i, url, name: BROKER_NAMES[i], client: null, connected: false, lastPong: Date.now(), rtt: -1, got: {} }));
+    // los métodos públicos quedan enlazados a esta conexión: el código heredado los copia y los envuelve
+    for (const k of ['onConnect', 'brokers', 'rtt', 'resync', 'publishState', 'publishLogos', 'publishRosters', 'publishTanda', 'publishMusicSt', 'publishAck', 'tick'] as const)
+      (this as Record<string, unknown>)[k] = (this[k] as (...a: unknown[]) => unknown).bind(this);
+    this.B.forEach(b => this.conectar(b));
+    // Vigilancia propia: cada 4 s un "ping" a sí mismo por cada servidor. Si no vuelve en 12 s,
+    // esa conexión quedó colgada (pasa con servidores públicos) y se fuerza su reconexión.
+    setInterval(() => this.vigilar(), 4000);
+    this.status('Conectando…', false);
+  }
+
+  /** Cliente del servidor principal (compatibilidad). */
+  get client(): MqttCliente | null { return this.B[0].client; }
+
+  private status(t: string, ok: boolean) { this.cb.onStatus && this.cb.onStatus(t, ok); }
+  private any() { return this.B.some(b => b.connected); }
+  private report() {
+    const B = this.B, ok = this.any();
+    const t = ok ? (B.length > 1 && !B.every(b => b.connected) ? 'Conectado (' + B.filter(b => b.connected).length + ' de ' + B.length + ' servidores)' : 'Conectado')
+      : (B.some(b => b.client && b.client.reconnecting) ? 'Reconectando…' : 'Sin conexión');
+    if (t !== this.lastSt) { this.lastSt = t; this.status(t, ok); }   // solo avisa cuando cambia
+    this.cb.onBrokers && this.cb.onBrokers(this.brokers());
+  }
+  private remember(id: string) {
+    const seen = this.seen;
+    seen.set(id, Date.now());
+    if (seen.size > 600) { const cut = Date.now() - 120000; for (const [k, t] of seen) { if (t < cut || seen.size > 600) seen.delete(k); else break; } }
+  }
+
+  private conectar(b: Servidor) {
+    const c = b.client = mqtt!.connect(b.url, {
+      clientId: this.me + '_' + b.i,
+      keepalive: 10, reconnectPeriod: 1000, connectTimeout: 6000, clean: true   // detecta cortes en ~10 s y reintenta cada 1 s
+    });
+    c.on('connect', () => {
+      b.connected = true; b.lastPong = Date.now(); this.subscribeAll(b); this.report(); this.catchUp(b);
+      this.onCon.forEach(f => { try { f(b.i); } catch (e) { console.error(e); } });
+    });
+    c.on('reconnect', () => { b.connected = false; this.report(); });
+    c.on('offline', () => { b.connected = false; this.report(); });
+    c.on('close', () => { b.connected = false; this.report(); });
+    c.on('error', () => { if (!this.any()) this.status('Error de conexión', false); });
+    c.on('message', (topic, payload, packet) => this.handle(b, topic, payload, packet));
+  }
+  private subscribeAll(b: Servidor) {
+    b.got = {};
+    b.client!.subscribe(Conexion.TEMAS.map(t => this.base + t).concat(this.base + '/ping/' + this.me), { qos: 1 });
+  }
+  private vigilar() {
+    this.B.forEach(b => {
+      const c = b.client; if (!c) return;
+      if (!c.connected) { b.lastPong = Date.now(); return; }
+      if (Date.now() - b.lastPong > 12000) {
+        b.lastPong = Date.now(); b.connected = false; b.rtt = -1; this.report();
+        try { c.end(true, () => { try { c.reconnect(); } catch (e) { /* sigue intentando */ } }); } catch (e) { /* idem */ }
+        return;
+      }
+      try { c.publish(this.base + '/ping/' + this.me, JSON.stringify({ t: Date.now() }), { qos: 0 }); } catch (e) { /* idem */ }
+    });
+  }
+
+  private handle(b: Servidor, topic: string, payload: { toString(): string }, packet: { retain?: boolean }) {
+    let data: Mensaje; const raw = payload.toString();
+    try { data = JSON.parse(raw); } catch (e) { return; }
+    const sub = topic.slice(this.base.length);
+    if (sub === '/ping/' + this.me) {
+      b.lastPong = Date.now(); b.rtt = Math.max(0, Date.now() - ((data.t as number) || Date.now()));
+      this.cb.onRtt && this.cb.onRtt(b.rtt, b.i); this.cb.onBrokers && this.report(); return;
+    }
+    const retained = !!(packet && packet.retain), guardado = (Conexion.GUARDADOS as readonly string[]).includes(sub);
+    if (guardado) b.got[sub as TemaGuardado] = Math.max(b.got[sub as TemaGuardado] || 0, data.sentAt || 0);   // lo más nuevo que tiene este servidor
+    const id = data.mid || (data.from + ':' + data.sentAt + ':' + sub);
+    if (this.seen.has(id)) return;          // misma orden llegando por el otro servidor
+    // Orden único para todos: los datos guardados siguen el orden del servidor principal.
+    // La copia del respaldo solo se usa si el principal está caído o no la entrega en 1,5 s.
+    if (guardado && b.i > 0 && this.B[0].connected) {
+      if (!this.held.has(id)) this.held.set(id, setTimeout(() => { this.held.delete(id); if (!this.seen.has(id)) this.process(sub, data, raw, retained, id); }, 1500));
+      return;
+    }
+    if (this.held.has(id)) { clearTimeout(this.held.get(id)); this.held.delete(id); }
+    this.process(sub, data, raw, retained, id);
+  }
+  private process(sub: string, data: Mensaje, raw: string, retained: boolean, id: string) {
+    const cb = this.cb, at = data.sentAt || 0;
+    if ((Conexion.GUARDADOS as readonly string[]).includes(sub)) {
+      const t = sub as TemaGuardado, nw = this.newest[t];
+      // lo guardado en un servidor que estuvo caído puede ser antiguo: si es más viejo que lo ya conocido, se ignora
+      if (retained && nw && at < nw.sentAt) return;
+      this.newest[t] = { sentAt: at, raw };
+    }
+    this.remember(id);
+    if (data.from && data.from === this.me) return;   // eco de un mensaje propio: lo local ya está más nuevo
+    if (!retained) noteSkew(data.sentAt);
+    if (sub === '/state') cb.onState && cb.onState(withDefaults(data.state as Partial<Estado>), retained, at);
+    else if (sub === '/logos') cb.onLogos && cb.onLogos(Object.assign({}, DEFAULT_LOGOS, data.logos), at);
+    else if (sub === '/rosters') cb.onRosters && cb.onRosters((data.rosters as Planteles) || {}, at);
+    else if (sub === '/tanda') cb.onTanda && cb.onTanda((data.tanda as Tanda) || null, at);
+    else if (sub === '/musicst') cb.onMusicSt && cb.onMusicSt(data.st || null, data.from || '', at);
+    else if (sub === '/ack') cb.onAck && cb.onAck((data.ack as Confirmacion) || null, data.from || '', at);
+    if ((Conexion.GUARDADOS as readonly string[]).includes(sub)) cb.onApplied && cb.onApplied(sub.slice(1), at, retained);
+  }
+  /** Un servidor que vuelve puede tener datos viejos guardados: se le reenvía la versión más nueva conocida. */
+  private catchUp(b: Servidor) {
+    setTimeout(() => {
+      if (!b.connected) return;
+      for (const sub of Conexion.GUARDADOS) {
+        const nw = this.newest[sub];
+        if (nw && (b.got[sub] || 0) < nw.sentAt) { try { b.client!.publish(this.base + sub, nw.raw, { qos: 1, retain: true }); } catch (e) { /* se reintenta en la próxima */ } }
+      }
+    }, 2500);
+  }
+  /** Publica por todos los servidores. done(err) se llama con la primera confirmación (o si todos fallan). */
+  private pub(sub: Tema, obj: Record<string, unknown>, retain: boolean, done?: (err?: unknown) => void) {
+    const raw = JSON.stringify(Object.assign({ sentAt: Date.now(), from: this.me, mid: this.me + ':' + (++this.n) }, obj));
+    if (retain) { const d = JSON.parse(raw); this.newest[sub as TemaGuardado] = { sentAt: d.sentAt, raw }; }
+    let fin = false, errs = 0; const B = this.B;
+    B.forEach(b => {
+      try {
+        b.client!.publish(this.base + sub, raw, { qos: 1, retain }, err => {
+          if (fin) return;
+          if (!err) { fin = true; done && done(); } else if (++errs === B.length) { fin = true; done && done(err); }
+        });
+      } catch (e) { if (++errs === B.length && !fin) { fin = true; done && done(e); } }
+    });
+  }
+
+  // ---- API pública (misma que la versión original) ----
+  onConnect(f: (i: number) => void) { this.onCon.push(f); }
+  brokers(): InfoServidor[] { return this.B.map(b => ({ name: b.name, url: b.url, connected: b.connected, rtt: b.rtt })); }
+  /** El servidor más rápido (ms); -1 si aún no se mide. */
+  rtt(): number { const r = this.B.filter(b => b.connected && b.rtt >= 0).map(b => b.rtt); return r.length ? Math.min(...r) : -1; }
+  /** Vuelve a pedir a los servidores todo lo guardado (corrige cualquier cambio que se haya perdido). */
+  resync() { this.B.forEach(b => { if (b.connected) { try { b.client!.subscribe(Conexion.GUARDADOS.map(t => this.base + t), { qos: 1 }); } catch (e) { /* sigue */ } } }); }
+  publishState(s: Estado, done?: (err?: unknown) => void) { this.pub('/state', { state: s }, true, done); }
+  publishLogos(l: Logos, done?: (err?: unknown) => void) { this.pub('/logos', { logos: l }, true, done); }
+  publishRosters(r: Planteles, done?: (err?: unknown) => void) { this.pub('/rosters', { rosters: r }, true, done); }
+  publishTanda(t: Tanda, done?: (err?: unknown) => void) { this.pub('/tanda', { tanda: t }, true, done); }
+  /** El overlay de OBS informa si está sonando y qué tiene listo (no se guarda). */
+  publishMusicSt(st: unknown) { this.pub('/musicst', { st }, false); }
+  /** El overlay de OBS confirma que aplicó un cambio. */
+  publishAck(ack: Confirmacion) { this.pub('/ack', { ack }, false); }
+  tick() { this.pub('/tick', {}, false); }
+}
+
+/** Conecta a la sala (compatibilidad con el código que aún no usa la clase directamente). */
+function connectRoom(room: string, cb: EventosConexion): Conexion | null {
+  if (typeof mqtt === 'undefined') { cb.onStatus && cb.onStatus('No se pudo cargar la librería MQTT', false); return null; }
+  return new Conexion(room, cb);
+}
