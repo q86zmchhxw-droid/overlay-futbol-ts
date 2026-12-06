@@ -1,0 +1,4 @@
+{
+  "files": [],
+  "references": [{ "path": "src/comun" }, { "path": "src/panel" }, { "path": "src/overlay" }]
+}

@@ -1,0 +1,32 @@
+// Compila el TypeScript y arma la carpeta "publicar/" que se sube a GitHub Pages.
+// Uso: node herramientas/compilar.mjs        (solo compila a js/)
+//      node herramientas/compilar.mjs --dist (compila y arma publicar/)
+import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync, writeFileSync, rmSync, cpSync, existsSync, mkdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
+const local = join(RAIZ, 'node_modules', '.bin', 'tsc');
+const tsc = existsSync(local) ? local : 'tsc';
+
+rmSync(join(RAIZ, 'js'), { recursive: true, force: true });
+rmSync(join(RAIZ, '.build'), { recursive: true, force: true });
+execFileSync(tsc, ['-b'], { cwd: RAIZ, stdio: 'inherit' });
+
+// El código heredado (marcado con @ts-nocheck) se escribió para modo no estricto:
+// se quita el "use strict" que agrega TypeScript (se deja la línea vacía para no mover los mapas de código).
+for (const f of readdirSync(join(RAIZ, 'js')).filter(f => f.endsWith('.js'))) {
+  const p = join(RAIZ, 'js', f), s = readFileSync(p, 'utf8');
+  if (s.startsWith('"use strict";\n// @ts-nocheck')) writeFileSync(p, s.replace('"use strict";', ''));
+}
+
+if (process.argv.includes('--dist')) {
+  const D = join(RAIZ, 'publicar');
+  rmSync(D, { recursive: true, force: true }); mkdirSync(D);
+  for (const x of readdirSync(RAIZ)) {
+    if (/\.(html|css)$/.test(x) || ['sw.js', 'js', 'icons', 'logos', 'musica', 'videos', 'lib3d'].includes(x)) cpSync(join(RAIZ, x), join(D, x), { recursive: true });
+  }
+  writeFileSync(join(D, '.nojekyll'), '');
+  console.log('Listo: publicar/');
+}

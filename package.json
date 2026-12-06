@@ -1,0 +1,14 @@
+{
+  "name": "overlay-futbol-ts",
+  "private": true,
+  "description": "Marcador en vivo PVA SPORT (overlay para OBS + panel de control) — versión TypeScript",
+  "type": "module",
+  "scripts": {
+    "compilar": "node herramientas/compilar.mjs",
+    "publicar": "node herramientas/compilar.mjs --dist",
+    "revisar": "tsc -b --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}

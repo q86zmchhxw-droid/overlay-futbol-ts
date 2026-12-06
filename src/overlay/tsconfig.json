@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "outDir": "../../js",
+    "rootDir": ".",
+    "tsBuildInfoFile": "../../.build/overlay.tsbuildinfo"
+  },
+  "include": [
+    "*.ts",
+    "../../js/state.d.ts",
+    "../../js/tanda.d.ts",
+    "../../js/musica.d.ts"
+  ],
+  "references": [
+    {
+      "path": "../comun"
+    }
+  ]
+}

@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de control – Marcador</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#10161a; --card:#1a2329; --line:#2a363e; --txt:#e8eef2; --muted:#8fa1ad; --green:#1f8f45; --yel:#F9DF19; --red:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px 'Poppins', Arial, sans-serif; }
+  header { padding:12px 16px; background:#0b1013; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:17px; margin:0; flex:1; }
+  header a { color:var(--yel); font-size:13px; }
+  main { padding:14px; max-width:1500px; margin:auto; }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; align-items:start; }
+  .colpv { position:sticky; top:12px; display:flex; flex-direction:column; align-items:flex-end; gap:12px; max-height:calc(100vh - 24px); overflow-y:auto; overflow-x:visible; padding-left:10px; }
+  .pvbox { position:relative; width:440px; min-width:260px; max-width:min(960px, 60vw); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; }
+  .pvbox.pvw { border-color:#6b5a10; }
+  .pvgrip { position:absolute; left:-9px; top:50%; width:16px; height:64px; margin-top:-32px; display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--muted); background:#1d272d; border:1px solid var(--line); border-radius:8px; cursor:ew-resize; user-select:none; touch-action:none; z-index:3; }
+  .pvgrip:hover { color:var(--txt); background:#2c3a43; }
+  .pvdot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:8px; vertical-align:middle; } .pvdot.live { background:#e5484d; box-shadow:0 0 6px #e5484d; } .pvdot.pre { background:#f5d90a; box-shadow:0 0 6px #f5d90a; }
+  .pvwtag { position:absolute; left:8px; right:8px; bottom:8px; background:rgba(20,16,0,.85); color:#ffe066; border:1px solid #f5d90a; border-radius:8px; padding:5px 8px; font-size:12px; font-weight:700; display:none; z-index:2; }
+  .pvwtag.on { display:block; }
+  .pvwhelp { margin-top:8px; }
+  .pvbox.off .preview { display:none; } .pvbox.off .pvoff { display:block; } .pvbox.off .pvwhelp { display:none; }
+  button.pv { background:#f5d90a !important; color:#111 !important; box-shadow:0 0 0 3px rgba(245,217,10,.35); animation:pvArm 1s ease-in-out infinite alternate; }
+  button.pv .tn { color:#111; } @keyframes pvArm { from { box-shadow:0 0 0 1px rgba(245,217,10,.2) } to { box-shadow:0 0 0 5px rgba(245,217,10,.55) } }
+  .pvhead { display:flex; align-items:center; justify-content:space-between; margin:0 0 8px; font-size:13px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); }
+  .pvhead button { padding:5px 10px; font-size:12px; }
+  .pvoff { display:none; margin:0; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; border-bottom:2px solid var(--line); margin:0 0 12px; }
+  .tabs button { position:relative; background:transparent; border:0; border-bottom:3px solid transparent; border-radius:8px 8px 0 0; padding:11px 16px; font-size:15px; color:var(--muted); margin-bottom:-2px; }
+  .tabs button:hover { color:var(--txt); background:rgba(255,255,255,.04); }
+  .tabs button.on { color:var(--txt); border-bottom-color:var(--accent, #f5d90a); background:#141c21; }
+  .airdot { display:none; width:9px; height:9px; border-radius:50%; background:#e5484d; margin-left:8px; vertical-align:middle; animation:airp 1.4s ease-in-out infinite; }
+  .tabs button.air .airdot { display:inline-block; } @keyframes airp { 50% { opacity:.35 } }
+  .tabpanel { display:none; gap:14px; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); }
+  .tabpanel.on { display:grid; }
+  .colmain { min-width:0; } .onair { flex:1; min-width:0; font-size:13px; color:var(--muted); align-self:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  @media (max-width:1100px) { .layout { grid-template-columns:1fr; } .colpv { position:static; order:-1; max-height:none; align-items:stretch; } .pvbox { width:auto !important; max-width:none; } .pvbox .preview { max-width:560px; } .pvgrip { display:none; } }
+  .chev { display:inline-block; width:14px; color:var(--muted); }
+  .uibar { display:flex; gap:8px; justify-content:flex-end; margin:0 0 10px; }
+  .uibar button { padding:7px 12px; font-size:13px; }
+  section h2.sh { cursor:pointer; display:flex; align-items:center; gap:8px; user-select:none; }
+  section h2.sh .stt { flex:0 1 auto; min-width:0; }
+  section h2.sh .sum { flex:1; min-width:0; text-align:right; text-transform:none; letter-spacing:0; font-size:13px; font-weight:600; color:var(--txt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:none; }
+  section.collapsed h2.sh { margin:0; } section.collapsed .sbody { display:none; } section.collapsed h2.sh .sum { display:block; }
+  section h2.sh:hover .chev { color:var(--txt); }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  section h2 { font-size:13px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); margin:0 0 12px; }
+  .wide { grid-column:1 / -1; }
+  .preview { position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; border-radius:8px; background:#000; }
+  .preview iframe { position:absolute; left:0; top:0; width:1920px; height:1080px; border:0; transform-origin:0 0; }
+  button { font:inherit; font-weight:700; border:0; border-radius:8px; padding:10px 14px; cursor:pointer; background:#2c3a43; color:var(--txt); }
+  button:hover { filter:brightness(1.2); }
+  button.go { background:var(--green); } button.warn { background:var(--red); } button.yel { background:var(--yel); color:#111; }
+  button.on { background:var(--green); } button.off { background:#3a474f; color:var(--muted); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .score { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; }
+  .team { text-align:center; }
+  .team img { height:56px; width:56px; object-fit:contain; display:block; margin:0 auto 4px; }
+  .team .n { font-weight:700; font-size:14px; min-height:20px; }
+  .big { font-size:54px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; }
+  .vs { font-size:30px; color:var(--muted); }
+  .clock { font-size:58px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums; margin:4px 0 10px; }
+  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 3px; }
+  input[type=text], select { width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:#0f1519; color:var(--txt); font:inherit; }
+  input[type=color] { width:52px; height:38px; border:0; background:none; padding:0; }
+  .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
+  input[type=file] { width:100%; font-size:12px; color:var(--muted); }
+  .hint { font-size:12px; color:var(--muted); margin-top:8px; }
+  .grow { flex:1; }
+  .st { font-size:13px; font-weight:700; padding:5px 10px; border-radius:20px; background:#5a4a12; color:#ffe58a; }
+  .st.ok { background:#16502b; color:#9ff0b9; }
+  .link { display:flex; gap:8px; margin-bottom:8px; }
+  .link input { flex:1; font-size:13px; }
+  @media (max-width:700px) { main { padding:8px; } }
+  .cardrow { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:8px; }
+  .cardrow button { padding:6px 12px; }
+  .cardrow b { min-width:22px; text-align:center; font-size:20px; }
+  .ci { width:18px; height:25px; border-radius:3px; display:inline-block; }
+  .ci.y { background:#FFD400; } .ci.r { background:#E3202A; }
+  #addOff.on { background:var(--red); color:#fff; }
+  .pens .prow { display:flex; align-items:center; gap:10px; padding:8px 0; flex-wrap:wrap; }
+  .pens .prow + .prow { border-top:1px solid var(--line); }
+  .pens img { width:40px; height:40px; object-fit:contain; }
+  .pens .pname { width:160px; font-size:14px; }
+  .pens .pdots { display:flex; gap:6px; flex:1; flex-wrap:wrap; min-width:200px; }
+  .pens .pdots i { width:30px; height:30px; border-radius:50%; border:3px solid #8fa1ad; cursor:pointer; font-style:normal; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; }
+  .pens .pdots i.g { background:#22C55E; border-color:#22C55E; }
+  .pens .pdots i.m { background:#E3202A; border-color:#E3202A; }
+  .pens .pcnt { font-size:28px; font-weight:700; min-width:40px; text-align:center; color:var(--yel); }
+  #tPens.on, #penShow.on { background:var(--green); }
+  textarea { width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:#0f1519; color:var(--txt); font:14px/1.5 'Poppins', Arial, sans-serif; margin:6px 0; resize:vertical; }
+  .ghead { display:flex; gap:6px; margin:10px 0 -2px; font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+  .ghead .gmin { width:70px; flex:none; padding-left:4px; }
+  .ghead .gname { flex:1; padding-left:4px; }
+  .ghead .gdel { width:38px; flex:none; }
+  .glist { display:flex; flex-direction:column; gap:6px; margin:8px 0; }
+  .glist .gr { display:flex; gap:6px; align-items:center; }
+  .glist .gr input:first-child { width:70px; flex:none; }
+  .glist .gr button { padding:6px 10px; }
+  #tLu1.on, #tLu2.on { background:var(--green); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  [data-hg] .gr { display:flex; gap:6px; align-items:center; margin:5px 0; }
+  [data-hg] .gr input { min-width:0; }
+  button .tn { display:block; font-size:11.5px; font-weight:700; opacity:.9; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:.3px; }
+  .plist { margin-top:6px; }
+  .step { margin:16px 0 6px; font-size:13px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--accent, #f5d90a); border-top:1px solid rgba(255,255,255,.12); padding-top:10px; }
+  .xi .xh { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin:8px 0 2px; }
+  .xi .xr { display:flex; gap:6px; align-items:center; margin:4px 0; }
+  .xi .xr select { width:190px; flex:none; min-width:0; }
+  .xi .xr .num { width:54px; flex:none; text-align:center; font-weight:800; }
+  .xi .xr .nm { flex:1; min-width:0; }
+  .xi .xr.empty select { border-style:dashed; }
+  .plist .ph { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin:8px 0 2px; }
+  .plist .pr { display:flex; gap:6px; align-items:center; margin:4px 0; }
+  .plist .pr .num { width:58px; flex:none; text-align:center; font-weight:800; }
+  .plist .pr .num:placeholder-shown { border-style:dashed; }
+  .plist .pr .nm { flex:1; min-width:0; }
+  .plist .pr .pos { width:150px; flex:none; }
+  .cttext { width:100%; min-height:90px; margin:4px 0 6px; }
+  [data-hg] .gr select { min-width:0; }
+  .hghead { display:flex; gap:6px; font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+  @media (max-width: 700px) {
+    .plist { margin-top:6px; }
+  .plist .ph { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin:8px 0 2px; }
+  .plist .pr { display:flex; gap:6px; align-items:center; margin:4px 0; }
+  .plist .pr .num { width:58px; flex:none; text-align:center; font-weight:800; }
+  .plist .pr .num:placeholder-shown { border-style:dashed; }
+  .plist .pr .nm { flex:1; min-width:0; }
+  .plist .pr .pos { width:150px; flex:none; }
+  .hghead { display:none; }
+  .xi .xr { flex-wrap: wrap; } .xi .xr select { width:100% !important; flex:1 1 100% !important; }
+    [data-hg] .gr { flex-wrap: wrap; }
+    .hgpath .gr input:nth-child(1), .hgpath .gr input:nth-child(2), .hgstaff .gr select { flex: 1 1 100% !important; width: auto !important; }
+    .hgpath .gr input:nth-child(n+3) { flex: 1 1 0 !important; width: auto !important; }
+  }
+  .hpstat { font-size:13px; opacity:.85; } .hpstat.err { color:#ff8a80; opacity:1; font-weight:700; } .hpstat.okk { color:#7be495; }
+  #tHg1.on, #tHg2.on, #tCh1.on, #tCh2.on, #tChM1.on, #tChM2.on, #hgGlass.on, #hgSolid.on, #hpOn.on, #hpOff.on, [data-hgpos].on, [data-lumode].on, [data-form].on, #fansTg.on, [data-pstyle].on, [data-bsize].on, [data-bshape].on { background:var(--green); }
+  .room { font-size:28px; font-weight:700; letter-spacing:3px; color:var(--yel); }
+  /* ── pestaña Tanda ── */
+  #tdk .tdtabs { display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap; } #tdk .tdtabs button { flex:1; } #tdk .tdtabs button.on { background:var(--green); }
+  #tdk .tdpane { display:none; } #tdk .tdpane.on { display:block; }
+  #tdk .tdl { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:1px; margin:12px 0 4px; }
+  #tdPw { width:100%; font-size:17px; padding:13px; background:#3a1414; }
+  #tdPw.on { background:#c62828; box-shadow:0 0 18px rgba(255,60,60,.45); }
+  #tdk [data-tdmode].on, #tdStrip.on, #tdEnd.on { background:var(--green); }
+  #tdProg { height:6px; background:#24332a; border-radius:3px; overflow:hidden; } #tdProg i { display:block; height:100%; width:0; background:var(--accent, #f5d90a); }
+  #tdk .tdgrp { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+  #tdk .tdgrp > .tdl:first-child { margin-top:0; }
+  #tdk .tdl.tdsep { margin-top:16px; padding-top:12px; border-top:1px solid var(--line); }
+  #tdk .tdseg { display:grid; grid-template-columns:1fr 1fr; gap:10px; } #tdk .tdseg button { padding:12px; }
+  #tdk .tdpl { display:grid; grid-template-columns:110px 1fr; align-items:center; gap:10px; margin-top:10px; } #tdk .tdpl span { font-size:12px; color:var(--muted); }
+  #tdk .tdnav { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:14px; } #tdk .tdnav button { padding:14px; font-size:16px; }
+  #tdList .bl { display:flex; align-items:center; gap:6px; background:#1b252b; border:1px solid var(--line); border-radius:9px; padding:5px 6px; margin:4px 0; }
+  #tdList .bl.cur { border-color:#f5d90a; box-shadow:inset 3px 0 0 #f5d90a; background:#22381f; }
+  #tdList .bl.dis { opacity:.5; } #tdList .bl.asking { border-color:#c62828; background:#2a1616; }
+  #tdList .bl .nm { flex:1; cursor:pointer; font-size:14px; line-height:1.2; font-weight:700; } #tdList .bl .nm small { display:block; color:var(--muted); font-size:11px; font-weight:500; }
+  #tdList .bl .nm { min-width:0; } #tdList .bl .nm em.sum { display:block; font-style:normal; font-size:11.5px; font-weight:600; color:#bfe3b4; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #tdList .bl.cur .nm em.sum { color:#f5e27a; }
+  #tdChampHint { margin-top:6px; padding:8px 10px; border-radius:8px; background:#1d2f22; border:1px solid #2f9c52; font-weight:700; font-size:13px; }
+  #tdChampHint.warn { background:#3a2a12; border-color:#e0a030; color:#ffd58a; }
+  #tdList .bl input[type=checkbox] { width:20px; height:20px; accent-color:#2f9c52; flex:none; }
+  #tdList .bl button, #tdk .mini { padding:5px 9px; font-size:13px; }
+  #tdList .ask { display:flex; gap:4px; align-items:center; font-size:12px; color:#ffb3b3; font-weight:700; }
+  #tdList .ask .yes { background:#c62828; }
+  /* celular: los botones de cada bloque bajan a una fila propia, grandes y fáciles de tocar */
+  @media (max-width:600px) {
+    #tdList .bl { flex-wrap:wrap; padding:8px; }
+    #tdList .bl .nm { flex:1 1 calc(100% - 40px); }
+    #tdList .bl > button { flex:1 1 0; min-height:42px; font-size:17px; }
+    #tdList .ask { flex:1 1 100%; justify-content:flex-end; } #tdList .ask button { min-height:42px; min-width:64px; font-size:15px; }
+  }
+  #tdNew { width:100%; margin-top:8px; border:1px dashed var(--line); background:#1f3d2a; }
+  #tdTpl { display:none; margin-top:8px; border:1px solid var(--line); border-radius:10px; padding:8px; background:#121a1f; } #tdTpl.open { display:block; }
+  #tdTpl .tg { color:#f5d90a; font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin:8px 2px 6px; }
+  #tdTpl .tgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px; }
+  #tdTpl .tc { position:relative; text-align:left; display:flex; flex-direction:column; gap:3px; padding:9px; border-radius:10px; background:#1b252b; border:1px solid var(--line); }
+  #tdTpl .tc .ti { font-size:22px; line-height:1; } #tdTpl .tc b { font-size:13px; } #tdTpl .tc small { color:var(--muted); font-size:11px; font-weight:500; line-height:1.25; }
+  #tdTpl .tc .x { position:absolute; right:4px; top:4px; padding:1px 6px; font-size:11px; background:#3a1414; border-radius:6px; }
+  #tdk .tdf { margin:8px 0; } #tdk .tdf label { display:block; color:var(--muted); font-size:12px; margin-bottom:3px; font-weight:600; }
+  #tdk .tdf input[type=text], #tdk .tdf input[type=number], #tdk .tdf textarea, #tdk select { width:100%; }
+  #tdk .tdf textarea { min-height:64px; resize:vertical; font:inherit; background:#0f1519; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px; }
+  #tdk .tdf input[type=color] { width:56px; height:34px; padding:0; border:1px solid var(--line); border-radius:8px; background:none; }
+  #tdk .tdf.inl { display:inline-block; margin-right:12px; }
+  #tdk .tdf.soc label { display:flex; align-items:center; gap:6px; } #tdk .tdf.soc label img { width:16px; height:16px; }
+  #tdk .socin { position:relative; } #tdk .socin img { position:absolute; left:9px; top:50%; width:22px; height:22px; transform:translateY(-50%); pointer-events:none; } #tdk .socin input { padding-left:40px; }
+  #tdk .imgf { display:flex; align-items:center; gap:8px; flex-wrap:wrap; } #tdk .imgf .th { width:54px; height:54px; border-radius:8px; background:#0f1519 center/contain no-repeat; border:1px solid var(--line); flex:none; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:11px; text-align:center; }
+  #tdk .imgf label.up { display:inline-block; background:#2c3a43; border-radius:8px; padding:7px 11px; cursor:pointer; color:var(--txt); font-size:13px; margin:0; font-weight:700; } #tdk .imgf input[type=file] { display:none; }
+  #tdk .lst { border:1px solid var(--line); border-radius:10px; padding:8px; margin:4px 0; background:#121a1f; }
+  #tdk .lst .it { border-bottom:1px dashed var(--line); padding:6px 0; } #tdk .lst .it:last-of-type { border:0; }
+  #tdk .lst .ith { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:#f5d90a; font-weight:700; }
+  #tdk .tdcols { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; } @media (max-width:520px) { #tdk .tdcols { grid-template-columns:1fr; } }
+  #tdSync:empty { display:none; } #tdSync { background:#13261a; border:1px solid #2f6b3f; border-radius:8px; padding:8px 10px; color:#bfe8c9; }
+  #tdTime { margin:0; background:#141c21; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  #tdTime .tdtl { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; } #tdTotal { font-size:20px; } #tdTotTxt { color:var(--muted); font-size:13px; }
+  #tdProgAll { height:7px; background:#24332a; border-radius:4px; overflow:hidden; } #tdProgAll i { display:block; height:100%; width:0; background:linear-gradient(90deg,#2f9c52,#f5d90a); }
+  #tdDistBtn { width:100%; padding:12px; background:#1f3d2a; }
+  #tdDist { display:none; margin-top:8px; border:1px solid #f5d90a; border-radius:10px; padding:10px; background:#161f14; } #tdDist.open { display:block; }
+  #tdDist [data-tdt].on, #tdDist [data-tdc].on { background:var(--green); }
+  #tdDist .tdq { font-weight:700; margin:2px 0 4px; }
+  #tdDist input[type=text], #tdDist input[type=number] { background:#0f1519; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; font-weight:700; }
+  #tdDistSum { margin:10px 0 6px; font-size:15px; font-weight:700; } #tdDistSum.err { color:#ff9c9c; } #tdDistSum.okk { color:#9be7b0; }
+  #tdDist .tdchk { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13px; } #tdDist .tdchk input { width:18px; height:18px; accent-color:#2f9c52; }
+  #tdList .bl .lk.on { background:#6b5a10; }
+  #tdList .bl .grip { cursor:grab; touch-action:none; user-select:none; color:var(--muted); font-size:20px; line-height:1; padding:6px 4px; border-radius:6px; flex:none; }
+  #tdList .bl .grip:hover { color:var(--txt); background:#2c3a43; } #tdList .bl.dragging { position:relative; z-index:5; opacity:.92; box-shadow:0 10px 30px rgba(0,0,0,.6); cursor:grabbing; }
+  #tdList .bl.dropb { box-shadow:inset 0 3px 0 #f5d90a; } #tdList .bl.dropa { box-shadow:inset 0 -3px 0 #f5d90a; }
+  #tdList .bl.rev { border-color:#f5d90a !important; background:#2a2a12 !important; box-shadow:inset 4px 0 0 #f5d90a; }
+  #tdList .bl.rev .nm::after { content:"👁 en revisión (solo Pre-visualización)"; display:block; font-size:11px; font-weight:700; color:#ffe066; }
+  .pvwtag button { margin-left:6px; padding:2px 8px; font-size:11px; background:#3a3312; color:#ffe066; }
+  .pvwtag { pointer-events:auto; }
+  #tdk .tdprofs { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:12px; }
+  #tdk .tdprofs button { position:relative; padding:12px 8px; font-size:15px; background:#1b252b; border:2px solid transparent; }
+  #tdk .tdprofs button.on { border-color:#f5d90a; background:#2a2f14; }
+  #tdk .tdprofs button .air { display:none; position:absolute; top:6px; right:8px; width:10px; height:10px; border-radius:50%; background:#ff4d4d; box-shadow:0 0 8px #ff4d4d; animation:airp 1.2s infinite; }
+  #tdk .tdprofs button.onair .air { display:block; }
+  #tdk .tdprofs button small { display:block; font-size:11px; font-weight:600; color:var(--muted); margin-top:2px; }
+  #tdk .tdprofs button .sug { color:#9be7b0; }
+  #tdCopyTo { width:auto; }
+  #tdToast { display:none; align-items:center; justify-content:space-between; gap:8px; background:#2b2f1a; border:1px solid #f5d90a; border-radius:10px; padding:8px 10px; font-size:13px; margin-top:10px; position:sticky; bottom:8px; }
+  #tdToast.show { display:flex; }
+  .sy { font-size:12px; font-weight:700; padding:5px 10px; border-radius:999px; margin-right:8px; background:#1d2a22; color:#9be7b0; white-space:nowrap; }
+  .sy.wait { background:#2b2f1a; color:#f5d90a; } .sy.off { background:#3a1414; color:#ffb3b3; }
+  @media (max-width:520px) { .sy { font-size:11px; padding:4px 8px; white-space:normal; } }
+  /* ===== Música ===== */
+  #muk .must { padding:10px 12px; border-radius:8px; background:#0f1519; border:1px solid var(--line); font-size:14px; margin-bottom:12px; }
+  #muk .must.ok { border-color:#1f8f45; color:#8ff0b0; } #muk .must.e { border-color:#c0392b; color:#ffb3aa; } #muk .must.w { color:var(--muted); }
+  #muk .mucols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; } @media (max-width:900px) { #muk .mucols { grid-template-columns:1fr; } }
+  #muk .mugrp { font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--yel); margin:12px 2px 4px; } #muk .mugrp:first-child { margin-top:0; }
+  #muk .mut { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:#141c21; border:1px solid var(--line); padding:9px 12px; margin:4px 0; font-weight:400; }
+  #muk .mut .ic { font-size:22px; } #muk .mut .nm { flex:1; min-width:0; } #muk .mut b { display:block; font-size:14px; } #muk .mut small { color:var(--muted); font-size:12px; }
+  #muk .mut.sel { border-color:var(--yel); background:#2a2f14; } #muk .mut .pl { background:var(--yel); color:#111; border-radius:20px; padding:2px 8px; font-size:12px; font-weight:800; }
+  #muk .museg { display:flex; background:#0f1519; border:1px solid var(--line); border-radius:10px; padding:3px; margin-bottom:10px; }
+  #muk .museg button { flex:1; background:none; color:var(--muted); font-size:13px; padding:9px 6px; } #muk .museg button.on { background:#2c3a43; color:var(--txt); }
+  #muk .mubig button { flex:1; font-size:16px; padding:13px; } #muDuck.on { background:#8a7412; }
+  #muProg { position:relative; height:8px; background:#24332a; border-radius:4px; overflow:hidden; margin-top:6px; } #muProg i { position:absolute; left:0; top:0; bottom:0; width:0; background:var(--yel); } #muLp { position:absolute; top:0; bottom:0; background:rgba(47,156,82,.5); }
+  #muMarks { position:relative; height:24px; margin-top:2px; } #muMarks .mk { position:absolute; top:0; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; transition:left .3s, opacity .3s; }
+  #muMarks .mk i { width:0; height:0; border-left:7px solid transparent; border-right:7px solid transparent; border-bottom:10px solid var(--yel); } #muMarks .mk b { font-size:10px; color:var(--yel); line-height:1.2; margin-top:1px; }
+  #muMarks.off .mk { opacity:.4; }
+  #muTm { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; }
+  #muk .tdchk { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13px; color:var(--txt); } #muk .tdchk input { width:18px; height:18px; accent-color:#2f9c52; }
+  #muk .muvol { margin-top:12px; } #muk .muvol span { color:var(--muted); font-size:13px; } #muk .muvol input { flex:1; accent-color:#f5d90a; }
+  #muk .munet { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; margin:-4px 0 12px; color:var(--muted); }
+  #muNetObs.ok { color:#8ff0b0; } #muNetObs.w { color:#ffe066; } #muNetObs.e { color:#ff8a80; font-weight:700; }
+  #muMeter { margin:4px 0 10px; } #muCv { display:block; width:100%; height:44px; }
+  #muMeter .mmrow { display:flex; justify-content:space-between; gap:10px; font-size:12px; color:var(--muted); }
+  #muDb { font-variant-numeric:tabular-nums; font-weight:700; color:#4cff4c; } #muDb.y { color:#ffff4c; } #muDb.r { color:#ff4c4c; } #muDb.clip { color:#fff; background:#d00; border-radius:4px; padding:0 4px; }
+  #muMeterSt { color:#ffb3aa; }
+  #tCh1.armed, #tCh2.armed, #tChM1.armed, #tChM2.armed { background:#b8860b; color:#111; animation:chArm .6s ease-in-out infinite alternate; }
+  @keyframes chArm { from { box-shadow:0 0 0 0 rgba(249,223,25,.0); } to { box-shadow:0 0 0 4px rgba(249,223,25,.55); } }
+  .obs { font-size:12px; font-weight:700; padding:5px 10px; border-radius:999px; margin-right:8px; background:#1d252b; color:var(--muted); border:1px solid var(--line); white-space:nowrap; cursor:pointer; }
+  .obs.ok { color:#9be7b0; background:#1d2a22; } .obs.w { color:#ffe58a; background:#3a3312; } .obs.e { color:#ffb3aa; background:#3a1a16; border-color:#7a2a22; }
+  #cxk .cxrow { display:flex; gap:14px; align-items:baseline; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; flex-wrap:wrap; } #cxk .cxrow b { min-width:140px; color:var(--muted); font-weight:600; }
+  #cxk #cxPurge { margin-left:auto; padding:4px 10px; font-size:12px; }
+  #cxAck.e { color:#ffb3aa; font-weight:700; }
+  @media (max-width:520px) { .obs { font-size:11px; padding:4px 8px; } header { flex-wrap:wrap; gap:6px 8px; } header h1 { flex-basis:100%; } }
+  #muk .mutw { display:flex; gap:6px; align-items:stretch; } #muk .mutw .mut { flex:1; }
+  #muk .must2 { width:46px; flex:none; margin:4px 0; font-size:20px; background:#141c21; border:1px solid var(--line); color:var(--muted); padding:0; }
+  #muk .must2.on { color:#f5d90a; border-color:#6b5a10; background:#2a2f14; }
+  #muk .mutd { border:1px solid var(--line); border-radius:10px; padding:8px 10px; margin:10px 0; background:#0f1519; }
+  #muk .mutd .row span:first-child { color:var(--muted); font-size:13px; }
+  #muk .museg2 { display:flex; gap:4px; } #muk .museg2 button { padding:6px 10px; font-size:13px; background:#1d252b; } #muk .museg2 button.on { background:#2c3a43; color:var(--txt); box-shadow:inset 0 0 0 1px #f5d90a; }
+  /* ===== Pre-partido: filas por categoría, ambos equipos alineados ===== */
+  .ol { display:block; font-size:12px; font-weight:800; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .sep { height:1px; background:var(--line); margin:16px 0; }
+  .optbar { display:flex; flex-wrap:wrap; gap:14px 28px; padding-bottom:14px; margin-bottom:4px; border-bottom:1px solid var(--line); }
+  .opt { min-width:0; } .opt .hpstat { display:block; margin-top:6px; }
+  .seg { display:inline-flex; flex-wrap:wrap; gap:4px; background:#0f1519; border:1px solid var(--line); border-radius:10px; padding:3px; }
+  .seg button { background:transparent; color:var(--muted); padding:8px 12px; font-size:13px; }
+  .seg button.on { background:var(--green); color:#fff; }
+  .seg.sm { align-items:center; margin-bottom:8px; } .seg.sm .ol { margin:0 6px 0 8px; }
+  .cats .cat { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 22px; padding:14px 0; border-top:1px solid var(--line); }
+  .cats .cat.head { border-top:0; padding:10px 0 6px; } .cats .cat.head b { font-size:17px; color:var(--txt); }
+  .cats .cat.head .cc { padding:8px 12px; background:#141c21; border-radius:10px; border-left:4px solid var(--yel); }
+  .cats .cath { grid-column:1 / -1; font-size:13px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--yel); }
+  .cats .cc { min-width:0; display:flex; flex-direction:column; gap:6px; }
+  .cats .cc > textarea { margin:0; }
+  .cats .ctn { display:none; font-size:11px; font-weight:800; letter-spacing:1px; color:var(--muted); text-transform:uppercase; }
+  .cats .cat.off { opacity:.45; } .cats .cat.off .cath::after { content:"  · oculta en pantalla"; color:var(--muted); font-weight:600; letter-spacing:0; text-transform:none; }
+  .addb { align-self:flex-start; padding:7px 12px; font-size:13px; }
+  .libr { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:6px; align-items:center; margin-top:auto; } .libr button { padding:8px 12px; font-size:13px; }
+  .libr.xilib { margin:0 0 10px; padding:8px; background:#141c21; border:1px solid var(--line); border-radius:10px; }
+  .xi, .plist { overflow-anchor:none; }
+  @media (max-width:760px) { .cats .cat { grid-template-columns:1fr; } .cats .cat.head { display:none; } .cats .ctn { display:block; } .cats .cc + .cc { border-top:1px dashed var(--line); padding-top:10px; } }
+  .hgord { margin:12px 0 2px; }
+  #hgRowsCfg { display:flex; flex-wrap:wrap; gap:8px; }
+  #hgRowsCfg .hr { display:flex; align-items:center; gap:6px; background:#141c21; border:1px solid var(--line); border-radius:10px; padding:5px 6px 5px 10px; }
+  #hgRowsCfg .hr b { font-size:13px; min-width:18px; color:var(--yel); } #hgRowsCfg .hr span { font-size:14px; font-weight:700; }
+  #hgRowsCfg .hr label { display:flex; align-items:center; gap:4px; margin:0 4px; font-size:12px; color:var(--muted); } #hgRowsCfg .hr input { width:16px; height:16px; accent-color:#2f9c52; }
+  #hgRowsCfg .hr button { padding:4px 9px; font-size:13px; } #hgRowsCfg .hr.off span { color:var(--muted); text-decoration:line-through; }
+  /* Equipos */
+  .eqgrid { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:14px; align-items:stretch; }
+  .eqcard { display:grid; grid-template-columns:84px minmax(0,1fr); gap:14px; align-items:center; background:#141c21; border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .eqlogo { display:flex; flex-direction:column; align-items:center; gap:4px; } .eqlogo img { width:72px; height:72px; object-fit:contain; } .eqlogo span { font-size:11px; font-weight:800; letter-spacing:1.5px; color:var(--muted); }
+  .eqf { display:grid; grid-template-columns:minmax(0,1fr) 120px; gap:4px 10px; } .eqf label { margin:2px 0 3px; }
+  .upbtn { display:flex !important; align-items:center; justify-content:center; height:40px; margin:0 !important; background:#2c3a43; border-radius:8px; color:var(--txt) !important; font-size:13px !important; font-weight:700; cursor:pointer; }
+  .upbtn input { display:none; }
+  .eqswap { align-self:center; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:22px; padding:10px 12px; } .eqswap span { font-size:11px; font-weight:700; }
+  @media (max-width:860px) { .eqgrid { grid-template-columns:1fr; } .eqswap { flex-direction:row; justify-self:center; gap:8px; } }
+  /* según el ancho real de la columna (p. ej. al agrandar las vistas previas), no solo de la ventana */
+  section[data-sec="equipos"] > .sbody, section[data-sec="formaciones"] > .sbody, section[data-sec="holograma"] > .sbody { container-type:inline-size; }
+  @container (max-width: 860px) {
+    .eqgrid { grid-template-columns:1fr; gap:10px; }
+    .eqswap { flex-direction:row; justify-self:stretch; justify-content:center; gap:10px; font-size:18px; padding:9px 12px; } .eqswap span { font-size:13px; }
+    .eqcard { grid-template-columns:72px minmax(0,1fr); }
+    .eqf { grid-template-columns:minmax(0,1fr) minmax(90px,140px); }
+  }
+  @container (max-width: 420px) { .eqcard { grid-template-columns:1fr; justify-items:stretch; } .eqlogo { flex-direction:row; justify-content:center; } .eqlogo img { width:56px; height:56px; } }
+  @container (max-width: 680px) {
+    .cats .cat { grid-template-columns:1fr; } .cats .cat.head { display:none; } .cats .ctn { display:block; }
+    .cats .cc + .cc { border-top:1px dashed var(--line); padding-top:10px; }
+  }
+  /* Textos */
+  .fgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:4px 16px; } .fgrid label { margin-top:4px; }
+  .lghead { display:flex; justify-content:space-between; align-items:baseline; } .lgcnt { font-size:12px; color:var(--muted); font-weight:700; }
+  .lggal { display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:10px; }
+  .lggal .lg { position:relative; height:104px; padding-bottom:18px !important; border-radius:12px; background:#0f1519; border:3px solid var(--line); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:8px; }
+  .lggal .lg img { max-width:100%; max-height:100%; object-fit:contain; }
+  .lggal .lg:hover { border-color:#4b5d68; }
+  .lggal .lg.on { border-color:#2fbf5b; box-shadow:0 0 0 3px rgba(47,191,91,.25); } .lggal .lg.on::after { content:"✓"; position:absolute; left:6px; top:4px; width:20px; height:20px; border-radius:50%; background:#2fbf5b; color:#fff; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .lggal .lg .x { position:absolute; right:4px; top:4px; padding:0; width:22px; height:22px; border-radius:50%; font-size:12px; line-height:22px; background:#3a1414; color:#ffb3aa; }
+  .lggal .lg small { position:absolute; left:0; right:0; bottom:-1px; font-size:10px; text-align:center; color:var(--muted); }
+  .lggal .lgadd { border-style:dashed; color:var(--muted); flex-direction:column; gap:4px; font-size:13px; font-weight:700; text-align:center; } .lggal .lgadd b { font-size:26px; } .lggal .lgadd input { display:none; }
+  .lggal .lgadd.dis { opacity:.4; cursor:not-allowed; }
+  /* Colores */
+  .palgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .palgrid .pal { position:relative; display:flex; flex-direction:column; gap:6px; padding:8px; background:#0f1519; border:3px solid var(--line); border-radius:12px; text-align:left; font-weight:700; font-size:13px; color:var(--txt); }
+  .palgrid .pal .sw { display:grid; grid-template-columns:2fr 1fr 1fr; height:34px; border-radius:7px; overflow:hidden; } .palgrid .pal .sw i { display:block; }
+  .palgrid .pal.on { border-color:#2fbf5b; box-shadow:0 0 0 3px rgba(47,191,91,.25); }
+  .palgrid .pal .x { position:absolute; right:4px; top:4px; padding:0; width:22px; height:22px; border-radius:50%; font-size:12px; background:#3a1414; color:#ffb3aa; }
+  .palgrid .pal small { font-weight:600; color:var(--muted); font-size:11px; }
+  .colrow { display:flex; flex-wrap:wrap; gap:14px 26px; align-items:center; }
+  .cpk { display:flex; align-items:center; gap:10px; } .cpk b { display:block; font-size:14px; } .cpk small { color:var(--muted); font-size:12px; }
+  .palsave { display:flex; gap:8px; flex:1; min-width:280px; } .palsave input { flex:1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚽ Panel de control – Marcador</h1>
+  <span id="syncSt" class="sy" title="Estado del guardado"></span><button id="obsSt" class="obs" title="Estado del overlay de OBS y de los servidores (clic para ver detalles)">⚪ OBS</button><span id="status" class="st">Conectando…</span>
+</header>
+<main>
+  <div class="layout">
+  <div class="colmain">
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="pre">📋 Pre-partido</button>
+      <button role="tab" data-tab="live">🔴 Durante el partido<span class="airdot" title="Hay gráficos al aire"></span></button>
+      <button role="tab" data-tab="tanda">📺 Tanda<span class="airdot" title="Tanda al aire"></span></button>
+      <button role="tab" data-tab="musica">🎵 Música<span class="airdot" title="Música sonando"></span></button>
+      <button role="tab" data-tab="sys">⚙️ Sistema</button>
+    </nav>
+    <div class="uibar"><span class="onair" id="onair"></span><button id="expandAll">▾ Expandir todo</button><button id="collapseAll">▸ Contraer todo</button></div>
+    <div class="tabpanel" data-panel="pre" role="tabpanel">
+  <section class="wide" data-sec="equipos">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Equipos</span><span class="sum" id="sum-equipos"></span></h2>
+    <div class="sbody">
+    <div class="eqgrid">
+      <div class="eqcard">
+        <div class="eqlogo"><img id="eqL1" alt=""><span>LOCAL</span></div>
+        <div class="eqf">
+          <div class="fld"><label>Nombre</label><input type="text" data-f="team1.name"></div>
+          <div class="fld ab"><label>Abreviatura</label><input type="text" data-f="team1.abbr" maxlength="5"></div>
+          <div class="fld"><label>Logo</label><select data-logo="team1"></select></div>
+          <div class="fld ab"><label>Otro logo</label><label class="upbtn">📁 Subir<input type="file" accept="image/*" data-up="team1"></label></div>
+        </div>
+      </div>
+      <button id="swap" class="eqswap" title="Intercambiar local / visita">⇄<span>Intercambiar</span></button>
+      <div class="eqcard">
+        <div class="eqlogo"><img id="eqL2" alt=""><span>VISITA</span></div>
+        <div class="eqf">
+          <div class="fld"><label>Nombre</label><input type="text" data-f="team2.name"></div>
+          <div class="fld ab"><label>Abreviatura</label><input type="text" data-f="team2.abbr" maxlength="5"></div>
+          <div class="fld"><label>Logo</label><select data-logo="team2"></select></div>
+          <div class="fld ab"><label>Otro logo</label><label class="upbtn">📁 Subir<input type="file" accept="image/*" data-up="team2"></label></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </section>
+  <section class="wide" data-sec="formaciones">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Formaciones</span><span class="sum" id="sum-formaciones"></span></h2>
+    <div class="sbody">
+    <div class="optbar">
+      <div class="opt"><span class="ol">Vista en pantalla</span><div class="seg"><button data-lumode="list">☰ Lista (N°, nombre, posición)</button><button data-lumode="pitch">⚽ Cancha (line up)</button></div></div>
+      <div class="opt"><span class="ol">Hinchas</span><div class="seg"><button id="fansTg">🙌 Hinchas animados</button></div></div>
+    </div>
+    <div class="cats">
+      <div class="cat head"><div class="cc"><b id="fn1"></b></div><div class="cc"><b id="fn2"></b></div></div>
+      <div class="cat"><div class="cath">1 · Plantel (nómina)</div>
+        <div class="cc"><span class="ctn" data-n="1"></span><textarea id="ro1" rows="8" placeholder="1 Juan Pérez - Arquero&#10;2 Diego Soto - Defensa&#10;8 Luis Vera - Mediocampo&#10;10 Matías Rojas (C) - Delantero&#10;12 Pedro Díaz - Arquero"></textarea><span class="hint" id="rc1" style="margin:0"></span><div class="plist" id="plst1"></div></div>
+        <div class="cc"><span class="ctn" data-n="2"></span><textarea id="ro2" rows="8" placeholder="1 Juan Pérez - Arquero&#10;2 Diego Soto - Defensa&#10;8 Luis Vera - Mediocampo&#10;10 Matías Rojas (C) - Delantero&#10;12 Pedro Díaz - Arquero"></textarea><span class="hint" id="rc2" style="margin:0"></span><div class="plist" id="plst2"></div></div>
+      </div>
+      <div class="cat"><div class="cath">Camiseta de los hinchas</div>
+        <div class="cc"><span class="ctn" data-n="1"></span><select data-kit="1"><option value="qui">ANFA Quillota (azul y amarillo)</option><option value="aflp">Los Placeres (amarillo y verde)</option></select></div>
+        <div class="cc"><span class="ctn" data-n="2"></span><select data-kit="2"><option value="qui">ANFA Quillota (azul y amarillo)</option><option value="aflp">Los Placeres (amarillo y verde)</option></select></div>
+      </div>
+      <div class="cat"><div class="cath">2 · Once titular <small style="font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)">· 💾 Guardar / Cargar: plantel, once y suplentes del equipo</small></div>
+        <div class="cc"><span class="ctn" data-n="1"></span><div class="libr xilib" title="Guarda o carga el plantel, el once y los suplentes de este equipo"><button data-lsave="1">💾 Guardar</button><select data-llib="1"></select><button data-lload="1">Cargar</button></div><div class="seg sm"><span class="ol">Esquema</span><button data-form="1,4-3-3">4-3-3</button><button data-form="1,4-4-2">4-4-2</button></div><div class="xi" id="xi1"></div></div>
+        <div class="cc"><span class="ctn" data-n="2"></span><div class="libr xilib" title="Guarda o carga el plantel, el once y los suplentes de este equipo"><button data-lsave="2">💾 Guardar</button><select data-llib="2"></select><button data-lload="2">Cargar</button></div><div class="seg sm"><span class="ol">Esquema</span><button data-form="2,4-3-3">4-3-3</button><button data-form="2,4-4-2">4-4-2</button></div><div class="xi" id="xi2"></div></div>
+      </div>
+      <div class="cat"><div class="cath">3 · Suplentes</div>
+        <div class="cc"><span class="ctn" data-n="1"></span><div class="xi" id="sb1"></div><button data-sbadd="1" class="addb">+ Agregar suplente</button></div>
+        <div class="cc"><span class="ctn" data-n="2"></span><div class="xi" id="sb2"></div><button data-sbadd="2" class="addb">+ Agregar suplente</button></div>
+      </div>
+    </div>
+    <div class="hint"><b>1 · Plantel:</b> pega la nómina, un jugador por línea con número, nombre y (opcional) posición, por ejemplo "10 Juan Pérez - Delantero" (sirve copiar desde WhatsApp o Excel). Esta lista es solo para cargar los datos: no decide quién juega. <b>2 · Once titular:</b> elige el esquema y llena cada puesto eligiendo al jugador del plantel; el número y el nombre se completan solos y los puedes corregir. La posición la da el puesto. <b>Hinchas:</b> con "🙌 Hinchas animados" activo, al mostrar la formación aparecen 6 hinchas del equipo a los costados, con la camiseta elegida. <b>3 · Suplentes:</b> agrégalos a mano desde el plantel. "Guardar" deja el plantel, el once y los suplentes en la biblioteca con el nombre del equipo para reutilizarlos en otro partido o dispositivo.</div>
+  </div>
+  </section>
+  <section class="wide" data-sec="holograma">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Holograma (camino a la final)</span><span class="sum" id="sum-holograma"></span></h2>
+    <div class="sbody">
+    <div class="optbar">
+      <div class="opt"><span class="ol">Estilo</span><div class="seg"><button id="hgGlass">Translúcido (OBS)</button><button id="hgSolid">Sólido (chroma key)</button></div></div>
+      <div class="opt"><span class="ol">Posición</span><div class="seg"><button data-hgpos="left">◧ Izquierda</button><button data-hgpos="center">▣ Centro</button><button data-hgpos="right">◨ Derecha</button></div></div>
+      <div class="opt"><span class="ol">Jugador 3D a un costado</span><div class="seg"><button id="hpOn">🧍 Mostrar</button><button id="hpOff">No mostrar</button></div><span id="hpStat" class="hpstat"></span></div>
+    </div>
+    <div class="opt hgord"><span class="ol">Orden de las filas en pantalla</span><div id="hgRowsCfg"></div></div>
+    <div class="cats" id="hgCats">
+      <div class="cat head"><div class="cc" data-hg="1"><b class="hgname"></b></div><div class="cc" data-hg="2"><b class="hgname"></b></div></div>
+      <div class="cat" data-hgrow="path"><div class="cath">Rondas y rivales (hasta 7)</div>
+        <div class="cc" data-hg="1"><span class="ctn" data-n="1"></span><div class="hghead"><span style="width:110px">Ronda</span><span style="flex:1">Rival</span><span style="width:50px">GF</span><span style="width:50px">GC</span><span style="width:70px">Penales</span><span style="width:38px"></span></div><div class="hgpath"></div><button data-hgadd="path" class="addb">+ Agregar ronda</button></div>
+        <div class="cc" data-hg="2"><span class="ctn" data-n="2"></span><div class="hghead"><span style="width:110px">Ronda</span><span style="flex:1">Rival</span><span style="width:50px">GF</span><span style="width:50px">GC</span><span style="width:70px">Penales</span><span style="width:38px"></span></div><div class="hgpath"></div><button data-hgadd="path" class="addb">+ Agregar ronda</button></div>
+      </div>
+      <div class="cat" data-hgrow="scorers"><div class="cath">Goleadores (hasta 5)</div>
+        <div class="cc" data-hg="1"><span class="ctn" data-n="1"></span><div class="hgscorers"></div><button data-hgadd="scorers" class="addb">+ Agregar goleador</button></div>
+        <div class="cc" data-hg="2"><span class="ctn" data-n="2"></span><div class="hgscorers"></div><button data-hgadd="scorers" class="addb">+ Agregar goleador</button></div>
+      </div>
+      <div class="cat" data-hgrow="staff"><div class="cath">Cuerpo técnico</div>
+        <div class="cc" data-hg="1"><span class="ctn" data-n="1"></span><textarea class="cttext" rows="4" placeholder="Pega la lista, una persona por línea:&#10;Director Técnico: Juan Pérez&#10;Pedro Soto - Preparador Físico&#10;Kinesiólogo Luis Rojas"></textarea><div class="hgstaff"></div><button data-hgadd="staff" class="addb">+ Agregar integrante</button><div class="libr"><button data-ctsave>💾 Guardar</button><select data-ctlib></select><button data-ctload>Cargar</button></div></div>
+        <div class="cc" data-hg="2"><span class="ctn" data-n="2"></span><textarea class="cttext" rows="4" placeholder="Pega la lista, una persona por línea:&#10;Director Técnico: Juan Pérez&#10;Pedro Soto - Preparador Físico&#10;Kinesiólogo Luis Rojas"></textarea><div class="hgstaff"></div><button data-hgadd="staff" class="addb">+ Agregar integrante</button><div class="libr"><button data-ctsave>💾 Guardar</button><select data-ctlib></select><button data-ctload>Cargar</button></div></div>
+      </div>
+    </div>
+    <div class="hint">El jugador 3D aparece en el espacio libre junto al holograma, con la camiseta y el escudo del equipo (según "Camiseta de los hinchas"). GF y GC son los goles del equipo y del rival; en "Penales" escribe el resultado de la tanda (ej. 4-3) solo si se definió así. Cuerpo técnico: pega la lista (una persona por línea); el cargo se detecta solo si viene en la línea (también DT, PF, AT, PA, Kine) y si no, lo eliges. Los goleadores se eligen de la formación. Con "Orden de las filas" eliges qué va arriba y qué abajo, y puedes ocultar una fila.</div>
+  </div>
+  </section>
+  <section class="wide" data-sec="textos">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Textos</span><span class="sum" id="sum-textos"></span></h2>
+    <div class="sbody">
+    <div class="fgrid">
+      <div class="fld"><label>Franja bajo el marcador</label><input type="text" data-f="subtitle"></div>
+      <div class="fld"><label>Presentación – título</label><input type="text" data-f="introTitle"></div>
+      <div class="fld"><label>Presentación – subtítulo (categoría)</label><input type="text" data-f="introSub"></div>
+      <div class="fld"><label>Título del resultado</label><input type="text" data-f="resultTitle"></div>
+      <div class="fld"><label>Título del entretiempo</label><input type="text" data-f="halfTitle"></div>
+      <div class="fld"><label>Estadio (aparece abajo en el entretiempo)</label><input type="text" data-f="stadium" placeholder="Ej: Estadio Municipal de Quillota"></div>
+    </div>
+    <div class="sep"></div>
+    <div class="lghead"><span class="ol">Logo del torneo / asociación</span><span class="lgcnt" id="lgCnt"></span></div>
+    <div class="lggal" id="lgGal"></div>
+    <div class="hint">Toca un logo para usarlo (borde verde = el que está en pantalla). Puedes subir hasta 15 logos propios; quedan guardados para los próximos partidos.</div>
+  </div>
+  </section>
+  <section class="wide" data-sec="colores">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Colores</span><span class="sum" id="sum-colores"></span></h2>
+    <div class="sbody">
+    <div class="ol">Paletas</div>
+    <div class="palgrid" id="palGrid"></div>
+    <div class="sep"></div>
+    <div class="colrow">
+      <div class="cpk"><input type="color" data-c="main"><div><b>Principal</b><small>fondos y franjas</small></div></div>
+      <div class="cpk"><input type="color" data-c="dark"><div><b>Oscuro</b><small>reloj y franjas</small></div></div>
+      <div class="cpk"><input type="color" data-c="accent"><div><b>Acento</b><small>marcador y títulos</small></div></div>
+      <div class="palsave"><input type="text" id="palName" maxlength="24" placeholder="Nombre de la paleta"><button id="palSave">💾 Guardar como paleta</button></div>
+    </div>
+    <div class="hint">La paleta cambia los colores de todo: marcador, presentación, resultado, entretiempo y la tanda completa. Ajusta los tres colores a mano y guárdalos como una paleta propia para usarla otra vez.</div>
+    <div class="row" style="margin-top:14px"><button class="warn grow" id="resetAll">Restablecer todo a los valores iniciales</button></div>
+  </div>
+  </section>
+    </div>
+    <div class="tabpanel" data-panel="live" role="tabpanel">
+  <section data-sec="mostrar">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Mostrar en pantalla</span><span class="sum" id="sum-mostrar"></span></h2>
+    <div class="sbody">
+    <div class="row">
+      <button id="tBug" class="grow">Marcador</button>
+      <button id="tIntro" class="grow">Presentación</button>
+      <button id="tHalf" class="grow">Entretiempo</button>
+      <button id="tResult" class="grow">Resultado</button>
+      <button id="tPens" class="grow">Penales</button>
+    </div>
+    <div class="row">
+      <button id="tLu1" class="grow">Formación</button>
+      <button id="tLu2" class="grow">Formación</button>
+    </div>
+    <div class="row">
+      <button id="tHg1" class="grow">Holograma</button>
+      <button id="tHg2" class="grow">Holograma</button>
+    </div>
+    <div class="row">
+      <button id="tChM1" class="grow">🏆 Campeón</button>
+      <button id="tChM2" class="grow">🏆 Campeón</button>
+    </div>
+    <div class="hint">Verde = al aire. <b>1er toque:</b> el cambio se ve solo en la <b>Pre-visualización</b> y el botón queda amarillo. <b>2º toque antes de 10 s:</b> sale al aire. Si no lo vuelves a tocar, se cancela solo. <b>Ocultar</b> algo que está al aire es inmediato: un solo toque.</div>
+  </div>
+  </section>
+  <section data-sec="marcador">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Marcador</span><span class="sum" id="sum-marcador"></span></h2>
+    <div class="sbody">
+    <div class="score">
+      <div class="team">
+        <img id="l1" alt=""><div class="n" id="n1"></div>
+        <div class="big" id="s1">0</div>
+        <div class="row" style="justify-content:center"><button data-sc="1,-1">−</button><button data-sc="1,1">+</button></div>
+        <button class="yel" style="width:100%" data-goal="1">⚽ ¡GOL!</button>
+        <div class="cardrow"><span class="ci y"></span><button data-card="1,yellow,-1">−</button><b id="y1">0</b><button data-card="1,yellow,1">+</button></div>
+        <div class="cardrow"><span class="ci r"></span><button data-card="1,red,-1">−</button><b id="r1">0</b><button data-card="1,red,1">+</button></div>
+      </div>
+      <div class="vs">–</div>
+      <div class="team">
+        <img id="l2" alt=""><div class="n" id="n2"></div>
+        <div class="big" id="s2">0</div>
+        <div class="row" style="justify-content:center"><button data-sc="2,-1">−</button><button data-sc="2,1">+</button></div>
+        <button class="yel" style="width:100%" data-goal="2">⚽ ¡GOL!</button>
+        <div class="cardrow"><span class="ci y"></span><button data-card="2,yellow,-1">−</button><b id="y2">0</b><button data-card="2,yellow,1">+</button></div>
+        <div class="cardrow"><span class="ci r"></span><button data-card="2,red,-1">−</button><b id="r2">0</b><button data-card="2,red,1">+</button></div>
+      </div>
+    </div>
+    <div class="row"><span>Tamaño:</span><button data-bsize="s">Chico</button><button data-bsize="m">Mediano</button><button data-bsize="l">Grande</button></div>
+    <div class="row"><span>Forma:</span><button data-bshape="classic">▭ Clásica</button><button data-bshape="pill">⬭ Cápsula</button><button data-bshape="angular">▱ Angular</button></div>
+    <div class="hint">"¡GOL!" suma 1 y lanza la animación. Con + y − corriges sin animación. Las tarjetas aparecen junto a la abreviatura del equipo.</div>
+  </div>
+  </section>
+  <section data-sec="crono">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Cronómetro</span><span class="sum" id="sum-crono"></span></h2>
+    <div class="sbody">
+    <div class="clock" id="clk">00:00</div>
+    <div class="row">
+      <button class="go grow" id="startStop">▶ Iniciar</button>
+      <button class="warn" id="resetClk">Reiniciar</button>
+    </div>
+    <div class="row">
+      <button data-adj="-60">−1 min</button><button data-adj="60">+1 min</button>
+      <button data-adj="-1">−1 s</button><button data-adj="1">+1 s</button>
+    </div>
+    <div class="row">
+      <input type="text" id="setTime" placeholder="mm:ss (ej. 40:00)" style="flex:1">
+      <button id="setBtn">Fijar</button>
+    </div>
+    <label>Tiempo agregado (cuadro bajo el reloj)</label>
+    <div class="row">
+      <button data-add="1">+1</button><button data-add="2">+2</button><button data-add="3">+3</button><button data-add="4">+4</button><button data-add="5">+5</button>
+      <input type="text" id="addIn" placeholder="min" style="width:64px"><button id="addBtn">OK</button>
+      <button id="addOff" class="off">Quitar</button>
+    </div>
+    <label>Periodo</label>
+    <div class="row">
+      <button data-per="1T">1T</button><button data-per="ET">ENTRETIEMPO</button><button data-per="2T">2T</button>
+      <button data-per="FINAL">FINAL</button>
+      <input type="text" id="period" style="width:110px">
+    </div>
+    <div class="hint">Atajo: barra espaciadora = iniciar/pausar (cuando no estás escribiendo).</div>
+  </div>
+  </section>
+  <section class="wide" data-sec="goles">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Goleadores (se muestran en Resultado y Entretiempo)</span><span class="sum" id="sum-goles"></span></h2>
+    <div class="sbody">
+    <div class="two">
+      <div><b id="gn1"></b><div class="ghead"><span class="gmin">Minuto</span><span class="gname">Jugador</span><span class="gdel"></span></div><div id="gList1" class="glist"></div><button data-gadd="1">+ Agregar gol</button></div>
+      <div><b id="gn2"></b><div class="ghead"><span class="gmin">Minuto</span><span class="gname">Jugador</span><span class="gdel"></span></div><div id="gList2" class="glist"></div><button data-gadd="2">+ Agregar gol</button></div>
+    </div>
+    <div class="hint">Al presionar "¡GOL!" se agrega solo con el minuto del cronómetro; después elige o escribe el jugador. La lista de jugadores sale de la formación cargada.</div>
+    <datalist id="dl1"></datalist><datalist id="dl2"></datalist>
+  </div>
+  </section>
+  <section class="wide" data-sec="penales">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Penales</span><span class="sum" id="sum-penales"></span></h2>
+    <div class="sbody">
+    <div class="row"><span>Diseño en pantalla:</span><button data-pstyle="duel">⚔️ Duelo central</button><button data-pstyle="bar">📺 Barra inferior TV</button></div>
+    <div class="pens">
+      <div class="prow"><img id="pl1" alt=""><b id="pn1" class="pname"></b><div class="pdots" id="pdots1"></div><span class="pcnt" id="pcnt1">0</span>
+        <button class="go" data-pen="1,g">✓ Gol</button><button class="warn" data-pen="1,m">✕ Falló</button><button data-undo="1">↶</button></div>
+      <div class="prow"><img id="pl2" alt=""><b id="pn2" class="pname"></b><div class="pdots" id="pdots2"></div><span class="pcnt" id="pcnt2">0</span>
+        <button class="go" data-pen="2,g">✓ Gol</button><button class="warn" data-pen="2,m">✕ Falló</button><button data-undo="2">↶</button></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="penSlot">+ Agregar posición</button>
+      <button id="penReset" class="warn">Reiniciar penales</button>
+      <button id="penShow" class="grow">Mostrar / ocultar penales</button>
+    </div>
+    <div class="hint">"✓ Gol" y "✕ Falló" marcan el siguiente lanzamiento. También puedes hacer clic en un círculo para cambiarlo (vacío → gol → falló → vacío). Si se completan las posiciones, se agrega una nueva automáticamente.</div>
+  </div>
+  </section>
+  <section class="wide" data-sec="campeon">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Campeón</span><span class="sum" id="sum-campeon"></span></h2>
+    <div class="sbody">
+    <div class="row"><button id="tCh1" class="grow">🏆 Campeón local</button><button id="tCh2" class="grow">🏆 Campeón visita</button></div>
+    <div class="two">
+      <div><label>Título de la cinta</label><input type="text" data-f="champTitle" placeholder="CAMPEÓN"></div>
+      <div><label>Franja inferior</label><input type="text" data-f="champSub" placeholder="SUB 17 · 2026"></div>
+    </div>
+    <div class="hint">Muestra la cinta flameante con los colores del equipo campeón (según su "Camiseta de los hinchas"), sus hinchas saltando con banderas, gritos de alegría, papel picado y fuegos artificiales. Vuelve a presionar el botón para ocultarlo.</div>
+    </div>
+  </section>
+    </div>
+    <div class="tabpanel" data-panel="tanda" role="tabpanel">
+  <section class="wide" data-sec="tanda">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Tanda comercial de entretiempo</span><span class="sum" id="sum-tanda"></span></h2>
+    <div class="sbody"><div id="tdk">
+      <div class="tdprofs" id="tdProfs"></div>
+      <div class="tdtabs"><button data-tds="ctl" class="on">📺 Control</button><button data-tds="ed">✏️ Editar bloques</button><button data-tds="gen">⚙️ General</button></div>
+      <div class="tdpane on" id="tdp-ctl">
+        <button id="tdPw">⏻ TANDA APAGADA — encender</button>
+        <div class="tdgrp">
+          <div class="tdl">Modo</div>
+          <div class="tdseg"><button data-tdmode="manual">✋ Manual</button><button data-tdmode="auto">▶ Automático</button></div>
+        </div>
+        <div class="tdgrp">
+          <div class="tdl">Avance</div>
+          <div id="tdTime"><div class="tdtl"><b id="tdTotal">⏱ 0:00</b><span id="tdTotTxt"></span></div>
+            <div class="tdpl"><span>Toda la tanda</span><div id="tdProgAll" title="Avance de toda la tanda"><i></i></div></div>
+            <div class="tdpl"><span>Bloque actual</span><div id="tdProg" title="Avance del bloque actual"><i></i></div></div>
+          </div>
+          <div class="tdnav"><button id="tdPrev">◀ Anterior</button><button id="tdNext">Siguiente ▶</button></div>
+        </div>
+        <div class="tdgrp">
+          <div class="tdl">Tiempo</div>
+          <button id="tdDistBtn">⏱ Asignar tiempo total y repartirlo</button>
+        <div id="tdDist">
+          <div class="tdl">1 · Tiempo para los bloques (sin la cortina de salida)</div>
+          <div class="row"><button data-tdt="60">1:00</button><button data-tdt="90">1:30</button><button data-tdt="120">2:00</button><button data-tdt="180">3:00</button><button data-tdt="300">5:00</button><input type="text" id="tdTotIn" placeholder="m:ss" style="width:90px"></div>
+          <div class="tdl">2 · Cortina de salida</div>
+          <div id="tdCloseQ"><div class="tdq">¿Cuántos segundos de cuenta regresiva tendrá la cortina de salida? Se suman al total.</div>
+          <div class="row"><button data-tdc="5">5 s</button><button data-tdc="10">10 s</button><button data-tdc="15">15 s</button><input type="number" id="tdCloseIn" min="1" max="60" style="width:80px"> <span>segundos</span></div></div>
+          <div id="tdCloseNo" class="hint">No hay una cortina de salida incluida (☑) en la tanda.</div>
+          <div id="tdDistSum"></div>
+          <label class="tdchk"><input type="checkbox" id="tdKeep"> Mantener el total al agregar, quitar o desmarcar bloques</label>
+          <div class="hint">Reparto proporcional. <b>Autopromoción, Presentado por y Muro de auspiciadores reciben más tiempo.</b> Los bloques con 🔒 conservan su duración. Cada bloque recibe al menos lo necesario para que su animación se vea completa.</div>
+          <div class="row"><button id="tdDistOk" class="go">✔ Aplicar reparto</button><button id="tdDistNo">Cancelar</button></div>
+        </div>
+        </div>
+        <div class="tdl tdsep">Bloques · clic en el nombre: con la tanda apagada se revisa solo en la Pre-visualización; encendida, sale al aire · ☑ = incluido en el modo automático</div>
+        <div id="tdList"></div>
+        <button id="tdNew">＋ Nuevo bloque desde plantilla</button>
+        <div id="tdTpl"></div>
+      </div>
+      <div class="tdpane" id="tdp-ed">
+        <div class="tdf"><label>Bloque a editar</label><select id="tdSel"></select></div>
+        <div class="row"><button id="tdView">👁 Poner al aire</button><button id="tdDup">⧉ Duplicar</button><button id="tdDel" class="warn">🗑 Eliminar</button><button id="tdSaveTpl">💾 Guardar como plantilla</button><select id="tdCopyTo" title="Copiar este bloque a otro perfil"></select></div>
+        <div class="tdcols"><div class="tdf"><label>Nombre en la lista</label><input type="text" id="tdLabel"></div><div class="tdf"><label>Duración en modo automático (seg)</label><input type="number" id="tdDur" min="2" max="120"></div></div>
+        <div id="tdSync" class="hint"></div>
+        <div id="tdFields"></div>
+      </div>
+      <div class="tdpane" id="tdp-gen">
+        <div class="tdl">Colores de la tanda</div>
+        <div class="row"><div class="tdf"><label>Principal</label><input type="color" data-tdg="main"></div><div class="tdf"><label>Oscuro</label><input type="color" data-tdg="dark"></div><div class="tdf"><label>Acento</label><input type="color" data-tdg="acc"></div></div>
+        <div class="tdf"><label>Marca de agua del fondo</label><div id="tdWm"></div></div>
+        <div class="tdl">Franja inferior con el marcador</div>
+        <div class="row"><button id="tdStrip">Mostrar franja</button></div>
+        <div class="tdf"><label id="tdStripLbl">Texto de la franja</label><input type="text" data-tdg="stripT"></div>
+        <div class="hint">El marcador, los nombres y los escudos de la franja se toman automáticamente del marcador global: <b id="tdScore"></b></div>
+        <div class="tdl">Final</div>
+        <div class="row"><button id="tdEnd">Apagar sola al terminar la cuenta regresiva</button></div>
+        <div class="tdl">Ejemplo</div>
+        <div class="row"><button id="tdReset" class="warn">↺ Restablecer todos los bloques al ejemplo</button></div>
+      </div>
+      <div id="tdToast"><span></span><button></button></div>
+    </div></div>
+  </section>
+    </div>
+    <div class="tabpanel" data-panel="musica" role="tabpanel">
+  <section class="wide" data-sec="musica">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Música de fondo</span><span class="sum" id="sum-musica"></span></h2>
+    <div class="sbody"><div id="muk">
+      <div id="muSt" class="must">⚪ Esperando noticias del overlay de OBS…</div>
+      <div id="muNet" class="munet"><span id="muNetObs">⚪ OBS: sin datos</span><span id="muNetMe"></span><span id="muNetOrd"></span></div>
+      <div class="mucols">
+        <div id="muTrks"></div>
+        <div class="muctl">
+          <div class="museg" id="muModes"><button data-mumode="loop">🔁 Loop sin fin</button><button data-mumode="full">🏁 Completo con final</button></div>
+          <div class="row mubig"><button id="muPlay">▶ Reproducir</button><button id="muDuck" title="Baja la música al 25 % mientras hablas">🎙 Bajar para hablar</button></div>
+          <div id="muMeter" title="Nivel de la música que sale por OBS (dBFS), como el mezclador de audio de OBS"><canvas id="muCv"></canvas><div class="mmrow"><span id="muDb">-inf dB</span><span id="muMeterSt"></span></div></div>
+          <div id="muProg"><span id="muLp"></span><i></i></div>
+          <div id="muMarks"><span class="mk" id="muA" title="Inicio del loop"><i></i><b></b></span><span class="mk" id="muB" title="Final del loop"><i></i><b></b></span></div>
+          <div id="muTm"><span id="muNow">0:00</span><span id="muInfo"></span><span id="muEnd">0:00</span></div>
+          <div class="row muvol"><span>Volumen</span><input type="range" id="muVol" min="0" max="100" value="80"><b id="muVolV">80%</b></div>
+          <div class="mutd">
+            <label class="tdchk"><input type="checkbox" id="muAuto"> 🔗 Música automática con la tanda</label>
+            <div class="row" id="muAutoRow"><span>Desvanecer al final</span><span class="museg2" id="muFade"><button data-mufade="2">2 s</button><button data-mufade="4">4 s</button><button data-mufade="6">6 s</button><button data-mufade="8">8 s</button></span></div>
+            <div class="hint" style="margin-top:4px">Al encender la tanda suena el tema marcado con ★ de ese perfil, y se desvanece en los últimos segundos de la tanda (en modo manual, durante la cortina de salida) o al apagarla. Toca ★ en un tema para elegirlo para su perfil.</div>
+          </div>
+          <label class="tdchk"><input type="checkbox" id="muNp"> Mostrar "Ahora suena" en pantalla</label>
+          <label class="tdchk"><input type="checkbox" id="muMon"> 🎧 Escuchar aquí también (en este equipo)</label>
+          <div class="hint"><b>El sonido sale del overlay de OBS</b>, igual que los gráficos. En la fuente de navegador de OBS activa <b>"Controlar audio mediante OBS"</b> para mezclarlo con tu micrófono. Este panel queda en silencio para que no se escuche doble (activa "Escuchar aquí" si quieres oírla en este equipo). El medidor muestra el nivel con el volumen y "Bajar para hablar" aplicados: <b style="color:#4cff4c">verde</b> hasta −20 dB, <b style="color:#ffff4c">amarillo</b> hasta −9 dB y <b style="color:#ff4c4c">rojo</b> cerca de 0 dB (saturación).<br><br>
+          <b>Loop sin fin:</b> toca la intro una vez y luego repite la parte entre los triángulos amarillos, sin cortes. <b>Completo con final:</b> toca el tema entero y termina con su cierre; si lo eliges mientras suena el loop, sigue desde donde va.<br>
+          Música de Pixabay: uso gratis, también comercial, sin obligación de dar crédito.</div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+    </div>
+    <div class="tabpanel" data-panel="sys" role="tabpanel">
+  <section class="wide" data-sec="conexion">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Conexión con OBS</span><span class="sum" id="sum-conexion"></span></h2>
+    <div class="sbody"><div id="cxk">
+      <div class="cxrow"><b>Servidores</b><span id="cxBr"></span></div>
+      <div class="cxrow"><b>Overlay de OBS</b><span id="cxObs">⚪ sin datos todavía</span></div>
+      <div class="cxrow"><b>Último cambio</b><span id="cxAck">—</span></div>
+      <div class="cxrow"><b>Retardo de avisos</b><span id="cxLat">— (aparece al hacer el primer cambio)</span></div>
+      <div class="cxrow"><b>Música en OBS</b><span id="cxMus">—</span></div>
+      <div class="cxrow"><b>Videos en OBS</b><span id="cxVid">—</span></div>
+      <div class="cxrow"><b>Preparación al aire</b><span id="cxPrep">—</span></div>
+      <div class="cxrow"><b>Cortes de conexión</b><span id="cxCut">—</span></div>
+      <div class="cxrow"><b>Guardado en disco de OBS</b><span id="cxDisk">—</span><button id="cxPurge" class="sm">🗑 Borrar y volver a descargar</button></div>
+      <div class="row" style="margin-top:8px"><button id="cxResend">🔄 Reenviar todo a OBS</button>
+      <span class="hint" style="margin:0">Vuelve a enviar marcador, logos, planteles y tanda. Úsalo si en OBS ves algo distinto a lo que muestra este panel.</span></div>
+      <div class="hint">Cada cambio sale por tres servidores a la vez; si uno se cae, los otros siguen funcionando. El overlay de OBS deja la música y los videos descargados de antemano (y guardados en el disco de ese computador), así al salir al aire no depende de la red. El overlay de OBS confirma cada cambio que aplica y, cada 3 minutos, vuelve a pedir todos los datos por seguridad.</div>
+    </div></div>
+  </section>
+  <section class="wide lnksec" data-sec="sala">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Sala y links</span><span class="sum" id="sum-sala"></span></h2>
+    <div class="sbody">
+    <div class="row"><span>Código de sala:</span><span class="room" id="roomCode"></span></div>
+    <label>Overlay → pégalo en OBS como Fuente de navegador (1920×1080)</label>
+    <div class="link"><input type="text" id="lnkOverlay" readonly><button data-copy="lnkOverlay">Copiar</button></div>
+    <label>Panel de control → ábrelo en cualquier navegador, celular o tablet</label>
+    <div class="link"><input type="text" id="lnkPanel" readonly><button data-copy="lnkPanel">Copiar</button></div>
+    <div class="row" style="margin-top:6px"><button id="newRoom" class="warn">Crear sala nueva</button>
+    <span class="hint" style="margin:0">Todos los que abran el panel con este link controlan el mismo marcador. No compartas el link del panel con quien no deba controlarlo.</span></div>
+  </div>
+  </section>
+  <section data-sec="respaldo">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Respaldo</span><span class="sum" id="sum-respaldo"></span></h2>
+    <div class="sbody">
+    <div class="row"><button id="bkDown" class="go grow">⬇ Descargar respaldo</button></div>
+    <label>Restaurar desde un archivo de respaldo</label>
+    <input type="file" id="bkFile" accept=".json,application/json">
+    <div class="row" style="margin-top:8px"><button id="bkRestore" class="warn grow" disabled>Restaurar respaldo</button></div>
+    <div class="hint" id="bkInfo">El respaldo guarda marcador, cronómetro, textos, colores, logos (incluidos los subidos), goleadores, penales y la biblioteca de formaciones. Además, cada cambio queda copiado en este navegador y se recupera solo si el servidor pierde los datos de la sala.</div>
+  </div>
+  </section>
+  <section data-sec="rendimiento">
+    <h2 class="sh" tabindex="0" role="button" aria-expanded="true"><span class="chev">▾</span><span class="stt">Rendimiento</span><span class="sum" id="sum-rendimiento"></span></h2>
+    <div class="sbody">
+    <div class="row"><button id="liteTg" class="grow">⚡ Modo liviano</button></div>
+    <div class="hint">Apaga los efectos continuos del holograma (escaneo, parpadeo, giro y flotación) y de los hinchas (movimientos, lienzos ondulando y fuegos artificiales; el papel picado se reduce). Las entradas y salidas se mantienen. Úsalo si el computador o OBS se ponen lentos. En OBS también ayuda: fuente de navegador a 30 FPS, "Apagar la fuente cuando no está visible" y aceleración por hardware activada.</div>
+    </div>
+  </section>
+    </div>
+  </div>
+  <aside class="colpv">
+    <div class="pvbox" id="pvBox1">
+      <div class="pvhead"><b><i class="pvdot live"></i>Vista previa en vivo</b><button id="pvTg">Ocultar</button></div>
+      <div class="preview" id="pv"><iframe id="pvf" title="preview"></iframe></div>
+      <div class="pvoff hint" id="pvOff">Vista previa oculta (ahorra recursos en este equipo).</div>
+      <div class="pvgrip" data-grip="1" title="Arrastra para cambiar el tamaño">⋮</div>
+    </div>
+    <div class="pvbox pvw" id="pvBox2">
+      <div class="pvhead"><b><i class="pvdot pre"></i>Pre-visualización</b><button id="pvTg2">Ocultar</button></div>
+      <div class="preview" id="pv2"><iframe id="pvf2" title="pre-visualización"></iframe><div class="pvwtag" id="pvwTag"></div></div>
+      <div class="pvoff hint" id="pvOff2">Pre-visualización oculta.</div>
+      <div class="hint pvwhelp">Botones de <b>Mostrar en pantalla</b>: 1er toque = se ve aquí (botón amarillo). 2º toque antes de 10 s = sale al aire. Ocultar: un toque.</div>
+      <div class="pvgrip" data-grip="2" title="Arrastra para cambiar el tamaño">⋮</div>
+    </div>
+  </aside>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>window.mqtt || document.write('<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"><\/script>')</script>
+<script src="js/state.js?v=20261206-01"></script>
+<script src="js/tanda.js?v=20261206-01"></script>
+<script src="js/musica.js?v=20261206-01"></script>
+<script src="js/panel.js?v=20261206-01"></script>
+</body>
+</html>

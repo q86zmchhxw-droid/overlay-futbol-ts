@@ -1,0 +1,53 @@
+import asyncio
+src=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'test2.py')).read().split('async def main')[0]
+src=src.replace('    except Exception as e: print("DELIVER ERR", str(e)[:300])','    except Exception as e: ERRS.append("DELIVER "+str(e)[:200])')
+ERRS=[]; exec(src)
+from playwright.async_api import async_playwright
+U='http://localhost:8766'; RES=[]
+def ok(n,c,x=''):
+    RES.append(c); print(('OK   ' if c else 'FALLA')+' '+n+(('  -> '+str(x)) if x else ''))
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        A=await b.new_context(viewport={'width':1300,'height':2800}); await setup(A)
+        B=await b.new_context(viewport={'width':1920,'height':1080}); await setup(B)
+        ov=await B.new_page(); ov.on('pageerror',lambda e:ERRS.append('OV '+str(e))); await ov.goto(U+'/overlay.html?sala=pen9&preview')
+        cp=await A.new_page(); cp.on('pageerror',lambda e:ERRS.append('CP '+str(e))); await cp.goto(U+'/control.html?sala=pen9'); await cp.wait_for_timeout(2500)
+        cls=lambda sel: ov.eval_on_selector_all(sel,'e=>e.map(x=>x.className)')
+        ok('Duelo central por defecto', 'on' in (await cp.get_attribute('[data-pstyle="duel"]','class') or ''))
+        await cp.click('#tPens', click_count=2); await ov.wait_for_timeout(1500)
+        ok('Duelo central visible', await ov.is_visible('#pens .pdA') and not await ov.is_visible('#pens .pdB'))
+        ok('Título TANDA DE PENALES', 'TANDA DE PENALES' in await ov.inner_text('#pens .pdA .hd'))
+        for t,v in [(1,'g'),(2,'g'),(1,'m')]:
+            await cp.click(f'[data-pen="{t},{v}"]'); await cp.wait_for_timeout(250)
+        await ov.wait_for_timeout(800)
+        c2=await cls('#pd2 i')
+        ok('Le toca a la visita: su casillero parpadea', c2[1]=='nx' and 'nx' not in ' '.join(await cls('#pd1 i')), c2)
+        ok('Marcador grande 1 – 1', await ov.inner_text('#pc1')=='1' and await ov.inner_text('#pc2')=='1')
+        col=await ov.eval_on_selector('#pS1','e=>getComputedStyle(e).backgroundImage')
+        ok('Colores por equipo (Quillota azul)', '30, 79, 184' in col, col[:60])
+        ok('Lado amarillo con texto oscuro', await ov.eval_on_selector('#pS2','e=>getComputedStyle(e).color')=='rgb(11, 20, 16)')
+        await cp.click('[data-pstyle="bar"]'); await ov.wait_for_timeout(900)
+        ok('Cambiar a Barra inferior TV', await ov.is_visible('#pens .pdB') and not await ov.is_visible('#pens .pdA') and 'on' in (await cp.get_attribute('[data-pstyle="bar"]','class') or ''))
+        ok('Barra: mismos tiros y marcador', [x.split()[0] if x else '' for x in await cls('#pb1 i')][:2]==['g','m'] and await ov.inner_text('#pn1')=='1' and await ov.inner_text('#pbl')=='PENALES')
+        ok('Barra: abreviaturas', await ov.inner_text('#pT1')=='QUI')
+        for t,v in [(2,'g'),(1,'g'),(2,'g'),(1,'g'),(2,'m'),(1,'g'),(2,'m')]:
+            await cp.click(f'[data-pen="{t},{v}"]'); await cp.wait_for_timeout(200)
+        await ov.wait_for_timeout(800)
+        ok('Ganador definido: GANA QUI', await ov.inner_text('#pbl')=='GANA QUI' and 'win' in await ov.get_attribute('#pT1','class'))
+        ok('Sin casilleros de más al terminar', len(await cls('#pb1 i'))==5 and not any('nx' in x for x in await cls('#pb2 i')))
+        await cp.click('[data-pstyle="duel"]'); await ov.wait_for_timeout(900)
+        ok('Duelo: etiqueta GANADOR en el ganador', await ov.is_visible('#pS1 .wtag') and not await ov.is_visible('#pS2 .wtag'))
+        ok('Resumen en el panel', 'Duelo central' in await cp.inner_text('#sum-penales'))
+        await cp.click('#swap'); await ov.wait_for_timeout(1200)
+        ok('Intercambiar: colores siguen al equipo', '255, 210, 31' in await ov.eval_on_selector('#pS1','e=>getComputedStyle(e).backgroundImage'))
+        await cp.click('#swap'); await ov.wait_for_timeout(800)
+        G=await b.new_context(viewport={'width':1920,'height':1080}); await setup(G)
+        ov2=await G.new_page(); await ov2.goto(U+'/overlay.html?sala=pen9&fondo=verde'); await ov2.wait_for_timeout(2500)
+        ok('Fondo verde: sin sombras', await ov2.eval_on_selector('#pens .pdA','e=>getComputedStyle(e).boxShadow')=='none' and await ov2.is_visible('#pens'))
+        await cp.click('#tPens', click_count=2); await ov.wait_for_timeout(1200)
+        ok('Ocultar penales', not await ov.is_visible('#pens'))
+        ok('Sin errores de JavaScript', not ERRS, ERRS[:3])
+        await b.close()
+    print(f'\n{sum(RES)}/{len(RES)} pruebas OK')
+asyncio.run(main())
