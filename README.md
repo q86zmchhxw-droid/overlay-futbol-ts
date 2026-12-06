@@ -1,9 +1,20 @@
 # Overlay de fútbol · PVA SPORT (versión TypeScript)
 
-Marcador en vivo para OBS + panel de control, sincronizados por MQTT (3 servidores).
-Ver [PLAN.md](PLAN.md) para el estado del refactoring.
+Marcador en vivo para OBS + panel de control, sincronizados por MQTT (3 servidores a la vez).
+Estado del refactoring y estructura del código: [PLAN.md](PLAN.md).
 
-- Panel: `control.html` · Overlay para OBS (fuente de navegador 1920×1080): `overlay.html?sala=CODIGO`
-- Código: `src/` (TypeScript) → se compila a `js/`
-- Compilar: `npm run compilar` · Armar publicación: `npm run publicar` · Pruebas: `bash pruebas/correr.sh`
-- Publicación: automática con GitHub Actions al subir a `main` (Settings → Pages → Source: GitHub Actions).
+## Uso
+- **Panel:** `control.html` (en cualquier navegador, celular o tablet).
+- **Overlay para OBS:** fuente de navegador 1920×1080 con el link que muestra el panel (`overlay.html?sala=CODIGO`).
+- Esta versión guarda sus datos aparte de la versión original (prefijo `pva2_`) y usa su propia sala.
+  Para traer tus equipos, planteles, tandas y logos: **Sistema → Respaldo → Importar datos de la versión actual** (copia; no modifica la original).
+
+## Novedades respecto de la versión original
+- 🔒 **Partido en curso:** al iniciar el cronómetro, Pre-partido (equipos, formaciones, holograma, textos, logos, colores) queda bloqueado para evitar cambios por error. El candado de la cabecera lo quita (con confirmación).
+- 📚 **Biblioteca:** datos con `{llaves}` usables en cualquier texto (al escribir `{` aparece la lista), logos con "usar como Local / Visita / Torneo", imágenes (botón 📚 en el editor de la tanda) y videos propios (se suben a este repositorio y OBS los descarga solo; bloque "Video de la Biblioteca").
+- 📥 **Importar** los datos de la versión actual.
+
+## Desarrollo
+- Código en `src/` (TypeScript) → se compila a `js/`. Estilos en `estilos/`.
+- `npm run compilar` · `npm run publicar` (arma `publicar/`) · pruebas: `bash pruebas/correr.sh [prueba…]`
+- Publicación automática con GitHub Actions al subir a `main` (Settings → Pages → Source: **GitHub Actions**).

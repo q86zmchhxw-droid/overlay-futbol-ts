@@ -14,7 +14,7 @@ async def main():
         ov=await B.new_page(); ov.on('pageerror',lambda e:ERRS.append('OV '+str(e)))
         await ov.goto(U+'/overlay.html?sala=extra01&preview')
         cp=await A.new_page(); cp.on('pageerror',lambda e:ERRS.append('CP '+str(e)))
-        await cp.goto(U+'/control.html?sala=extra01'); await cp.wait_for_timeout(2500)
+        await cp.goto(U+'/control.html?nolock&sala=extra01'); await cp.wait_for_timeout(2500)
         w=lambda ms=500: ov.wait_for_timeout(ms)
         # botón marcador
         await cp.click('#tBug', click_count=2); await w(800); ok('Ocultar marcador', not await ov.is_visible('#bug'))
@@ -95,7 +95,7 @@ async def main():
         rm=[k for k in list(retained.keys()) if '/extra01/' in k]
         for k in rm: del retained[k]
         cp3=await A.new_page(); cp3.on('pageerror',lambda e:ERRS.append('CP3 '+str(e)))
-        await cp3.goto(U+'/control.html?sala=extra01'); await cp3.wait_for_timeout(3500)
+        await cp3.goto(U+'/control.html?nolock&sala=extra01'); await cp3.wait_for_timeout(3500)
         ok('Recuperación automática desde el navegador', (await cp3.inner_text('#s1'))=='1' and (await cp3.input_value('[data-f="stadium"]'))=='ESTADIO RESPALDO')
         await cp3.close()
         # copiar link
@@ -110,7 +110,7 @@ async def main():
         # celular
         M=await b.new_context(viewport={'width':390,'height':844}); await setup(M)
         ph=await M.new_page(); ph.on('pageerror',lambda e:ERRS.append('PH '+str(e)))
-        await ph.goto(U+'/control.html?sala=extra01'); await ph.wait_for_timeout(2500)
+        await ph.goto(U+'/control.html?nolock&sala=extra01'); await ph.wait_for_timeout(2500)
         wide=await ph.evaluate('document.documentElement.scrollWidth'); ok('Panel en celular sin desbordar', wide<=392, wide)
         await ph.screenshot(path='/home/claude/ov/x_phone.png')
         ok('Sin errores de JavaScript', not ERRS, ERRS[:3])

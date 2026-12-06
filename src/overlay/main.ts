@@ -1,0 +1,110 @@
+// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
+// Arranque del overlay: conexión, pre-visualización, confirmaciones, música, copias en disco y ciclos.
+// Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
+const room = roomFromUrl();
+paintLogos();
+if (!room) $('nosala').classList.remove('hidden');
+// Pre-visualización del panel (?pvw): muestra el estado en vivo + el cambio que se está por enviar (llega por postMessage)
+const PVW = new URLSearchParams(location.search).has('pvw');
+let PVW_OV = null, LIVE_S = null;
+let PVW_TD = null;   // revisión de un bloque de tanda (solo en la pre-visualización)
+const pvwMerge = s => (!PVW_OV && !PVW_TD) ? s : Object.assign({}, s, PVW_OV ? { show: Object.assign({}, s.show, PVW_OV) } : {}, PVW_TD ? { tanda: PVW_TD } : {});
+if (PVW) addEventListener('message', e => {
+  if (!e.data || e.data.type !== 'pvw') return;
+  PVW_OV = e.data.show && Object.keys(e.data.show).length ? e.data.show : null;
+  PVW_TD = e.data.tanda || null;
+  if (LIVE_S) { S = pvwMerge(LIVE_S); render(true); }
+});
+// ===== Cortes de conexión: cuando se caen los 3 servidores a la vez (se informa al panel, última hora) =====
+const NETLOG = new MonitorRed();   // cortes de conexión (cuando se caen los 3 servidores a la vez), última hora
+function netNote(ok) { NETLOG.estado(ok); }
+const conn = room ? connectRoom(room, {
+  onState: (s, retained) => {
+    try { purgeCheck(s); } catch (e) {}
+    // Biblioteca: {llaves} en los textos y videos propios para la tanda (si hay videos nuevos, OBS los baja de antemano)
+    try { if (BibliotecaRecursos.sincronizarVideos(s) && !PREVIEW && (TND_MEDIA.started || TND_MEDIA.done)) TND_preload(() => musReport()); } catch (e) { console.error(e); }
+    s = BibliotecaRecursos.expandirEstado(s);
+    LIVE_S = s; S = PVW ? pvwMerge(s) : s; render(!retained); musApply();
+  },
+  onLogos: l => { L = l; paintLogos(); if (S && S.show.lineup) paintLineup(S.show.lineup); if (S && S.show.holo && hgTeam) fillHolo(hgTeam); if (S) { try { syncPlayer(); } catch (e) { console.warn(e); } } },
+  onTanda: t => { try { tandaSet(t); } catch (e) { console.error('tanda:', e); } },
+  onStatus: (t, ok) => { netNote(ok); if (new URLSearchParams(location.search).has('debug')) console.log('MQTT:', t); if (ok) musReport(true); },
+  onApplied: (k, sentAt) => ackLater(k, sentAt)
+}) : null;
+// ===== Confirmación al panel: "OBS aplicó este cambio" (solo el overlay de OBS, no la vista previa) =====
+const ACKQ = {}; let ackT = 0;
+function ackLater(k, sentAt) {
+  if (!conn || new URLSearchParams(location.search).has('preview')) return;
+  ACKQ[k] = Math.max(ACKQ[k] || 0, sentAt || 0);
+  clearTimeout(ackT); ackT = setTimeout(() => { const a = Object.assign({}, ACKQ); for (const x in ACKQ) delete ACKQ[x]; conn.publishAck(a); }, 120);
+}
+// ===== Resincronización de seguridad: cada 3 minutos (y al volver la red) se piden de nuevo los datos guardados =====
+if (conn) {
+  setInterval(() => conn.resync(), 180000);
+  addEventListener('online', () => setTimeout(() => conn.resync(), 1500));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) conn.resync(); });
+}
+// ===== Música de fondo: el overlay de OBS es el que suena; la vista previa del panel queda en silencio =====
+const PREVIEW = new URLSearchParams(location.search).has('preview');
+// la vista previa del panel no descarga ni reproduce audio (el panel tiene su propio monitor y medidor)
+const MUS = MusicEngine({ visual: PREVIEW, fromStart: true, now: () => Date.now() - clockSkew, onChange: () => musReport(true) });
+window.MUS = MUS;
+// audio encendido y los 6 temas listos de antemano; a los 8 s se bajan los videos de la tanda a memoria (sin competir por la red)
+if (!PREVIEW) { MUS.warm(); MUS.preloadAll(2500); setTimeout(() => TND_preload(() => musReport()), 8000); }
+// ===== Copias en el disco del computador de OBS (service worker). Solo el overlay de OBS; ?nosw lo desactiva =====
+const SWINFO = window.SWINFO = { mb: null, n: 0, ver: '' };
+const SWOK = !PREVIEW && 'serviceWorker' in navigator && (location.protocol === 'https:' || new URLSearchParams(location.search).has('swtest')) && !new URLSearchParams(location.search).has('nosw');
+const swAsk = window.swAsk = m => { try { navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage(m); } catch (e) {} };
+if (SWOK) {
+  navigator.serviceWorker.register('sw.js?v=' + STATE_VERSION).catch(e => console.warn('sw:', e));
+  navigator.serviceWorker.addEventListener('message', e => {
+    const d = e.data || {};
+    if (d.type === 'swInfo') { Object.assign(SWINFO, d); musReport(true); }
+    if (d.type === 'swCleared') location.reload();   // vuelve a bajar todo limpio
+  });
+  setTimeout(() => swAsk('info'), 15000); setInterval(() => swAsk('info'), 60000);
+}
+// orden del panel "Borrar archivos guardados en OBS" (Sistema → Conexión con OBS)
+let pgFirst = true;   // el primer estado recibido al abrir solo se anota (una orden anterior no recarga un overlay recién abierto)
+function purgeCheck(s) {
+  const first = pgFirst; pgFirst = false;
+  const pg = s && s.sys && s.sys.purge; if (!pg || PREVIEW) return;
+  let seen = 0; try { seen = +localStorage.getItem('pva2_purge') || 0; } catch (e) {}
+  if (pg === seen) return;
+  try { localStorage.setItem('pva2_purge', pg); } catch (e) {}
+  if (first || Date.now() - clockSkew - pg > 60000) return;   // orden anterior a abrir el overlay, o antigua: solo se anota
+  if (SWOK && navigator.serviceWorker.controller) swAsk('clear'); else location.reload();
+}
+$('npEq').innerHTML = '<i></i>'.repeat(9);
+function musApply() { if (!S) return; try { MUS.apply(S.music, Date.now() - clockSkew); } catch (e) { console.error('música:', e); } }
+let musLast = '', musLastAt = 0;
+function musReport(force) {   // informa al panel si el audio está sonando de verdad (solo el overlay de OBS, no la vista previa)
+  if (!conn || PREVIEW) return;
+  const st = { state: MUS.status.state, ctx: MUS.ctxState, track: MUS.trackId, err: MUS.status.err, pos: +MUS.position().toFixed(1), ready: MUS.ready, total: MUS_TRACKS.length,
+    seq: MUS.seq, shift: MUS.shift, loadMs: MUS.status.loadMs, rtt: conn.rtt(), br: conn.brokers().map(b => b.connected ? 1 : 0) };
+  const all = TND_mediaAll(), miss = TND_vidMiss();
+  st.med = { musOk: MUS.rawIds, musDec: MUS.decIds, vidOk: all.length - miss.length, vidTot: all.length, vidMiss: miss,
+    lastVid: TND_MEDIA.last, disk: SWINFO.mb, ver: SWINFO.ver, sw: SWOK,
+    cuts: NETLOG.cortesHora, cutMax: NETLOG.corteMax };
+  if (st.state === 'playing' && st.ctx !== 'running') st.state = 'blocked';
+  if (st.state === 'blocked' && st.ctx === 'running') st.state = 'playing';
+  const key = st.state + st.ctx + st.track + st.err + st.ready + st.seq + JSON.stringify(st.shift) + st.br.join('') + '|' + st.med.musDec.join() + st.med.vidOk + st.med.cuts + st.med.disk + JSON.stringify(st.med.lastVid);
+  if (force || key !== musLast || Date.now() - musLastAt > 3000) { musLast = key; musLastAt = Date.now(); conn.publishMusicSt(st); }
+}
+function musTick() {
+  if (!S) return;
+  const m = S.music || {}, P = musPos(m, Date.now() - clockSkew);
+  // música lanzada por la tanda: se desvanece al final de la tanda (o al apagarla)
+  const tl = musTandaLevel(m, S.tanda, T, Date.now() - clockSkew);
+  MUS.setTandaLevel(tl, tl === 0 && S.tanda && !S.tanda.on ? Math.max(1, +m.fade || 4) : 0);
+  const show = !!(m.on && m.np !== false && !P.ended && MUS.playing && tl > 0.02);   // se oculta al terminar el desvanecido de la tanda
+  const np = $('np'); if (np.classList.contains('show') !== show) np.classList.toggle('show', show);
+  const nm = MUS.trackId ? musTrack(MUS.trackId).name : P.t.name; if ($('npName').textContent !== nm) $('npName').textContent = nm;
+  if (show) { const d = MUS.levels(), bars = $('npEq').children, t = Date.now() / 160; for (let i = 0; i < bars.length; i++) bars[i].style.height = (10 + (d ? d[1 + i * 3] / 255 : PREVIEW ? .35 + .3 * Math.sin(t + i * 1.7) : 0) * 50) + 'px'; }
+  if (m.on && P.ended && MUS.playing) musApply();   // modo completo: terminó el tema
+  musReport(false);
+}
+setInterval(() => { try { musTick(); } catch (e) { console.error('música:', e); } }, 120);
+addEventListener('pagehide', () => { if (conn && !PREVIEW) conn.publishMusicSt({ state: 'gone' }); });   // al cerrar/recargar avisa al panel
+tick();
+setInterval(() => { try { tandaUpdate(); } catch (e) { console.error('tanda:', e); } }, 150);

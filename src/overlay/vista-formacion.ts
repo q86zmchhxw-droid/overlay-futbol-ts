@@ -1,0 +1,25 @@
+// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
+// Vista de la formación titular.
+// Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
+function paintLineup(n) {
+  const t = S['team' + n], el = $('lineup'), pitch = S.lineupMode === 'pitch';
+  $('luLogo').src = teamLogo(S, L, n); $('luName').textContent = t.name;
+  el.classList.toggle('pm', pitch); el.classList.toggle('kit-qui', t.kit === 'qui');
+  const X = xiLines(t);
+  const flat = XI_KEYS.flatMap(k => X[k].filter(p => p.name).map(p => Object.assign({ pos: XI_POS[k] }, p)));
+  $('luList').innerHTML = flat.map((p, i) => `<div class="pl" style="animation-delay:${.35 + i * .06}s"><div class="n">${esc(p.num)}</div><span>${esc(p.name)}</span><div class="ps">${esc(p.pos)}</div></div>`).join('')
+    || '<div class="pl"><span>Define el once titular en el panel</span></div>';
+  if (pitch) {
+    $('luForm').textContent = t.formation;
+    const g = document.querySelector('#luPitch .stripes');
+    if (!g.childElementCount) g.innerHTML = Array.from({ length: 10 }, (_, i) => `<rect class="${i % 2 ? 'g2' : 'g1'}" x="0" y="${i * 78}" width="1040" height="78" fill="${i % 2 ? '#2f8a3c' : '#38994a'}"/>`).join('');
+    const rows = [X.fwd, X.mid, X.def, X.gk], Y = [16, 39, 63, 84];   // % de alto: delanteros, medios, defensas, arquero
+    let k = 0;
+    $('luPks').innerHTML = rows.map((ln, ri) => ln.map((p, i) => {
+      const sp = 94 / (ln.length + 1), x = 3 + sp * (i + 1), edge = ln.length >= 4 && (i === 0 || i === ln.length - 1) && ri < 3 ? -3 : 0, mw = Math.min(230, Math.round(1040 * sp / 100) - 14);
+      return `<div class="pk${ri === 3 ? ' gk' : ''}${p.name ? '' : ' vac'}" style="left:${x}%;top:${Y[ri] + edge}%;margin-top:-37px;animation-delay:${.4 + (k++) * .05}s"><div class="sh">${esc(p.num)}</div>${p.name ? `<div class="nm" style="max-width:${mw}px">${esc(p.name)}</div>` : ''}</div>`;
+    }).join('')).join('');
+  }
+  const subs = (t.subs || []).filter(p => p.name);
+  $('luSubs').innerHTML = subs.length ? '<b>SUPLENTES</b>' + subs.map(p => esc((p.num ? p.num + ' ' : '') + p.name)).join(' · ') : '';
+}

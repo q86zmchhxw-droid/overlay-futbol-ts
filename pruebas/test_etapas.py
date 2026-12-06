@@ -1,0 +1,141 @@
+"""Etapas 5-7: bloqueo "Partido en curso", importar datos de la versión original y Biblioteca de recursos."""
+import asyncio, os, json
+src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test2.py')).read().split('async def main')[0]
+src = src.replace('    except Exception as e: print("DELIVER ERR", str(e)[:300])', '    except Exception as e: ERRS.append("DELIVER " + str(e)[:200])')
+ERRS = []; exec(src)
+from playwright.async_api import async_playwright
+U = 'http://localhost:8767'; RES = []
+def ok(n, c, x=''):
+    RES.append(bool(c)); print(('OK   ' if c else 'FALLA') + ' ' + n + (('  -> ' + str(x)[:300]) if x else ''), flush=True)
+async def main():
+    async with async_playwright() as p:
+        br = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required'])
+        A = await br.new_context(viewport={'width': 1500, 'height': 1600}); await setup(A)
+        B = await br.new_context(viewport={'width': 1920, 'height': 1080}); await setup(B)
+        ov = await B.new_page(); ov.on('pageerror', lambda e: ERRS.append('OV ' + str(e)))
+        await ov.goto(U + '/overlay.html?sala=etp01')
+        cp = await A.new_page(); cp.on('pageerror', lambda e: ERRS.append('CP ' + str(e)))
+        cp.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+        # datos "de la versión original" en este navegador (para importar)
+        await cp.goto(U + '/index.html')
+        orig = {'app': 'overlay-futbol', 'savedAt': 1765000000000, 'state': {'team1': {'name': 'COLO COLO', 'abbr': 'CC'}, 'team2': {'name': 'WANDERERS', 'abbr': 'SW'}, 'subtitle': 'COPA ORIGINAL'},
+                'logos': {'league': 'logos/aflp.png'}, 'rosters': {'COLO COLO': '1 ARQUERO UNO\n9 DELANTERO NUEVE'}, 'tanda': None}
+        await cp.evaluate("o=>{localStorage.setItem('ofb_bk_salaorig', JSON.stringify(o)); localStorage.setItem('ofb_room','salaorig')}", orig)
+        await cp.goto(U + '/control.html?sala=etp01&debug'); await cp.wait_for_timeout(3000)
+        W = cp.wait_for_timeout
+        tab = lambda t: cp.click(f'.tabs [data-tab="{t}"]')
+
+        # ---------- Etapa 6: importar ----------
+        await tab('sys'); await W(300)
+        await cp.click('#impScan'); await W(400)
+        it = await cp.inner_text('#impList')
+        ok('Importar: encuentra el respaldo de la versión original', 'COLO COLO vs WANDERERS' in it and 'salaorig' in it, it)
+        b = cp.locator('[data-imp="0"]'); await b.click(); await W(200); await b.click(); await W(1500)
+        ok('Importar: copia equipos y textos', await cp.evaluate("__S().team1.name==='COLO COLO' && __S().team2.name==='WANDERERS' && __S().subtitle==='COPA ORIGINAL'"))
+        ok('Importar: copia las listas de jugadores', await cp.evaluate("(__LIB()['COLO COLO']||'').includes('NUEVE')"))
+        ok('Importar: los datos de la versión original quedan intactos', await cp.evaluate("JSON.parse(localStorage.getItem('ofb_bk_salaorig')).state.team1.name==='COLO COLO' && localStorage.getItem('ofb_room')==='salaorig'"))
+        await ov.wait_for_timeout(1500)
+        ok('Importar: el overlay de OBS recibe los datos importados', 'COLO COLO' in (await ov.inner_text('#bug')).upper() or 'CC' in await ov.inner_text('#bug'))
+
+        # ---------- Etapa 5: bloqueo "Partido en curso" ----------
+        ok('Bloqueo: al inicio Pre-partido está editable', await cp.evaluate("!document.body.classList.contains('locked')") and '🔓' in await cp.inner_text('#lockBtn'))
+        await tab('live'); await W(300)
+        await cp.click('#startStop'); await W(800)
+        ok('Bloqueo: al iniciar el reloj se activa solo', await cp.evaluate("__S().lock.on===true && __S().clock.running===true") and '🔒' in await cp.inner_text('#lockBtn'))
+        ok('Bloqueo: el aviso "Partido en curso" aparece en Pre-partido', await cp.evaluate("getComputedStyle(document.getElementById('lockBanner')).display!=='none'"))
+        ok('Bloqueo: las secciones de Pre-partido quedan deshabilitadas', await cp.evaluate("getComputedStyle(document.querySelector('[data-panel=\"pre\"] section')).pointerEvents==='none'"))
+        await cp.evaluate("(()=>{const S=__S(); S.team1.name='CAMBIO POR ERROR'; S.subtitle='OTRO'; S.team1.score=3; __commit();})()"); await W(800)
+        ok('Bloqueo: un cambio de configuración se deshace…', await cp.evaluate("__S().team1.name==='COLO COLO' && __S().subtitle==='COPA ORIGINAL'"))
+        ok('…pero lo en vivo (marcador) sí cambia', await cp.evaluate("__S().team1.score===3"))
+        await ov.wait_for_timeout(1200)
+        bug = (await ov.inner_text('#bug')).upper()
+        ok('Bloqueo: OBS nunca recibe el cambio bloqueado', 'CAMBIO POR ERROR' not in bug and '3' in bug, bug[:80])
+        await cp.click('#lockBtn'); await W(800)   # confirm() se acepta
+        ok('Bloqueo: el candado se quita (con confirmación)', await cp.evaluate("__S().lock.on===false && !document.body.classList.contains('locked')"))
+        await cp.evaluate("(()=>{const S=__S(); S.subtitle='COPA CORREGIDA'; __commit();})()"); await W(500)
+        ok('Bloqueo: sin candado la configuración se puede cambiar', await cp.evaluate("__S().subtitle==='COPA CORREGIDA'"))
+        await cp.click('#lockBtn'); await W(500)
+        ok('Bloqueo: se vuelve a poner con un toque', await cp.evaluate("__S().lock.on===true"))
+        await cp.click('#lockBtn'); await W(500)
+        await cp.click('#startStop'); await W(300)
+
+        # ---------- Etapa 7: Biblioteca ----------
+        await tab('bib'); await W(300)
+        await cp.fill('#bibK', 'WhatsApp'); await cp.fill('#bibV', '+56 9 1111 2222'); await cp.click('#bibAdd'); await W(500)
+        ok('Biblioteca: agrega un dato (nombre normalizado a {whatsapp})', await cp.evaluate("__S().bib.datos.whatsapp==='+56 9 1111 2222'"))
+        await cp.fill('#bibK', 'instagram'); await cp.fill('#bibV', '@pvasport'); await cp.click('#bibAdd'); await W(500)
+        ok('Biblioteca: lista los datos con su {llave}', '{whatsapp}' in await cp.inner_text('#bibDatos') and '{instagram}' in await cp.inner_text('#bibDatos'))
+        # {llaves} en un texto del partido → el overlay muestra el valor
+        await cp.evaluate("(()=>{const S=__S(); S.subtitle='ESCRÍBENOS {whatsapp}'; __commit();})()"); await ov.wait_for_timeout(1500)
+        sub = await ov.evaluate("document.body.innerText")
+        ok('Biblioteca: {whatsapp} en un texto se ve con su valor en OBS', '+56 9 1111 2222' in sub and '{whatsapp}' not in sub)
+        # cambiar el valor actualiza todo
+        inp = cp.locator('[data-bibv="whatsapp"]'); await inp.fill('+56 9 9999 0000'); await W(1500); await ov.wait_for_timeout(1200)
+        ok('Biblioteca: al cambiar el valor se actualiza solo en OBS', '+56 9 9999 0000' in await ov.evaluate("document.body.innerText"))
+        ok('Biblioteca: muestra dónde se usa el dato', 'Textos del partido' in await cp.inner_text('#bibDatos'))
+        # {llaves} en un bloque de la tanda
+        await tab('tanda'); await W(300)
+        i = await cp.evaluate("__TT().blocks.findIndex(b=>b.type==='promo')")
+        await cp.click('#tdk [data-tds="ed"]'); await cp.select_option('#tdSel', str(i)); await W(400)
+        await cp.fill('#tdFields [data-tdp="wa"]', '{whatsapp}'); await cp.fill('#tdFields [data-tdp="ig"]', '{instagram}'); await W(800)
+        await cp.click('#tdk [data-tds="ctl"]'); await W(300)
+        await cp.click('#tdPw'); await W(400)
+        await cp.locator('#tdList .bl').nth(i).locator('.nm').click(); await ov.wait_for_timeout(2500)
+        tx = await ov.evaluate("(document.querySelector('#tblocks .blk.on')||{}).textContent||''")
+        ok('Biblioteca: {llaves} en un bloque de la tanda se ven con su valor', '+56 9 9999 0000' in tx and '@pvasport' in tx, tx[:200])
+        await cp.click('#tdPw'); await W(400)
+        # sugerencias al escribir {
+        await tab('bib'); await W(200)
+        await tab('pre'); await W(300)
+        el = cp.locator('[data-f="subtitle"]').first
+        if await el.count():
+            await el.fill(''); await el.type('LLAMA AL {wh'); await W(300)
+            sg = await cp.evaluate("(document.querySelector('.bibsug')||{}).innerText||''")
+            ok('Biblioteca: al escribir { aparece la lista de datos', 'whatsapp' in sg, [sg, await el.input_value(), await cp.evaluate("[__S().lock, document.activeElement&&document.activeElement.dataset.f]")])
+            if await cp.locator('.bibsug [data-k="whatsapp"]').count(): await cp.locator('.bibsug [data-k="whatsapp"]').dispatch_event('mousedown'); await W(300)
+            ok('Biblioteca: elegir de la lista completa {whatsapp}', (await el.input_value()).endswith('{whatsapp}'), await el.input_value())
+        else:
+            ok('Biblioteca: campo de subtítulo encontrado para probar sugerencias', False)
+        # logos
+        await tab('bib'); await W(300)
+        await cp.set_input_files('#bibLogoUp', '/tmp/test_logo.png'); await W(1500)
+        ok('Biblioteca: sube un logo (WebP 240 px)', await cp.evaluate("(__L().lib||[]).some(x=>x.src.startsWith('data:image/'))"))
+        n = await cp.evaluate("__L().lib.length")
+        await cp.click(f'[data-bibuse="{n-1}|1"]'); await W(1200)
+        ok('Biblioteca: "Local" pone el logo en el equipo local', await cp.evaluate(f"__L()[logoKey(__S(),1)]===__L().lib[{n-1}].src"))
+        ok('Biblioteca: indica dónde está en uso', 'Equipo local' in await cp.inner_text('#bibLogos'))
+        # imágenes + selector en la tanda
+        await cp.set_input_files('#bibImgUp', '/tmp/test_logo.png'); await W(1500)
+        ok('Biblioteca: sube una imagen', await cp.evaluate("(__L().bimg||[]).length===1"))
+        await tab('tanda'); await W(300)
+        j = await cp.evaluate("__TT().blocks.findIndex(b=>b.type==='pres')")
+        await cp.click('#tdk [data-tds="ed"]'); await cp.select_option('#tdSel', str(j)); await W(400)
+        await cp.locator('#tdFields .imgf .bibpk').first.click(); await W(300)
+        ok('Biblioteca: el botón 📚 del editor abre las imágenes de la Biblioteca', await cp.locator('.bibpick img').count() >= 2)
+        await cp.locator('.bibpick img').first.click(); await W(600)
+        ok('Biblioteca: elegir una imagen la pone en el bloque', await cp.evaluate(f"(__TT().blocks[{j}].logo||'').startsWith('data:image/')"))
+        await cp.click('#tdk [data-tds="ctl"]')
+        # videos de la biblioteca (se simula un video ya subido)
+        await cp.evaluate("(()=>{const S=__S(); S.bib.videos=[{id:'t1',tipo:'video',nombre:'COMERCIAL',src:'videos/clips/pva-rojo.mp4',dur:5,creado:1}]; __commit();})()"); await W(800)
+        await cp.click('#tdNew'); await W(300)
+        g = await cp.inner_text('#tdTpl')
+        ok('Biblioteca: la galería de bloques ofrece "Video de la Biblioteca"', 'VIDEO DE LA BIBLIOTECA' in g.upper() and '1 EN LA BIBLIOTECA' in g.upper(), g[-300:])
+        await cp.click('[data-t="ovUser"]'); await W(600)
+        opts = await cp.eval_on_selector_all('#tdFields select[data-tdp="clip"] option', 'e=>e.map(o=>o.textContent)')
+        ok('Biblioteca: el bloque permite elegir el video subido', any('COMERCIAL' in o for o in opts), opts)
+        await cp.select_option('#tdFields select[data-tdp="clip"]', 'u_t1'); await W(600)
+        await cp.click('#tdk [data-tds="ctl"]'); await W(300)
+        await cp.click('#tdPw'); await W(500)
+        await cp.locator('#tdList .bl').last.locator('.nm').click(); await ov.wait_for_timeout(2500)
+        v = await ov.evaluate("(()=>{const v=document.querySelector('#tblocks .blk.on video.clipv'); return v&&{name:v.dataset.src, paused:v.paused}})()")
+        ok('Biblioteca: el video propio sale al aire en OBS', v and v['name'].endswith('pva-rojo.mp4'), v)
+        await cp.click('#tdPw'); await W(300)
+        ok('Biblioteca: OBS lo incluye en los videos que baja de antemano', await ov.evaluate("TND_mediaAll().includes('videos/clips/pva-rojo.mp4') && Object.values(TND_UCLIPS).length===1"))
+        await tab('bib'); await W(300)
+        ok('Biblioteca: lista el video', 'COMERCIAL' in await cp.inner_text('#bibVids'))
+        ok('Biblioteca: sin llave de GitHub avisa que no se puede subir', 'Sin llave' in (await cp.text_content('#ghSt') or ''))
+        E = [e for e in ERRS if not e.startswith('DELIVER')]
+        ok('Sin errores de JavaScript', not E, E[:3])
+        await br.close()
+    print('TOTAL', sum(RES), '/', len(RES))
+asyncio.run(main())

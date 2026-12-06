@@ -19,7 +19,7 @@ async def main():
         def watch(pg, tag):
             pg.on('pageerror', lambda e: ERRS.append(tag + ' ' + str(e))); pages.append(pg); return pg
         ov = watch(await B.new_page(), 'OV'); await ov.goto(U + '/overlay.html?sala=dos01')
-        cp = watch(await A.new_page(), 'CP'); await cp.goto(U + '/control.html?sala=dos01&debug'); await cp.wait_for_timeout(3500)
+        cp = watch(await A.new_page(), 'CP'); await cp.goto(U + '/control.html?nolock&sala=dos01&debug'); await cp.wait_for_timeout(3500)
         W = cp.wait_for_timeout
         hdr = lambda: cp.inner_text('#obsSt')
         async def down(url, v):
@@ -113,7 +113,7 @@ async def main():
         ok('Clic en el indicador de la cabecera abre "Conexión con OBS"', await cp.is_visible('#cxk'))
         # --- un solo servidor con ?broker=
         E = await br.new_context(); await setup(E)
-        cp2 = watch(await E.new_page(), 'CP2'); await cp2.goto(U + '/control.html?sala=dos02&broker=' + S1); await cp2.wait_for_timeout(3000)
+        cp2 = watch(await E.new_page(), 'CP2'); await cp2.goto(U + '/control.html?nolock&sala=dos02&broker=' + S1); await cp2.wait_for_timeout(3000)
         ok('Con ?broker= usa un solo servidor como antes', (await cp2.inner_text('#status')) == 'Conectado' and (await cp2.inner_text('#cxBr')).count('Servidor') == 1, await cp2.inner_text('#cxBr'))
         await cp.screenshot(path='/home/claude/ov/dos_panel.png', clip={'x': 0, 'y': 0, 'width': 1400, 'height': 70})
         E2 = [e for e in ERRS if not e.startswith('DELIVER')]

@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="estilos/tanda.css">
+<style>img{display:block;object-fit:contain} body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000} :root{--main:#0E4F22;--dark:#082812;--accent:#F9DF19}</style></head>
+<body><div id="tanda"><div id="tbg" class="show"><div class="str"></div></div><div id="tblocks"></div><div id="strip"></div></div>
+<script src="js/comun/tipos.js"></script><script src="js/comun/constantes.js"></script><script src="js/comun/modelo.js"></script><script src="js/comun/almacen.js"></script><script src="js/comun/conexion.js"></script><script src="js/comun/monitor-red.js"></script><script src="js/comun/plan-tanda.js"></script><script src="js/comun/cache-medios.js"></script><script src="js/comun/tanda.js"></script><script src="js/comun/musica.js"></script><script src="js/comun/paletas.js"></script><script src="js/comun/biblioteca.js"></script><script src="js/comun/store.js"></script>
+<script>
+const S = withDefaults(); S.team1.score=2; S.team2.score=1; S.team1.name='ANFA QUILLOTA'; S.team2.name='LOS PLACERES';
+S.team1.goals=[{min:"12'",name:'MATÍAS ROJAS'},{min:"67'",name:'FELIPE CONTRERAS'}]; S.team2.goals=[{min:"40'",name:'JUAN SOTO'}];
+S.team1.holo.path=[{round:'OCTAVOS',rival:'LA CALERA',gf:'3',gc:'1',pen:''},{round:'CUARTOS',rival:'SAN ANTONIO',gf:'0',gc:'0',pen:'4-3'},{round:'SEMIFINAL',rival:'LIMACHE',gf:'2',gc:'0',pen:''}];
+S.team2.holo.path=[{round:'OCTAVOS',rival:'CASABLANCA',gf:'2',gc:'1',pen:''},{round:'CUARTOS',rival:'VILLA ALEMANA',gf:'1',gc:'0',pen:''},{round:'SEMIFINAL',rival:'QUILPUÉ',gf:'3',gc:'2',pen:''}];
+S.team1.holo.staff=[{role:'DIRECTOR TÉCNICO',name:'JUAN PÉREZ'}]; S.team2.holo.staff=[{role:'DIRECTOR TÉCNICO',name:'PEDRO GONZÁLEZ'}];
+const L = Object.assign({}, DEFAULT_LOGOS);
+const T = TND_fix(TND_EX());
+window.ALL = []; for (const p of ['ini','ent','fin']) for (const b of T.profiles[p].blocks) ALL.push([p,b]);
+window.show = i => { const [p,b] = ALL[i]; const st=document.getElementById('tanda').style; for (const [k,v] of TND_vars(T.g)) st.setProperty(k,v);
+  const box=document.getElementById('tblocks'); box.innerHTML=`<div class="blk k-${b.type} on"></div>`; const e=box.firstChild; e.innerHTML=TND_render(b,S,L); TND_fit(e); return p+'-'+b.type; };
+window.swap = () => { S.team1.logo=logoKey(S,1); S.team2.logo=logoKey(S,2); [S.team1,S.team2]=[S.team2,S.team1]; };
+window.strip = keep => { const sp=document.getElementById('strip'); if(!keep) document.getElementById('tblocks').innerHTML=''; sp.innerHTML=TND_strip(T,S,L); sp.classList.add('show'); TND_fit(sp,'strip'); };
+</script></body></html>

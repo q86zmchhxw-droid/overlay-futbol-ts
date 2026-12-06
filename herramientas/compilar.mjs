@@ -12,6 +12,8 @@ const tsc = existsSync(local) ? local : 'tsc';
 
 rmSync(join(RAIZ, 'js'), { recursive: true, force: true });
 rmSync(join(RAIZ, '.build'), { recursive: true, force: true });
+// primero lo común (genera los tipos .d.ts que usan el panel y el overlay), después todo
+execFileSync(tsc, ['-b', 'src/comun'], { cwd: RAIZ, stdio: 'inherit' });
 execFileSync(tsc, ['-b'], { cwd: RAIZ, stdio: 'inherit' });
 
 // El código heredado (marcado con @ts-nocheck) se escribió para modo no estricto:
@@ -22,11 +24,24 @@ for (const p of jsFiles(join(RAIZ, 'js'))) {
   if (s.startsWith('"use strict";\n// @ts-nocheck')) writeFileSync(p, s.replace('"use strict";', ''));
 }
 
+// Panel y overlay: el código está dividido en un archivo por sección (src/panel, src/overlay) pero en el
+// navegador corre como un solo bloque, igual que la versión original (las funciones se pueden usar antes
+// de su declaración). Se unen en el orden de orden.json.
+for (const x of ['panel', 'overlay']) {
+  const orden = JSON.parse(readFileSync(join(RAIZ, 'src', x, 'orden.json'), 'utf8'));
+  const partes = orden.map(n => {
+    const c = readFileSync(join(RAIZ, 'js', x, n + '.js'), 'utf8')
+      .replace(/^\s*"use strict";\s*\n/, '').replace(/\n\/\/# sourceMappingURL=.*\s*$/, '\n');
+    return `// ===== ${x}/${n} =====\n` + c;
+  });
+  writeFileSync(join(RAIZ, 'js', x + '.js'), '// Generado por herramientas/compilar.mjs a partir de src/' + x + '/ (no editar)\n{\n' + partes.join('\n') + '}\n');
+}
+
 if (process.argv.includes('--dist')) {
   const D = join(RAIZ, 'publicar');
   rmSync(D, { recursive: true, force: true }); mkdirSync(D);
   for (const x of readdirSync(RAIZ)) {
-    if (/\.(html|css)$/.test(x) || ['sw.js', 'js', 'icons', 'logos', 'musica', 'videos', 'lib3d'].includes(x)) cpSync(join(RAIZ, x), join(D, x), { recursive: true });
+    if (/\.(html|css)$/.test(x) || ['sw.js', 'js', 'estilos', 'icons', 'logos', 'musica', 'videos', 'lib3d'].includes(x)) cpSync(join(RAIZ, x), join(D, x), { recursive: true });
   }
   writeFileSync(join(D, '.nojekyll'), '');
   console.log('Listo: publicar/');

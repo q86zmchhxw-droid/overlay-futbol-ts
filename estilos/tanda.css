@@ -301,3 +301,6 @@
   /* camino a la final con muchas rondas (hasta 7): más compacto para que quepa */
   .k-path .pc.many { padding:18px 24px; } .k-path .pc.many .ph2 { gap:6px; padding-bottom:10px; margin-bottom:6px; } .k-path .pc.many .ph2 img { height:80px; width:80px; } .k-path .pc.many .ph2 b { font-size:34px; }
   .k-path .pc.many .pr { padding:6px 6px; font-size:24px; } .k-path .pc.many .pr .sc { font-size:28px; } .k-path .pc.many .pst { margin-top:10px; }
+
+/* bloque "Video de la Biblioteca" sin video elegido */
+#tanda .novid { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:#0b1410; color:#fff; font:700 44px Poppins, Arial, sans-serif; }

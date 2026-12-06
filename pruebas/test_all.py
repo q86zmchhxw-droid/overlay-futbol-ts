@@ -17,7 +17,7 @@ async def main():
         ov = await B.new_page(); ov.on('pageerror', lambda e: ERRS.append('OV ' + str(e)))
         await ov.goto(U + '/overlay.html?sala=todo01&preview')
         cp = await A.new_page(); cp.on('pageerror', lambda e: ERRS.append('CP ' + str(e)))
-        await cp.goto(U + '/control.html?sala=todo01'); await cp.wait_for_timeout(2500)
+        await cp.goto(U + '/control.html?nolock&sala=todo01'); await cp.wait_for_timeout(2500)
         w = lambda ms=500: ov.wait_for_timeout(ms)
         ok('Conexión', 'Conectado' in await cp.inner_text('#status'))
         ok('Sin aviso de versión antigua', 'Versión antigua' not in await cp.inner_text('body'))
@@ -131,7 +131,7 @@ async def main():
         # --- segundo panel (otro dispositivo) dispara gol
         D = await b.new_context(viewport={'width': 1300, 'height': 2800}); await setup(D)
         cp2 = await D.new_page(); cp2.on('pageerror', lambda e: ERRS.append('CP2 ' + str(e)))
-        await cp2.goto(U + '/control.html?sala=todo01'); await cp2.wait_for_timeout(2500)
+        await cp2.goto(U + '/control.html?nolock&sala=todo01'); await cp2.wait_for_timeout(2500)
         ok('Biblioteca visible en otro dispositivo', 'ANFA QUILLOTA' in await cp2.eval_on_selector('[data-llib="1"]', 's=>[...s.options].map(o=>o.value).join(",")'))
         await cp2.click('[data-goal="1"]'); await ov.wait_for_timeout(900)
         ok('Gol desde otro dispositivo: animación', await ov.is_visible('#goal') and await ov2.is_visible('#goal'))

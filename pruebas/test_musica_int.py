@@ -19,7 +19,7 @@ async def main():
         await ov.goto(U + '/overlay.html?sala=mus01')
         cp = await A.new_page(); cp.on('pageerror', lambda e: ERRS.append('CP ' + str(e)))
         cp.on('console', lambda m: m.type == 'error' and 'fonts' not in m.text and 'TUNNEL' not in m.text and ERRS.append('CPc ' + m.text))
-        await cp.goto(U + '/control.html?sala=mus01&debug'); await cp.wait_for_timeout(3000)
+        await cp.goto(U + '/control.html?nolock&sala=mus01&debug'); await cp.wait_for_timeout(3000)
         W = lambda ms=500: cp.wait_for_timeout(ms)
         st = lambda: cp.inner_text('#muSt')
         OV = lambda js: ov.evaluate(js)

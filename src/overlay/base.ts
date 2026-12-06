@@ -1,0 +1,17 @@
+// @ts-nocheck — código heredado; se tipa por etapas (ver PLAN.md)
+// Base del overlay: estado recibido (S, L), utilidades de dibujo y logos.
+// Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
+if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
+const get = (o, path) => path.split('.').reduce((x, k) => x && x[k], o);
+let S = null, L = Object.assign({}, DEFAULT_LOGOS), prev = null;
+const $ = id => document.getElementById(id);
+
+function toggle(el, on, wasOn) {
+  if (on && !wasOn) { el.classList.remove('hidden', 'out'); void el.offsetWidth; el.classList.add('in'); }
+  else if (!on && wasOn) { el.classList.remove('in'); el.classList.add('out'); setTimeout(() => { if (el.classList.contains('out')) el.classList.add('hidden'); }, 600); }
+}
+function bump(el, v) { if (el.textContent !== String(v)) { el.textContent = v; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
+
+function paintLogos() {
+  document.querySelectorAll('[data-l]').forEach(e => { const k = e.dataset.l, v = k === 'team1' ? teamLogo(S, L, 1) : k === 'team2' ? teamLogo(S, L, 2) : L[k]; if (v && e.getAttribute('src') !== v) e.src = v; });
+}
