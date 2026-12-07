@@ -2,23 +2,10 @@
 <script lang="ts">
   import { estado, seguir, cambiar } from '../panel/contexto.svelte';
   import { equipo, LADOS } from '../panel/util';
+  import { sumar, gol, tarjeta } from '../panel/acciones';
   const S = $derived(estado());
   const logo = (n: Lado) => seguir(c => teamLogo(c.S, c.L, n)) ?? undefined;
 
-  function sumar(n: Lado, d: number): void { cambiar(S => { const t = equipo(S, n); t.score = Math.max(0, t.score + d); }); }
-  function gol(n: Lado): void {
-    cambiar(S => {
-      const t = equipo(S, n); t.score++; S.goal = { team: n, id: Date.now() };
-      // el minuto que muestra el cronómetro (12:30 → 12')
-      (t.goals = t.goals || []).push({ min: String(Math.max(1, Math.floor(clockMs(S.clock) / 60000))), name: '' });
-    });
-  }
-  function tarjeta(n: Lado, tipo: 'yellow' | 'red', d: number): void {
-    cambiar(S => {
-      const t = equipo(S, n); t[tipo] = Math.max(0, (t[tipo] || 0) + d);
-      if (d > 0) S.cardEv = { team: n, type: tipo, id: Date.now() };   // aviso flotante en el overlay
-    });
-  }
   const TAMANOS = [['s', 'Chico'], ['m', 'Mediano'], ['l', 'Grande']] as const;
   const FORMAS = [['classic', '▭ Clásica'], ['pill', '⬭ Cápsula'], ['angular', '▱ Angular']] as const;
 </script>

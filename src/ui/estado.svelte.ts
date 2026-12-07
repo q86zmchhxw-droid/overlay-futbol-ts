@@ -56,3 +56,35 @@ export function aplicarTema(t: Tema): void {
 
 // ---- vistas previas: la dirección la pone la sala (src/panel/sala.ts) ----
 export const vistas: { 1: string; 2: string } = $state({ 1: '', 2: '' });
+
+// ---- diseño del panel (Sistema → Diseño del panel): se guarda en este dispositivo ----
+export type Diseno = 'clasico' | 'consola' | 'tactil' | 'compacto';
+export const DISENOS: readonly Diseno[] = ['clasico', 'consola', 'tactil', 'compacto'];
+const CLAVE_DISENO = 'pva2_diseno';
+/** Ancho de pantalla desde el que "elegir según la pantalla" usa el diseño Táctil. */
+export const ANCHO_CELULAR = 760;
+function disenoGuardado(): { d: Diseno; auto: boolean } {
+  let v: any = null;
+  try { v = JSON.parse(localStorage.getItem(CLAVE_DISENO) ?? 'null'); } catch { /* dato dañado */ }
+  const d = v && DISENOS.includes(v.d) ? v.d as Diseno : 'clasico';
+  return { d, auto: !!(v && v.auto) };
+}
+/** d: el elegido; auto: en celular (pantalla angosta) usa Táctil; ancho: ancho actual de la ventana. */
+export const diseno: { d: Diseno; auto: boolean; ancho: number } = $state({ ...disenoGuardado(), ancho: typeof innerWidth === 'number' ? innerWidth : 1280 });
+if (typeof window !== 'undefined') addEventListener('resize', () => { diseno.ancho = innerWidth; });
+/** Diseño que se ve ahora. */
+export function disenoActivo(): Diseno { return diseno.auto && diseno.ancho < ANCHO_CELULAR ? 'tactil' : diseno.d; }
+function guardarDiseno(): void { try { localStorage.setItem(CLAVE_DISENO, JSON.stringify({ d: diseno.d, auto: diseno.auto })); } catch { /* sin acceso */ } }
+export function elegirDiseno(d: Diseno): void {
+  diseno.d = d; guardarDiseno();
+  // en los diseños nuevos se parte en la pantalla "en vivo"
+  if (d !== 'clasico' && ui.tab !== 'all') { ui.tab = 'live'; guardarUI(); }
+}
+export function disenoAuto(on: boolean): void { diseno.auto = on; guardarDiseno(); }
+/** Abre una pestaña (y opcionalmente baja hasta una sección). */
+export function irA(tab: string, seccion?: string): void {
+  ui.tab = tab;
+  if (tab === 'live' && seccion && disenoActivo() !== 'clasico') ui.dzMas = true;   // abre "Todos los controles del partido"
+  guardarUI(); window.scrollTo({ top: 0 });
+  if (seccion) setTimeout(() => document.querySelector(`[data-sec="${seccion}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+}

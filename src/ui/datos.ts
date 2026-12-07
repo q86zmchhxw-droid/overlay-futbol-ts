@@ -22,6 +22,7 @@ import Conexion from './secciones/Conexion.svelte';
 import Sala from './secciones/Sala.svelte';
 import Respaldo from './secciones/Respaldo.svelte';
 import Rendimiento from './secciones/Rendimiento.svelte';
+import Diseno from './secciones/Diseno.svelte';
 
 export interface DefSeccion {
   /** Clave (data-sec): se usa para recordar si está plegada y para el resumen (#sum-clave). */
@@ -69,6 +70,7 @@ export const PESTANAS: DefPestana[] = [
     { clave: 'bibvideos', titulo: 'Videos', clase: 'wide', componente: BibVideos },
   ] },
   { clave: 'sys', etiqueta: '⚙️ Sistema', secciones: [
+    { clave: 'diseno', titulo: 'Diseño del panel', clase: 'wide', componente: Diseno },
     { clave: 'conexion', titulo: 'Conexión con OBS', clase: 'wide', componente: Conexion },
     { clave: 'sala', titulo: 'Sala y links', clase: 'wide lnksec', componente: Sala },
     { clave: 'respaldo', titulo: 'Respaldo', componente: Respaldo },

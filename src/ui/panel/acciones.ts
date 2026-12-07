@@ -1,0 +1,78 @@
+// Acciones del partido que usan varias pantallas (diseño Clásico y los diseños Consola, Táctil y Compacto).
+// Cada una cambia el estado con cambiar() y lo envía a OBS: así cualquier diseño hace exactamente lo mismo.
+import { cambiar, panel } from './contexto.svelte';
+import { equipo } from './util';
+import { presionar, pre, alAire, BOTONES, cancelarPrevio } from './previsualizacion.svelte';
+
+// ---- marcador ----
+/** + / − sin animación. */
+export function sumar(n: Lado, d: number): void { cambiar(S => { const t = equipo(S, n); t.score = Math.max(0, t.score + d); }); }
+/** ¡GOL!: suma 1, lanza la animación y anota el minuto del cronómetro (12:30 → 12'). */
+export function gol(n: Lado): void {
+  cambiar(S => {
+    const t = equipo(S, n); t.score++; S.goal = { team: n, id: Date.now() };
+    (t.goals = t.goals || []).push({ min: String(Math.max(1, Math.floor(clockMs(S.clock) / 60000))), name: '' });
+  });
+}
+/** Tarjeta amarilla o roja (+1 lanza el aviso flotante en el overlay). */
+export function tarjeta(n: Lado, tipo: 'yellow' | 'red', d: number): void {
+  cambiar(S => {
+    const t = equipo(S, n); t[tipo] = Math.max(0, (t[tipo] || 0) + d);
+    if (d > 0) S.cardEv = { team: n, type: tipo, id: Date.now() };
+  });
+}
+
+// ---- cronómetro ----
+/** Iniciar / pausar. Al iniciar se bloquea Pre-partido ("Partido en curso"). */
+export function relojIniciarPausar(): void {
+  cambiar((S, c) => {
+    const r = S.clock;
+    if (r.running) { r.baseMs = clockMs(r); r.running = false; } else { r.startedAt = c.ahora(); r.running = true; }
+    if (r.running && !c.bloqueado() && !c.sinBloqueo) { c.bloquear(true, '🔒 Partido en curso: Pre-partido bloqueado para evitar cambios por error'); return false; }
+  });
+}
+/** Suma o resta segundos al reloj. */
+export function relojAjustar(seg: number): void { cambiar((S, c) => { const r = S.clock; r.baseMs = Math.max(0, clockMs(r) + seg * 1000); r.startedAt = c.ahora(); }); }
+
+// ---- gráficos en pantalla ----
+/** Teclas de los gráficos, en el orden de la consola. Atajo: tecla del diseño Compacto. */
+export const TECLAS: readonly { id: string; txt: string; equipo?: Lado; atajo?: string }[] = [
+  { id: 'tBug', txt: 'Marcador', atajo: 'M' },
+  { id: 'tIntro', txt: 'Presentación', atajo: 'I' },
+  { id: 'tResult', txt: 'Resultado', atajo: 'R' },
+  { id: 'tHalf', txt: 'Entretiempo', atajo: 'E' },
+  { id: 'tPens', txt: 'Penales', atajo: 'P' },
+  { id: 'tLu1', txt: 'Formación', equipo: 1, atajo: 'F' },
+  { id: 'tLu2', txt: 'Formación', equipo: 2, atajo: '⇧F' },
+  { id: 'tHg1', txt: 'Holograma', equipo: 1, atajo: 'O' },
+  { id: 'tHg2', txt: 'Holograma', equipo: 2, atajo: '⇧O' },
+  { id: 'tChM1', txt: '🏆 Campeón', equipo: 1 },
+  { id: 'tChM2', txt: '🏆 Campeón', equipo: 2 },
+];
+/** Tecla tocada: igual que "Mostrar en pantalla" (1er toque = previo, 2º = al aire; ocultar = 1 toque). */
+export const tocarTecla = presionar;
+/** TOMAR: manda al aire lo que está en previo. */
+export function tomar(): boolean { if (!pre.id) return false; presionar(pre.id); return true; }
+/** Saca del aire todos los gráficos menos el marcador (y suelta el previo). */
+export function sacarTodo(): void {
+  const c = panel(); if (!c) return;
+  const habia = Object.keys(BOTONES).some(id => id !== 'tBug' && alAire(c.S, id));
+  cancelarPrevio();
+  cambiar(S => { if (!habia) return false; S.show = Object.assign({}, S.show, { intro: false, half: false, result: false, pens: false, lineup: 0, holo: 0, champ: 0 }); });
+}
+
+// ---- música ----
+const musicaDe = (S: Estado): Musica => S.music || (S.music = MUS_DEF());
+/** ¿Está sonando la música de fondo? */
+export function musicaSonando(S: Estado, t: number): boolean { const m = S.music; return !!(m && m.on && !musPos(m, t).ended); }
+/** Reproducir / detener el tema elegido. */
+export function musicaReproducirDetener(): void {
+  cambiar((S, c) => {
+    const m = musicaDe(S); m.byTanda = 0;
+    if (m.on && !musPos(m, c.ahora()).ended) { m.on = false; return; }
+    m.on = true; m.seq = (m.seq || 0) + 1; m.at = c.ahora(); m.pos = 0; c.ordenMusica(m.seq);
+  });
+  const c = panel(); if (c && musicaDe(c.S).on) c.avisarSiFaltaEnOBS(musicaDe(c.S).track);
+}
+/** "Bajar para hablar" (la música al 25 %). */
+export function musicaHablar(): void { cambiar(S => { const m = musicaDe(S); m.duck = !m.duck; }); }

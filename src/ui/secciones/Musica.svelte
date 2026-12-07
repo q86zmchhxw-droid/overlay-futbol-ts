@@ -4,6 +4,7 @@
   import { onMount } from 'svelte';
   import { estado, cambiar, panel } from '../panel/contexto.svelte';
   import { motorMusica } from '../panel/motor-musica';
+  import { musicaReproducirDetener, musicaHablar } from '../panel/acciones';
   import { ui, guardarUI } from '../estado.svelte';
   const S = $derived(estado());
   const musicaDe = (S: Estado): Musica => S.music || (S.music = MUS_DEF());
@@ -45,14 +46,7 @@
 
   // ---- órdenes ----
   function nuevaOrden(m: Musica, c: ContextoPanel): void { m.seq = (m.seq || 0) + 1; m.at = c.ahora(); m.pos = 0; c.ordenMusica(m.seq); }
-  function reproducirDetener(): void {
-    cambiar((S, c) => {
-      const m = musicaDe(S); m.byTanda = 0;
-      if (m.on && !musPos(m, c.ahora()).ended) { m.on = false; return; }
-      m.on = true; nuevaOrden(m, c);
-    });
-    const c = panel(); if (c && musicaDe(c.S).on) c.avisarSiFaltaEnOBS(musicaDe(c.S).track);
-  }
+  const reproducirDetener = musicaReproducirDetener;
   function elegir(id: string): void {
     cambiar((S, c) => {
       const m = musicaDe(S); if (m.track === id && m.on) return false;
@@ -176,7 +170,7 @@
     </div>
     <div class="muctl">
       <div class="museg" id="muModes">{#each [['loop', '🔁 Loop sin fin'], ['full', '🏁 Completo con final']] as const as [k, txt] (k)}<button data-mumode={k} class:on={m?.mode === k} onclick={() => modo(k)}>{txt}</button>{/each}</div>
-      <div class="row mubig"><button id="muPlay" class={sonando ? 'warn' : 'go'} onclick={reproducirDetener}>{sonando ? '⏹ Detener' : '▶ Reproducir'}</button><button id="muDuck" class:on={!!m?.duck} title="Baja la música al 25 % mientras hablas" onclick={() => cambiar(S => { const m = musicaDe(S); m.duck = !m.duck; })}>🎙 Bajar para hablar</button></div>
+      <div class="row mubig"><button id="muPlay" class={sonando ? 'warn' : 'go'} onclick={reproducirDetener}>{sonando ? '⏹ Detener' : '▶ Reproducir'}</button><button id="muDuck" class:on={!!m?.duck} title="Baja la música al 25 % mientras hablas" onclick={musicaHablar}>🎙 Bajar para hablar</button></div>
       <div id="muMeter" title="Nivel de la música que sale por OBS (dBFS), como el mezclador de audio de OBS"><canvas id="muCv" bind:this={cv}></canvas><div class="mmrow"><span id="muDb" class={dbCls}>{db}</span><span id="muMeterSt">{medidorSt}</span></div></div>
       <div id="muProg"><span id="muLp" style={m?.mode === 'loop' && tema ? `left:${pct(tema.ls)}%;width:${pct(tema.le) - pct(tema.ls)}%` : 'display:none'}></span><i style:width={P && sonando ? pct(P.p) + '%' : '0%'}></i></div>
       <div id="muMarks" class:off={m?.mode !== 'loop'}>{#if tema}<span class="mk" id="muA" title="Inicio del loop · {musFmt(tema.ls)}" style:left={pct(tema.ls) + '%'}><i></i><b>{musFmt(tema.ls)}</b></span><span class="mk" id="muB" title="Final del loop · {musFmt(tema.le)} (vuelve a {musFmt(tema.ls)})" style:left={pct(tema.le) + '%'}><i></i><b>{musFmt(tema.le)}</b></span>{/if}</div>

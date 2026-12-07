@@ -4,6 +4,7 @@
   import { onMount } from 'svelte';
   import { estado, cambiar, panel } from '../panel/contexto.svelte';
   import BotonConfirmar from '../componentes/BotonConfirmar.svelte';
+  import { relojIniciarPausar, relojAjustar } from '../panel/acciones';
   const S = $derived(estado());
 
   // el reloj se redibuja solo, 5 veces por segundo
@@ -13,15 +14,7 @@
     return () => clearInterval(t);
   });
 
-  function iniciarPausar(): void {
-    cambiar((S, c) => {
-      const r = S.clock;
-      if (r.running) { r.baseMs = clockMs(r); r.running = false; } else { r.startedAt = c.ahora(); r.running = true; }
-      // al iniciar el reloj se bloquea la configuración del partido (se puede desbloquear con el candado)
-      if (r.running && !c.bloqueado() && !c.sinBloqueo) { c.bloquear(true, '🔒 Partido en curso: Pre-partido bloqueado para evitar cambios por error'); return false; }
-    });
-  }
-  function ajustar(seg: number): void { cambiar((S, c) => { const r = S.clock; r.baseMs = Math.max(0, clockMs(r) + seg * 1000); r.startedAt = c.ahora(); }); }
+  const iniciarPausar = relojIniciarPausar, ajustar = relojAjustar;
 
   let tiempo = $state('');
   function fijar(): void {

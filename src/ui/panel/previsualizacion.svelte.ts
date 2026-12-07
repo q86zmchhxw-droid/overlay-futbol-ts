@@ -35,6 +35,8 @@ export function etiqueta(S: Estado, id: string): string {
   return (on ? 'Mostrar ' : 'Ocultar ') + NOMBRES[k] + (n ? ' · ' + (n === 1 ? S.team1 : S.team2).name : '');
 }
 function soltar(): void { clearTimeout(timer); pre.id = null; pre.at = 0; }
+/** Suelta el botón preparado y limpia la pre-visualización. */
+export function cancelarPrevio(): void { if (!pre.id) return; soltar(); panel()?.previsualizar(null); }
 
 export function presionar(id: string): void {
   const c = panel(); if (!c) return;
