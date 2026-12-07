@@ -3,6 +3,7 @@ src=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os
 src=src.replace('    except Exception as e: print("DELIVER ERR", str(e)[:300])','    except Exception as e: ERRS.append("DELIVER "+str(e)[:200])')
 ERRS=[]; exec(src)
 from playwright.async_api import async_playwright
+RAIZ_LOGOS = __import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', 'logos')
 U='http://localhost:8766'; RES=[]
 def ok(n,c,x=''):
     RES.append(c); print(('OK   ' if c else 'FALLA')+' '+n+(('  -> '+str(x)) if x else ''))
@@ -49,9 +50,9 @@ async def main():
         await w(700)
         ok('Colores principal y oscuro', (await ov.evaluate('getComputedStyle(document.documentElement).getPropertyValue("--main").trim()'))=='#123456' and (await ov.evaluate('getComputedStyle(document.documentElement).getPropertyValue("--dark").trim()'))=='#010203')
         # subir logo propio (equipo y torneo)
-        await cp.set_input_files('[data-up="team1"]','/home/claude/web/logos/arfa.png'); await w(1200)
+        await cp.set_input_files('[data-up="team1"]',RAIZ_LOGOS + '/arfa.png'); await w(1200)
         s1=await ov.get_attribute('#bug .team:nth-child(2) img','src'); ok('Subir logo equipo', (s1 or '').startswith('data:image/png'))
-        await cp.set_input_files('[data-up="league"]','/home/claude/web/logos/aflp.png'); await w(1200)
+        await cp.set_input_files('[data-up="league"]',RAIZ_LOGOS + '/aflp.png'); await w(1200)
         s2=await ov.get_attribute('#bug .league img','src'); ok('Subir logo torneo', (s2 or '').startswith('data:image/'))
         ok('Selector muestra "Logo subido"', 'Logo subido' in await cp.inner_text('[data-logo="team1"]'))
         # biblioteca: cargar
@@ -88,7 +89,7 @@ async def main():
         await cp.click('#bkRestore'); await cp.click('#bkRestore'); await w(900)
         ok('Restaurar respaldo: marcador', await ov.inner_text('#s1')=='1')
         ok('Restaurar respaldo: estadio y formación', (await cp.input_value('[data-f="stadium"]'))=='ESTADIO RESPALDO' and (await cp.input_value('#ro1'))=='9 JUGADOR RESPALDO')
-        await cp.set_input_files('#bkFile', '/home/claude/web/logos/arfa.png'); await cp.wait_for_timeout(500)
+        await cp.set_input_files('#bkFile', RAIZ_LOGOS + '/arfa.png'); await cp.wait_for_timeout(500)
         ok('Archivo inválido rechazado', await cp.is_disabled('#bkRestore'))
         # recuperación automática: misma sala, servidor sin datos (se borran los retenidos)
         import re

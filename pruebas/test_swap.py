@@ -1,6 +1,7 @@
 # Intercambiar local/visita con latencia de red (0,4 s, en orden por cliente) y clics durante la ventana de eco
 import asyncio, json
 from playwright.async_api import async_playwright
+RAIZ_LOGOS = __import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', 'logos')
 MOCK=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'test2.py')).read().split('MOCK = r"""')[1].split('"""')[0]
 retained={}; subs=[]; LAT=0.4; queues={}; RES=[]; ERRS=[]
 # dos servidores con latencias distintas (el de respaldo es MÁS rápido, el caso más exigente para el orden)
@@ -67,7 +68,7 @@ async def main():
         await cp.click('#swap'); await cp.wait_for_timeout(450); await cp.select_option('[data-logo="team1"]','logos/arfa.png'); await asyncio.sleep(3.5)
         ok('Corregir logo después de intercambiar', await cp.eval_on_selector('[data-logo="team1"]','e=>e.value')=='logos/arfa.png' and (await ov.eval_on_selector_all('#bug img','es=>es.map(e=>e.getAttribute("src"))'))[1]=='logos/arfa.png')
         # todas las piezas del overlay tras intercambiar (con un logo subido)
-        await cp.set_input_files('[data-up="team2"]','/home/claude/web/logos/arfa.png'); await asyncio.sleep(2)
+        await cp.set_input_files('[data-up="team2"]',RAIZ_LOGOS + '/arfa.png'); await asyncio.sleep(2)
         up=await cp.eval_on_selector('#l2','e=>e.getAttribute("src")')
         await cp.click('#swap'); await asyncio.sleep(2.5)
         n1=await cp.input_value('[data-f="team1.name"]')

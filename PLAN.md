@@ -25,10 +25,18 @@ src/comun/     lógica compartida (sin nada visual) — TypeScript estricto salv
   biblioteca.ts     BibliotecaRecursos: datos con {llaves}, logos, imágenes, videos
   tanda.ts          vista de la tanda (dibujo de cada bloque)
 src/overlay/   un archivo por gráfico (vista-marcador, vista-tanda, vista-holograma, vista-campeon…) + main
-src/panel/     un archivo por sección (seccion-marcador, seccion-tanda, seccion-biblioteca…)
+src/panel/     lógica de cada sección (seccion-marcador, seccion-tanda, seccion-biblioteca…)
+src/ui/        interfaz del panel en Svelte 5 (→ js/ui.js): dibuja la página antes que el código de src/panel/
+  App.svelte          cabecera + pestañas + vistas previas
+  datos.ts            pestañas y sus secciones, en orden
+  estado.svelte.ts    estado de la interfaz (pestaña, secciones plegadas, vistas previas, modo noche/día)
+  componentes/        Cabecera, BotonTema, Pestanas, Seccion (plegable), VistasPrevias, AvisoBloqueo
+  secciones/          una por sección (Equipos, Marcador, Tanda, Musica…): por ahora solo el marcado
 estilos/       CSS separado de la lógica (panel.css, overlay.css, tanda.css)
 ```
 Panel y overlay: sus archivos se unen en orden (`orden.json`) en un solo bloque al compilar, igual que la versión original.
+El panel carga primero `js/ui.js` (Svelte, compilado con Vite) y después el código de siempre, que encuentra
+los elementos por su id. Se comunican por `window.PVA_UI` (estado de la interfaz, ver `src/panel/puente-ui.d.ts`).
 
 ## Etapas
 | | Etapa | Estado |
@@ -56,7 +64,16 @@ Ya no queda ningún archivo con `@ts-nocheck`.
 
 ### Interfaz
 - **Modo noche / día** del panel (botón 🌙/☀️ en la cabecera, se recuerda en el navegador). El overlay de OBS no cambia.
-- Siguiente paso posible: **Svelte** (requiere poder instalar paquetes en el entorno de trabajo).
+
+### Svelte (por etapas)
+| | Etapa | Estado |
+|---|---|---|
+| S1 | Herramientas: Svelte 5 + Vite → `js/ui.js`; revisión de tipos con svelte-check (`herramientas/revisar-svelte/`, usa TypeScript 6) en cada compilación y en GitHub Actions | ✅ |
+| S2 | Toda la página del panel en componentes; pestañas, secciones plegables, "Expandir/Contraer todo", vistas previas (ocultar y cambiar tamaño) y modo noche/día ya son Svelte (se quitó ese código de `src/panel/`) | ✅ |
+| S3 | Pasar la lógica de cada sección a su componente, de a una, empezando por las simples (Rendimiento, Sala, Respaldo, Conexión) y terminando con Tanda y Música; el Store avisa a Svelte de cada cambio | pendiente |
+| S4 | Overlay de OBS en Svelte (solo si mantiene su liviandad; hoy no hace falta) | por decidir |
+
+Corrección: en modo día, el nombre de la pestaña activa salía en blanco sobre blanco.
 
 ### Otros
 - Video **ARFA Azul** retirado (tenía el texto de muestra "YOUR LOGO"); las tandas que lo usaban pasan solas a la versión Verde.

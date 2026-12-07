@@ -1,0 +1,2 @@
+<!-- Aviso "Partido en curso" (se muestra con body.locked; el botón lo maneja src/panel/). -->
+<div id="lockBanner" class="lockban" role="status"><b>🔒 Partido en curso</b><span>La configuración del partido (equipos, formaciones, holograma, textos, logos y colores) está bloqueada para evitar cambios por error. El marcador, la tanda y la música siguen funcionando normal.</span><button id="lockOpen">🔓 Desbloquear</button></div>

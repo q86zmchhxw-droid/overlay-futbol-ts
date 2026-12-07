@@ -7,7 +7,7 @@ const PRESETS = [
 ];
 /** Elemento de la página por id (existe en el HTML). Tipo amplio: campos, imágenes, videos e iframes. */
 const $ = (id: string): ElementoUI => document.getElementById(id) as ElementoUI;
-if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261206-01') {
+if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261206-02') {
   const w = document.createElement('div');
   w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
   w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -28,14 +28,4 @@ function confirmClick(btn, action) {
   setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; } }, 3000);
 }
 
-// ---- modo noche / día (solo el panel; se recuerda en este navegador) ----
-function temaPaint(): void {
-  const dia = document.documentElement.dataset.tema === 'dia', b = document.getElementById('temaBtn');
-  if (b) { b.textContent = dia ? '☀️' : '🌙'; b.title = dia ? 'Modo día · cambiar a modo noche' : 'Modo noche · cambiar a modo día'; }
-}
-document.getElementById('temaBtn')!.onclick = () => {
-  const dia = document.documentElement.dataset.tema !== 'dia';
-  if (dia) document.documentElement.dataset.tema = 'dia'; else delete document.documentElement.dataset.tema;
-  Almacen.guardar('tema', dia ? 'dia' : 'noche'); temaPaint();
-};
-temaPaint();
+// (modo noche / día: ahora en la interfaz Svelte, src/ui/componentes/BotonTema.svelte)

@@ -11,8 +11,8 @@ const extra = qs.get('broker') ? '&broker=' + encodeURIComponent(qs.get('broker'
 $('roomCode').textContent = room;
 $('lnkOverlay').value = dir + 'overlay.html?sala=' + room + extra;
 $('lnkPanel').value = dir + 'control.html?sala=' + room + extra;
-$('pvf').src = 'overlay.html?preview&sala=' + room + extra;
-$('pvf2').src = 'overlay.html?preview&pvw&sala=' + room + extra;
+PVA_UI.ponerVista(1, 'overlay.html?preview&sala=' + room + extra);         // la interfaz Svelte no carga la vista si está oculta
+PVA_UI.ponerVista(2, 'overlay.html?preview&pvw&sala=' + room + extra);
 document.querySelectorAll<ElementoUI>('[data-copy]').forEach(b => b.onclick = () => {
   const inp = $(b.dataset.copy!); inp.select();
   (navigator.clipboard ? navigator.clipboard.writeText(inp.value) : Promise.reject()).then(() => { b.textContent = '¡Copiado!'; setTimeout(() => b.textContent = 'Copiar', 1500); })

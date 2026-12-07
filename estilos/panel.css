@@ -386,6 +386,8 @@ body.locked [data-panel="pre"] section { opacity:.5; pointer-events:none; user-s
 :root[data-tema="dia"] .bibpick, :root[data-tema="dia"] .bibsug { background:#ffffff; }
 :root[data-tema="dia"] .implist .it { background:rgba(0,0,0,.04); }
 :root[data-tema="dia"] button.on, :root[data-tema="dia"] .go { color:#fff; }
+:root[data-tema="dia"] .tabs button.on { color:var(--txt); }   /* pestaña activa: fondo claro, letra oscura */
+:root[data-tema="dia"] .tabs button:hover { background:rgba(0,0,0,.04); }
 .temab { margin-right:8px; padding:6px 10px; border-radius:999px; font-size:14px; border:1px solid var(--line); background:transparent; color:var(--txt); cursor:pointer; }
 
 /* ---- modo día: fondos oscuros fijos y textos pastel → equivalentes legibles (generado) ---- */

@@ -37,6 +37,14 @@ for (const x of ['panel', 'overlay']) {
   writeFileSync(join(RAIZ, 'js', x + '.js'), '// Generado por herramientas/compilar.mjs a partir de src/' + x + '/ (no editar)\n{\n' + partes.join('\n') + '}\n');
 }
 
+// Interfaz del panel en Svelte (src/ui/ → js/ui.js). Antes se revisan sus tipos con svelte-check
+// (va en herramientas/revisar-svelte/ porque necesita TypeScript 6; el resto del proyecto usa TypeScript 7).
+const chequeo = join(RAIZ, 'herramientas', 'revisar-svelte', 'node_modules', 'svelte-check', 'bin', 'svelte-check');
+if (existsSync(chequeo)) execFileSync(process.execPath, [chequeo, '--workspace', 'src/ui', '--tsconfig', './tsconfig.json', '--fail-on-warnings', '--output', 'human'], { cwd: RAIZ, stdio: ['ignore', 'ignore', 'inherit'] });
+else console.log('Aviso: revisión de tipos de Svelte omitida (falta: npm install --prefix herramientas/revisar-svelte)');
+const { build } = await import('vite');
+await build({ configFile: join(RAIZ, 'vite.config.mjs'), root: RAIZ });
+
 if (process.argv.includes('--dist')) {
   const D = join(RAIZ, 'publicar');
   rmSync(D, { recursive: true, force: true }); mkdirSync(D);

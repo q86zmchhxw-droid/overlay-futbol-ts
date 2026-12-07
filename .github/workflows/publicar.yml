@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
+      - run: npm install --no-audit --no-fund --prefix herramientas/revisar-svelte   # revisión de tipos de los componentes Svelte
       - run: npm run publicar
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

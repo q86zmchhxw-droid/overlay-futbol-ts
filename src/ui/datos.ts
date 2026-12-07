@@ -1,0 +1,75 @@
+// Pestañas del panel y sus secciones, en orden. Para mover una sección de pestaña basta con moverla aquí.
+import type { Component } from 'svelte';
+import Equipos from './secciones/Equipos.svelte';
+import Formaciones from './secciones/Formaciones.svelte';
+import Holograma from './secciones/Holograma.svelte';
+import Textos from './secciones/Textos.svelte';
+import Colores from './secciones/Colores.svelte';
+import Mostrar from './secciones/Mostrar.svelte';
+import Marcador from './secciones/Marcador.svelte';
+import Cronometro from './secciones/Cronometro.svelte';
+import Goles from './secciones/Goles.svelte';
+import Penales from './secciones/Penales.svelte';
+import Campeon from './secciones/Campeon.svelte';
+import Tanda from './secciones/Tanda.svelte';
+import Musica from './secciones/Musica.svelte';
+import BibDatos from './secciones/BibDatos.svelte';
+import BibLogos from './secciones/BibLogos.svelte';
+import BibImagenes from './secciones/BibImagenes.svelte';
+import BibVideos from './secciones/BibVideos.svelte';
+import Conexion from './secciones/Conexion.svelte';
+import Sala from './secciones/Sala.svelte';
+import Respaldo from './secciones/Respaldo.svelte';
+import Rendimiento from './secciones/Rendimiento.svelte';
+
+export interface DefSeccion {
+  /** Clave (data-sec): se usa para recordar si está plegada y para el resumen (#sum-clave). */
+  clave: string;
+  titulo: string;
+  /** Clases CSS de la sección ('wide' = ocupa todo el ancho). */
+  clase?: string;
+  componente: Component;
+}
+export interface DefPestana {
+  clave: string;
+  etiqueta: string;
+  /** Si tiene punto rojo "al aire", su descripción. */
+  aire?: string;
+  secciones: DefSeccion[];
+}
+
+export const PESTANAS: DefPestana[] = [
+  { clave: 'pre', etiqueta: '📋 Pre-partido', secciones: [
+    { clave: 'equipos', titulo: 'Equipos', clase: 'wide', componente: Equipos },
+    { clave: 'formaciones', titulo: 'Formaciones', clase: 'wide', componente: Formaciones },
+    { clave: 'holograma', titulo: 'Holograma (camino a la final)', clase: 'wide', componente: Holograma },
+    { clave: 'textos', titulo: 'Textos', clase: 'wide', componente: Textos },
+    { clave: 'colores', titulo: 'Colores', clase: 'wide', componente: Colores },
+  ] },
+  { clave: 'live', etiqueta: '🔴 Durante el partido', aire: 'Hay gráficos al aire', secciones: [
+    { clave: 'mostrar', titulo: 'Mostrar en pantalla', componente: Mostrar },
+    { clave: 'marcador', titulo: 'Marcador', componente: Marcador },
+    { clave: 'crono', titulo: 'Cronómetro', componente: Cronometro },
+    { clave: 'goles', titulo: 'Goleadores (se muestran en Resultado y Entretiempo)', clase: 'wide', componente: Goles },
+    { clave: 'penales', titulo: 'Penales', clase: 'wide', componente: Penales },
+    { clave: 'campeon', titulo: 'Campeón', clase: 'wide', componente: Campeon },
+  ] },
+  { clave: 'tanda', etiqueta: '📺 Tanda', aire: 'Tanda al aire', secciones: [
+    { clave: 'tanda', titulo: 'Tanda comercial de entretiempo', clase: 'wide', componente: Tanda },
+  ] },
+  { clave: 'musica', etiqueta: '🎵 Música', aire: 'Música sonando', secciones: [
+    { clave: 'musica', titulo: 'Música de fondo', clase: 'wide', componente: Musica },
+  ] },
+  { clave: 'bib', etiqueta: '📚 Biblioteca', secciones: [
+    { clave: 'bibdatos', titulo: 'Datos', clase: 'wide', componente: BibDatos },
+    { clave: 'biblogos', titulo: 'Logos', clase: 'wide', componente: BibLogos },
+    { clave: 'bibimgs', titulo: 'Imágenes', clase: 'wide', componente: BibImagenes },
+    { clave: 'bibvideos', titulo: 'Videos', clase: 'wide', componente: BibVideos },
+  ] },
+  { clave: 'sys', etiqueta: '⚙️ Sistema', secciones: [
+    { clave: 'conexion', titulo: 'Conexión con OBS', clase: 'wide', componente: Conexion },
+    { clave: 'sala', titulo: 'Sala y links', clase: 'wide lnksec', componente: Sala },
+    { clave: 'respaldo', titulo: 'Respaldo', componente: Respaldo },
+    { clave: 'rendimiento', titulo: 'Rendimiento', componente: Rendimiento },
+  ] },
+];

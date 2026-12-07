@@ -1,0 +1,9 @@
+{
+  "name": "revisar-svelte",
+  "private": true,
+  "description": "Revisión de tipos de los componentes Svelte (svelte-check necesita TypeScript 6; el proyecto usa TypeScript 7)",
+  "devDependencies": {
+    "svelte-check": "4.7.9",
+    "typescript": "^6.0.0"
+  }
+}

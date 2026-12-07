@@ -127,7 +127,7 @@ async def main():
         ph=await M.new_page(); await ph.goto(U+'/control.html?sala=lab20&tdlegacy'); await ph.wait_for_timeout(2000); await ph.click('.tabs [data-tab="tanda"]'); await ph.wait_for_timeout(500)
         ok('Celular: pestaña Tanda sin desbordar', await ph.evaluate('document.documentElement.scrollWidth')<=392, await ph.evaluate('document.documentElement.scrollWidth'))
         await ph.screenshot(path='/home/claude/ov/tanda_phone.png')
-        ERRS[:]=[e for e in ERRS if 'detached' not in e]
+        ERRS[:]=[e for e in ERRS if 'detached' not in e and not (e.startswith('DELIVER') and 'context was destroyed' in e)]   # recargas a propósito: el simulador de MQTT pierde la página vieja
         ok('Sin errores de JavaScript ni ventanas emergentes', not ERRS, ERRS[:3])
         await b.close()
     print(f'\n{sum(RES)}/{len(RES)} pruebas OK')

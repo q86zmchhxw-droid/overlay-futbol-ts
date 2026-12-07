@@ -1,46 +1,12 @@
-// Pintar el panel, pestañas y secciones plegables.
+// Resúmenes de cada sección (se ven en el título cuando está cerrada), "Al aire" y estado del jugador 3D.
 // Las secciones del panel se unen en orden en un solo bloque al compilar (ver orden.json).
 // ---- pintar el panel ----
 let warned = false;
 
-// ---- pestañas y secciones plegables (el estado se guarda en este dispositivo) ----
-const UIK = 'pva2_ui_v1';
-let UI = (() => { try { return JSON.parse(localStorage.getItem(UIK)!) || null; } catch (e) { return null; } })();
-if (!UI) UI = {};
-if (!UI.secs) UI.secs = {};
-if (!UI.tab) UI.tab = 'pre';
-const saveUI = () => { try { localStorage.setItem(UIK, JSON.stringify(UI)); } catch (e) {} };
-function applyUI() {
-  document.querySelectorAll<ElementoUI>('.tabs [data-tab]').forEach(b => { const on = UI.tab === b.dataset.tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
-  document.querySelectorAll<ElementoUI>('.tabpanel').forEach(p => p.classList.toggle('on', UI.tab === 'all' || UI.tab === p.dataset.panel));
-  document.querySelectorAll<ElementoUI>('section[data-sec]').forEach(sc => { const open = UI.secs[sc.dataset.sec!] !== false; sc.classList.toggle('collapsed', !open); const h = sc.querySelector<ElementoUI>('h2.sh'); h!.setAttribute('aria-expanded', String(open)); h!.querySelector<ElementoUI>('.chev')!.textContent = open ? '▾' : '▸'; });
-  [['pv', 'pvBox1', 'pvf', 'pvTg', 'pvw1'], ['pv2', 'pvBox2', 'pvf2', 'pvTg2', 'pvw2']].forEach(([k, box, f, tg, wk]) => {
-    const off = UI[k] === false, fr = $(f);
-    $(box).classList.toggle('off', off); $(tg).textContent = off ? 'Mostrar' : 'Ocultar';
-    if (off && fr.getAttribute('src')) { fr.dataset.src = fr.getAttribute('src')!; fr.removeAttribute('src'); }   // oculta = no consume recursos
-    if (!off && !fr.getAttribute('src') && fr.dataset.src) fr.setAttribute('src', fr.dataset.src);
-    if (UI[wk]) $(box).style.width = UI[wk] + 'px';
-  });
-}
-document.querySelectorAll<ElementoUI>('.tabs [data-tab]').forEach(b => b.onclick = () => { UI.tab = b.dataset.tab; saveUI(); applyUI(); window.scrollTo({ top: 0 }); });
-document.querySelectorAll<ElementoUI>('section h2.sh').forEach(h => {
-  const tog = () => { const k = h.parentElement!.dataset.sec; UI.secs[k!] = UI.secs[k!] === false; saveUI(); applyUI(); };
-  h.onclick = tog; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } };
-});
-const tabSecs = () => document.querySelectorAll<ElementoUI>(UI.tab === 'all' ? 'section[data-sec]' : `.tabpanel[data-panel="${UI.tab}"] section[data-sec]`);
-$('expandAll').onclick = () => { tabSecs().forEach(sc => UI.secs[sc.dataset.sec!] = true); saveUI(); applyUI(); };
-$('collapseAll').onclick = () => { tabSecs().forEach(sc => UI.secs[sc.dataset.sec!] = false); saveUI(); applyUI(); };
-$('pvTg').onclick = () => { UI.pv = UI.pv === false; saveUI(); applyUI(); };
-$('pvTg2').onclick = () => { UI.pv2 = UI.pv2 === false; saveUI(); applyUI(); };
-// cada ventana de vista previa cambia de tamaño por separado (arrastrando la esquina izquierda)
-document.querySelectorAll<ElementoUI>('[data-grip]').forEach(g => g.addEventListener('pointerdown', e => {
-  const box = g.parentElement, k = 'pvw' + g.dataset.grip, x0 = e.clientX, w0 = box!.offsetWidth;
-  g.setPointerCapture(e.pointerId); e.preventDefault();
-  const mv = ev => { const w = Math.round(Math.min(Math.min(960, innerWidth * .6), Math.max(260, w0 + (x0 - ev.clientX)))); box!.style.width = w + 'px'; UI[k] = w; };
-  const up = () => { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); saveUI(); };
-  g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
-}));
-applyUI();
+// ---- pestañas, secciones plegables, vistas previas y modo noche/día: los maneja la interfaz en Svelte (src/ui/) ----
+// El estado (pestaña abierta, perfil de tanda, "escuchar aquí"…) se comparte por window.PVA_UI y se guarda en este dispositivo.
+const UI = PVA_UI.estado;
+const saveUI = PVA_UI.guardar;
 // resumen que se ve en el título de cada sección cerrada
 function paintSummaries() {
   const t1 = S.team1, t2 = S.team2, set = (k, v) => { const e = $('sum-' + k); if (e && e.textContent !== v) e.textContent = v; };
