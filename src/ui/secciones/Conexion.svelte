@@ -14,6 +14,7 @@
 <div id="cxk">
   <div class="cxrow"><b>Servidores</b><span id="cxBr">{v?.servidores ?? ''}</span></div>
   <div class="cxrow"><b>Overlay de OBS</b><span id="cxObs">{v?.obs ?? '⚪ sin datos todavía'}</span></div>
+  {#if v?.fallo}<div class="cxrow"><b>Error en OBS</b><span id="cxFallo" class="e">{v.fallo}</span></div>{/if}
   <div class="cxrow"><b>Último cambio</b><span id="cxAck" class={v?.ackError ? 'e' : ''}>{v?.ack ?? '—'}</span></div>
   <div class="cxrow"><b>Retardo de avisos</b><span id="cxLat">{v?.lat ?? '— (aparece al hacer el primer cambio)'}</span></div>
   <div class="cxrow"><b>Música en OBS</b><span id="cxMus">{v?.mus ?? '—'}</span></div>

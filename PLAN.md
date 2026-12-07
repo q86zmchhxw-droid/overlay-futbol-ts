@@ -120,3 +120,10 @@ Corrección: en modo día, el nombre de la pestaña activa salía en blanco sobr
 - El overlay en pre-visualización solo acepta `postMessage` de su ventana padre del mismo sitio; el panel no funciona incrustado en otro sitio (`src/ui/main.ts`).
 - Prueba: `pruebas/test_seguridad.py` (un "atacante" publica datos maliciosos en la sala).
 - Pendiente del usuario: revocar la llave de GitHub actual y usar una de grano fino sobre un repositorio aparte (S3).
+
+## Táctil completo y errores de OBS (20261207-08)
+
+- Táctil: periodo (1T, Entretiempo, 2T, Final), tiempo agregado (+1 a +5 y Quitar), ±1 min, tarjetas amarilla/roja por equipo con corrección y "− gol". Acciones nuevas en `acciones.ts`: `fijarPeriodo`, `tiempoAgregado`, `PERIODOS`.
+- Botón en previo con cuenta regresiva (`cuenta` en `previsualizacion.svelte.ts`), en "Mostrar en pantalla" y en las teclas de Consola/Táctil.
+- Avisos flotantes sobre la barra inferior en Táctil, con `role="status"`; cabecera compacta en Táctil.
+- Errores del overlay de OBS (`error` y `unhandledrejection`) viajan con el informe `/musicst` (`st.fallo`): el indicador de la cabecera muestra "⚠ Error en OBS" y Sistema → Conexión el detalle (5 minutos).

@@ -3,7 +3,7 @@
 <script lang="ts">
   import { estado } from '../panel/contexto.svelte';
   import { equipo, LADOS } from '../panel/util';
-  import { pre, presionar, alAire } from '../panel/previsualizacion.svelte';
+  import { pre, presionar, alAire, cuenta } from '../panel/previsualizacion.svelte';
   const S = $derived(estado());
   const clase = (id: string) => 'grow' + (S ? (alAire(S, id) ? ' on' : ' off') : '') + (pre.id === id ? ' pv' : '');
   const SIMPLES = [['tBug', 'Marcador'], ['tIntro', 'Presentación'], ['tHalf', 'Entretiempo'], ['tResult', 'Resultado'], ['tPens', 'Penales']] as const;
@@ -18,7 +18,7 @@
     {#each LADOS as n (n)}
       {@const id = base + n}
       {@const nombre = S ? equipo(S, n).name || (n === 1 ? 'Local' : 'Visita') : ''}
-      {@const lb = pre.id === id ? '👁 Toca otra vez para enviar' : txt}
+      {@const lb = pre.id === id ? `👁 Toca otra vez para enviar (${cuenta.s} s)` : txt}
       <button {id} class={clase(id)} title={S ? lb + ' ' + nombre : undefined} onclick={() => presionar(id)}>{lb}{#if S}<span class="tn">{nombre}</span>{/if}</button>
     {/each}
   </div>

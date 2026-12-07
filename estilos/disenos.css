@@ -117,3 +117,28 @@ main.dz-modo-tactil .uibar button { display:none; }
 :root[data-tema="dia"] button.dz-opc.sel { background:#e6f6ec; border:3px solid var(--dz-on); }
 :root[data-tema="dia"] .dz-inferior button:not(.on) { background:transparent; border-color:transparent; }
 :root[data-tema="dia"] .dz-inferior button.on { background:#e6f6ec; color:#0b6b30; border:0; border-top:4px solid var(--dz-on); }
+/* ---- Táctil: reloj, periodo, tiempo agregado y tarjetas ---- */
+.dz-tbloque { display:flex; flex-direction:column; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; }
+.dz-tbloque .dz-tit { margin:4px 0 0; }
+.dz-seg { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; }
+.dz-seg.dz-seg6 { grid-template-columns:repeat(5, minmax(0,1fr)); }
+.dz-seg.dz-seg6 button[data-add-t="0"] { grid-column:1 / -1; }
+@media (max-width:520px) { .dz-seg:not(.dz-seg6) { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+.dz-seg button { min-height:52px; padding:6px 4px; font-size:15px; background:var(--dz-key); border:2px solid var(--dz-keyb); color:var(--txt); }
+.dz-seg button.on { background:var(--dz-on); border-color:var(--dz-on); color:#fff; }
+.dz-seg button.warn { background:var(--dz-rojo); border-color:var(--dz-rojo); color:#fff; }
+.dz-seg button:disabled { opacity:.45; }
+.dz-tarj { display:flex; flex-direction:column; gap:8px; align-items:stretch; }
+.dz-tarj > b { text-align:center; font-size:16px; }
+.dz-cont { display:grid; grid-template-columns:22px 1fr auto 1fr; align-items:center; gap:6px; }
+.dz-cont button { min-height:48px; font-size:22px; padding:0; background:var(--dz-key); border:2px solid var(--dz-keyb); color:var(--txt); }
+.dz-cont output { min-width:28px; text-align:center; font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; }
+.dz-ci { width:16px; height:22px; border-radius:3px; display:inline-block; } .dz-ci.am { background:#f5c400; } .dz-ci.ro { background:#d32f2f; }
+.dz-cuenta { font-size:12px; font-weight:700; }
+/* avisos flotantes por encima de la barra inferior y cabecera compacta en Táctil */
+:root[data-diseno="tactil"] #toast { bottom:calc(88px + env(safe-area-inset-bottom)) !important; z-index:70 !important; }
+:root[data-diseno="tactil"] header h1 { display:none; }
+:root[data-diseno="tactil"] header { padding:8px 10px; gap:6px; flex-wrap:wrap; }
+:root[data-tema="dia"] .dz-seg button:not(.on):not(.warn), :root[data-tema="dia"] .dz-cont button { background:#fff; color:#111; }
+:root[data-tema="dia"] .dz-seg button.on { background:var(--dz-on); border-color:#06602a; color:#fff; }
+:root[data-tema="dia"] .dz-seg button.warn { background:var(--dz-rojo); color:#fff; }

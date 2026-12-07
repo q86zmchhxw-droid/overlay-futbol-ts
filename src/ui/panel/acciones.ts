@@ -76,3 +76,10 @@ export function musicaReproducirDetener(): void {
 }
 /** "Bajar para hablar" (la música al 25 %). */
 export function musicaHablar(): void { cambiar(S => { const m = musicaDe(S); m.duck = !m.duck; }); }
+
+// ---- periodo y tiempo agregado ----
+export const PERIODOS = [['1T', '1T'], ['ET', 'Entretiempo'], ['2T', '2T'], ['FINAL', 'Final']] as const;
+/** Cambia el periodo que muestra el marcador (1T, ET, 2T, FINAL o un texto libre). */
+export function fijarPeriodo(p: string): void { cambiar(S => { if (S.period === p) return false; S.period = p; }); }
+/** Minutos agregados (cuadro bajo el reloj); 0 = quitar. */
+export function tiempoAgregado(m: number): void { cambiar(S => { const v = Math.max(0, Math.min(30, Math.round(m))); if (S.added === v) return false; S.added = v; }); }

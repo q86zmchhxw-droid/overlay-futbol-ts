@@ -99,6 +99,11 @@ async def main():
         fc = y.frame(url=lambda u: 'control.html' in u)
         ok('El panel no funciona incrustado en otro sitio', fc is not None and 'Por seguridad' in await fc.inner_text('body') and await fc.locator('#startStop').count() == 0)
 
+        # ---- 7) un error dentro del overlay de OBS se ve en el panel ----
+        await ov.evaluate("setTimeout(() => { throw new Error('falla de prueba en OBS') }, 0)"); await ov.wait_for_timeout(2500)
+        await cp.evaluate("PVA_UI.estado.tab='sys'; PVA_UI.guardar()"); await W(600)
+        ok('Error en el overlay: el indicador de OBS avisa en el panel', 'Error en OBS' in await cp.inner_text('#obsSt'))
+        ok('…y Sistema → Conexión muestra el detalle', 'falla de prueba en OBS' in await cp.inner_text('#cxFallo'))
         # ---- 6) el panel sigue funcionando normal después de todo ----
         await cp.reload(); await W(3000)
         await cp.evaluate("PVA_UI.estado.tab='live'; PVA_UI.guardar()"); await W(300)
@@ -106,7 +111,7 @@ async def main():
         await cp.click('[data-goal="2"]'); await W(800)
         ok('El panel sigue funcionando (¡GOL! llega al overlay)', str(g0 + 1) in await ov.inner_text('#bug'))
         ok('Sin código malicioso ejecutado en ninguna página', await ov.evaluate('window.__pwn||0') == 0 and await cp.evaluate('window.__pwn||0') == 0)
-        pe = [e for e in ERRS if not e.startswith('DELIVER') and 'incrustado' not in e]
+        pe = [e for e in ERRS if not e.startswith('DELIVER') and 'incrustado' not in e and 'falla de prueba en OBS' not in e]
         ok('Sin errores en las páginas', not pe, pe[:3])
         await br.close()
     print(f'\nRESUMEN {sum(RES)}/{len(RES)}')

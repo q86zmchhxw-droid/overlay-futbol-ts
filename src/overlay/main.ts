@@ -84,6 +84,15 @@ function purgeCheck(s) {
 $('npEq').innerHTML = '<i></i>'.repeat(9);
 function musApply() { if (!S) return; try { MUS.apply(S!.music, Date.now() - clockSkew); } catch (e) { console.error('música:', e); } }
 let musLast = '', musLastAt = 0;
+// Errores del overlay: se informan al panel (indicador de OBS y Sistema → Conexión), así el operador se entera al tiro.
+let FALLO: { msg: string; at: number } | null = null;
+function anotarFallo(m: unknown): void {
+  const msg = String((m as Error)?.message || m || 'error desconocido').slice(0, 200);
+  FALLO = { msg, at: Date.now() };
+  try { musReport(true); } catch (e) { /* sin conexión aún */ }
+}
+addEventListener('error', e => anotarFallo(e.error || e.message));
+addEventListener('unhandledrejection', e => anotarFallo(e.reason));
 function musReport(force?: boolean) {   // informa al panel si el audio está sonando de verdad (solo el overlay de OBS, no la vista previa)
   if (!conn || PREVIEW) return;
   const st: { [k: string]: any; med?: InformeMedios } = { state: MUS.status.state, ctx: MUS.ctxState, track: MUS.trackId, err: MUS.status.err, pos: +MUS.position().toFixed(1), ready: MUS.ready, total: MUS_TRACKS.length,
@@ -92,9 +101,10 @@ function musReport(force?: boolean) {   // informa al panel si el audio está so
   st.med = { musOk: MUS.rawIds, musDec: MUS.decIds, vidOk: all.length - miss.length, vidTot: all.length, vidMiss: miss,
     lastVid: TND_MEDIA.last, disk: SWINFO.mb, ver: SWINFO.ver, sw: SWOK,
     cuts: NETLOG.cortesHora, cutMax: NETLOG.corteMax };
+  if (FALLO) st.fallo = FALLO;
   if (st.state === 'playing' && st.ctx !== 'running') st.state = 'blocked';
   if (st.state === 'blocked' && st.ctx === 'running') st.state = 'playing';
-  const key = st.state + st.ctx + st.track + st.err + st.ready + st.seq + JSON.stringify(st.shift) + st.br.join('') + '|' + st.med.musDec.join() + st.med.vidOk + st.med.cuts + st.med.disk + JSON.stringify(st.med.lastVid);
+  const key = st.state + st.ctx + st.track + st.err + st.ready + st.seq + JSON.stringify(st.shift) + st.br.join('') + '|' + st.med.musDec.join() + st.med.vidOk + st.med.cuts + st.med.disk + JSON.stringify(st.med.lastVid) + (FALLO ? FALLO.at : '');
   if (force || key !== musLast || Date.now() - musLastAt > 3000) { musLast = key; musLastAt = Date.now(); conn.publishMusicSt(st); }
 }
 function musTick() {

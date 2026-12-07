@@ -2,7 +2,7 @@
      TOMAR o 2º toque = AL AIRE (verde). Lo que está al aire se saca con un toque. -->
 <script lang="ts">
   import { estado } from '../panel/contexto.svelte';
-  import { pre, alAire } from '../panel/previsualizacion.svelte';
+  import { pre, alAire, cuenta } from '../panel/previsualizacion.svelte';
   import { TECLAS, tocarTecla } from '../panel/acciones';
   import { equipo } from '../panel/util';
   let { ids = null, clase = '' }: { ids?: string[] | null; clase?: string } = $props();
@@ -16,6 +16,7 @@
     <button class="dz-tecla" class:on class:pv={pre.id === t.id} data-tecla={t.id} aria-pressed={on} onclick={() => tocarTecla(t.id)}>
       <span class="dz-tt">{t.txt}</span>
       {#if t.equipo && S}<span class="dz-te">{equipo(S, t.equipo).abbr || equipo(S, t.equipo).name}</span>{/if}
+      {#if pre.id === t.id}<span class="dz-cuenta">toca de nuevo · {cuenta.s} s</span>{/if}
     </button>
   {/each}
 </div>

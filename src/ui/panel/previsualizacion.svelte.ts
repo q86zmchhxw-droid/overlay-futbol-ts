@@ -15,7 +15,9 @@ export const ESPERA_MS = 10000;
 
 /** Botón preparado (1er toque) y cuándo. */
 export const pre = $state<{ id: string; at: number } | { id: null; at: 0 }>({ id: null, at: 0 });
-let timer: ReturnType<typeof setTimeout> | undefined;
+/** Segundos que le quedan al botón preparado (se muestran en el mismo botón). */
+export const cuenta = $state({ s: 0 });
+let timer: ReturnType<typeof setTimeout> | undefined, tic: ReturnType<typeof setInterval> | undefined;
 let ocultado: { id: string; t: number } | null = null;
 
 /** Cómo quedaría "show" después de tocar ese botón. */
@@ -34,7 +36,7 @@ export function etiqueta(S: Estado, id: string): string {
   const on = Array.isArray(d) ? nx[k] === n : nx[k];
   return (on ? 'Mostrar ' : 'Ocultar ') + NOMBRES[k] + (n ? ' · ' + (n === 1 ? S.team1 : S.team2).name : '');
 }
-function soltar(): void { clearTimeout(timer); pre.id = null; pre.at = 0; }
+function soltar(): void { clearTimeout(timer); clearInterval(tic); pre.id = null; pre.at = 0; cuenta.s = 0; }
 /** Suelta el botón preparado y limpia la pre-visualización. */
 export function cancelarPrevio(): void { if (!pre.id) return; soltar(); panel()?.previsualizar(null); }
 
@@ -54,6 +56,8 @@ export function presionar(id: string): void {
   }
   clearTimeout(timer);
   pre.id = id; pre.at = t;
+  clearInterval(tic); cuenta.s = Math.ceil(ESPERA_MS / 1000);
+  tic = setInterval(() => { cuenta.s = Math.max(0, Math.ceil((pre.at + ESPERA_MS - Date.now()) / 1000)); }, 250);
   timer = setTimeout(() => { soltar(); panel()?.previsualizar(null); }, ESPERA_MS);
   c.previsualizar(siguiente(id, S.show));
 }
