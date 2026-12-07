@@ -3,7 +3,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { estado, cambiar, panel } from '../panel/contexto.svelte';
-  import { motorMusica } from '../panel/motor-musica';
+  import { motorMusica, medidorApagado } from '../panel/motor-musica';
   import { musicaReproducirDetener, musicaHablar } from '../panel/acciones';
   import { ui, guardarUI } from '../estado.svelte';
   const S = $derived(estado());
@@ -138,7 +138,7 @@
     const top = Math.max(MTR.hold[0], MTR.hold[1]);
     db = top > M_MIN ? top.toFixed(1) + ' dB' : '-inf dB';
     dbCls = top >= -0.5 ? 'clip' : top >= -9 ? 'r' : top >= -20 ? 'y' : '';
-    medidorSt = !on ? '' : E.ctxState !== 'running' ? '⚠ Haz clic en cualquier parte del panel para activar el medidor' : E.playing ? '' : '⏳ cargando…';
+    medidorSt = !on ? '' : medidorApagado() ? '📱 Medidor apagado en el celular (ahorra memoria): activa "Escuchar aquí" para verlo' : E.ctxState !== 'running' ? '⚠ Haz clic en cualquier parte del panel para activar el medidor' : E.playing ? '' : '⏳ cargando…';
   }
   onMount(() => {
     const iv = setInterval(vigilar, 250);

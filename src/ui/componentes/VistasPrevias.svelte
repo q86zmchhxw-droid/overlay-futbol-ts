@@ -5,6 +5,7 @@
   import { ui, guardarUI, vistas } from '../estado.svelte';
   import { panel } from '../panel/contexto.svelte';
   import { pre, etiqueta, ESPERA_MS } from '../panel/previsualizacion.svelte';
+  import { EQUIPO_LIVIANO } from '../panel/motor-musica';
 
   // aviso sobre la pre-visualización: botón preparado (con cuenta regresiva) o revisión de un bloque de la tanda
   let ahora = $state(Date.now());
@@ -15,10 +16,13 @@
     const r = c.revisionTanda(); return { txt: r || '', cerrar: !!r };
   });
 
-  const oculta1 = $derived(ui.pv === false);
-  const oculta2 = $derived(ui.pv2 === false);
+  // En celulares y tablets parten ocultas (cada una es un overlay completo: videos, 3D…, y con la tanda al aire
+  // el teléfono se quedaba sin memoria). Si las muestras, se recuerda.
+  const oculta = (v: boolean | undefined) => v === false || (v === undefined && EQUIPO_LIVIANO);
+  const oculta1 = $derived(oculta(ui.pv));
+  const oculta2 = $derived(oculta(ui.pv2));
 
-  function alternar(k: 'pv' | 'pv2'): void { ui[k] = ui[k] === false; guardarUI(); }
+  function alternar(k: 'pv' | 'pv2'): void { ui[k] = oculta(ui[k]); guardarUI(); }
 
   /** Cambiar el ancho arrastrando la esquina izquierda (cada ventana por separado). */
   function arrastrar(e: PointerEvent, n: 1 | 2): void {
@@ -36,7 +40,7 @@
   <div class="pvbox" id="pvBox1" class:off={oculta1} style:width={ancho(ui.pvw1)}>
     <div class="pvhead"><b><i class="pvdot live"></i>Vista previa en vivo</b><button id="pvTg" onclick={() => alternar('pv')}>{oculta1 ? 'Mostrar' : 'Ocultar'}</button></div>
     <div class="preview" id="pv"><iframe id="pvf" title="preview" src={!oculta1 && vistas[1] ? vistas[1] : undefined}></iframe></div>
-    <div class="pvoff hint" id="pvOff">Vista previa oculta (ahorra recursos en este equipo).</div>
+    <div class="pvoff hint" id="pvOff">Vista previa oculta (ahorra recursos en este equipo{EQUIPO_LIVIANO ? '; en el celular parte oculta para no agotar la memoria' : ''}).</div>
     <div class="pvgrip" data-grip="1" title="Arrastra para cambiar el tamaño" role="separator" aria-orientation="vertical" onpointerdown={e => arrastrar(e, 1)}>⋮</div>
   </div>
   <div class="pvbox pvw" id="pvBox2" class:off={oculta2} style:width={ancho(ui.pvw2)}>

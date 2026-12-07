@@ -257,6 +257,15 @@ class MotorMusica {
     this.status.state = ctx.state === 'running' ? 'playing' : 'blocked'; this.status.err = '';
     this.avisar();
   }
+  /** Apaga el motor y libera la memoria del audio (temas decodificados y descargados). */
+  cerrar(): void {
+    this.gen++; clearTimeout(this.preT);
+    if (this.live) { try { this.live.s.onended = null; this.live.s.stop(); } catch (e) { /* ya detenido */ } this.live = null; }
+    this.bufs.clear(); this.loopBufs.clear(); this.raw.clear(); this.loading.clear(); this.rawLoading.clear();
+    const ctx = this.ctx; this.ctx = null; this.an = this.anL = this.anR = null;
+    if (ctx) ctx.close().catch(() => {});
+    this.status.state = 'idle';
+  }
   /** Deja los 6 temas descargados en segundo plano, uno tras otro (el elegido primero), reintentando sin rendirse. */
   preloadAll(delay?: number) {
     if (this.preAll || this.o.visual) return; this.preAll = true;
