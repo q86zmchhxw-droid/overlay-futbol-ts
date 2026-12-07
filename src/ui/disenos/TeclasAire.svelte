@@ -5,7 +5,7 @@
   import { pre, alAire } from '../panel/previsualizacion.svelte';
   import { TECLAS, tocarTecla } from '../panel/acciones';
   import { equipo } from '../panel/util';
-  let { ids = null, atajos = false, clase = '' }: { ids?: string[] | null; atajos?: boolean; clase?: string } = $props();
+  let { ids = null, clase = '' }: { ids?: string[] | null; clase?: string } = $props();
   const S = $derived(estado());
   const lista = $derived(ids ? TECLAS.filter(t => ids!.includes(t.id)) : TECLAS);
 </script>
@@ -16,7 +16,6 @@
     <button class="dz-tecla" class:on class:pv={pre.id === t.id} data-tecla={t.id} aria-pressed={on} onclick={() => tocarTecla(t.id)}>
       <span class="dz-tt">{t.txt}</span>
       {#if t.equipo && S}<span class="dz-te">{equipo(S, t.equipo).abbr || equipo(S, t.equipo).name}</span>{/if}
-      {#if atajos && t.atajo}<kbd class="dz-kbd">{t.atajo}</kbd>{/if}
     </button>
   {/each}
 </div>

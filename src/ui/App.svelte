@@ -1,6 +1,6 @@
 <!-- Panel de control completo. Cada sección es un componente (src/ui/secciones/);
      las pestañas y su contenido se definen en datos.ts.
-     Diseños (Sistema → Diseño del panel): Clásico, Consola, Táctil y Compacto. Todos usan las MISMAS secciones
+     Diseños (Sistema → Diseño del panel): Clásico, Consola y Táctil. Todos usan las MISMAS secciones
      (siempre montadas, así la música, la tanda y el código del panel siguen funcionando); los diseños nuevos
      agregan su pantalla "en vivo" (src/ui/disenos/) y cambian la navegación. -->
 <script lang="ts">
@@ -11,11 +11,7 @@
   import VistasPrevias from './componentes/VistasPrevias.svelte';
   import VivoConsola from './disenos/VivoConsola.svelte';
   import VivoTactil from './disenos/VivoTactil.svelte';
-  import VivoCompacto from './disenos/VivoCompacto.svelte';
-  import NavLateral from './disenos/NavLateral.svelte';
   import NavInferior from './disenos/NavInferior.svelte';
-  import AyudaAtajos from './disenos/AyudaAtajos.svelte';
-  import { tecla } from './disenos/atajos.svelte';
   import { PESTANAS } from './datos';
   import { ui, guardarUI, apariencia, aplicarTema, disenoActivo } from './estado.svelte';
 
@@ -26,12 +22,9 @@
   function alternarMas(e: Event): void { const o = (e.currentTarget as HTMLDetailsElement).open; if (!!ui.dzMas !== o) { ui.dzMas = o; guardarUI(); } }
 </script>
 
-<svelte:document onkeydown={e => { if (activo === 'compacto') tecla(e); }} />
-
 <Cabecera />
 <main class="dz-modo-{activo}">
   <div class="layout">
-    {#if activo === 'compacto'}<NavLateral />{/if}
     <div class="colmain">
       <Pestanas />
       {#each PESTANAS as p (p.clave)}
@@ -39,7 +32,7 @@
           {#if p.clave === 'pre'}<AvisoBloqueo />{/if}
           {#if p.clave === 'live' && activo !== 'clasico'}
             <div class="wide dz-vivo">
-              {#if activo === 'consola'}<VivoConsola />{:else if activo === 'tactil'}<VivoTactil />{:else}<VivoCompacto />{/if}
+              {#if activo === 'consola'}<VivoConsola />{:else}<VivoTactil />{/if}
             </div>
             <details class="wide dz-mas" open={!!ui.dzMas} ontoggle={alternarMas}>
               <summary>🎛 Todos los controles del partido <span>(goleadores, tarjetas, penales, campeón, tamaño del marcador, tiempo agregado…)</span></summary>
@@ -61,4 +54,3 @@
   </div>
   {#if activo === 'tactil'}<NavInferior />{/if}
 </main>
-{#if activo === 'compacto'}<AyudaAtajos />{/if}

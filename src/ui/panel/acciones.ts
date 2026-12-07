@@ -1,4 +1,4 @@
-// Acciones del partido que usan varias pantallas (diseño Clásico y los diseños Consola, Táctil y Compacto).
+// Acciones del partido que usan varias pantallas (diseño Clásico y los diseños Consola y Táctil).
 // Cada una cambia el estado con cambiar() y lo envía a OBS: así cualquier diseño hace exactamente lo mismo.
 import { cambiar, panel } from './contexto.svelte';
 import { equipo } from './util';
@@ -35,17 +35,17 @@ export function relojIniciarPausar(): void {
 export function relojAjustar(seg: number): void { cambiar((S, c) => { const r = S.clock; r.baseMs = Math.max(0, clockMs(r) + seg * 1000); r.startedAt = c.ahora(); }); }
 
 // ---- gráficos en pantalla ----
-/** Teclas de los gráficos, en el orden de la consola. Atajo: tecla del diseño Compacto. */
-export const TECLAS: readonly { id: string; txt: string; equipo?: Lado; atajo?: string }[] = [
-  { id: 'tBug', txt: 'Marcador', atajo: 'M' },
-  { id: 'tIntro', txt: 'Presentación', atajo: 'I' },
-  { id: 'tResult', txt: 'Resultado', atajo: 'R' },
-  { id: 'tHalf', txt: 'Entretiempo', atajo: 'E' },
-  { id: 'tPens', txt: 'Penales', atajo: 'P' },
-  { id: 'tLu1', txt: 'Formación', equipo: 1, atajo: 'F' },
-  { id: 'tLu2', txt: 'Formación', equipo: 2, atajo: '⇧F' },
-  { id: 'tHg1', txt: 'Holograma', equipo: 1, atajo: 'O' },
-  { id: 'tHg2', txt: 'Holograma', equipo: 2, atajo: '⇧O' },
+/** Teclas de los gráficos, en el orden de la consola. */
+export const TECLAS: readonly { id: string; txt: string; equipo?: Lado }[] = [
+  { id: 'tBug', txt: 'Marcador' },
+  { id: 'tIntro', txt: 'Presentación' },
+  { id: 'tResult', txt: 'Resultado' },
+  { id: 'tHalf', txt: 'Entretiempo' },
+  { id: 'tPens', txt: 'Penales' },
+  { id: 'tLu1', txt: 'Formación', equipo: 1 },
+  { id: 'tLu2', txt: 'Formación', equipo: 2 },
+  { id: 'tHg1', txt: 'Holograma', equipo: 1 },
+  { id: 'tHg2', txt: 'Holograma', equipo: 2 },
   { id: 'tChM1', txt: '🏆 Campeón', equipo: 1 },
   { id: 'tChM2', txt: '🏆 Campeón', equipo: 2 },
 ];

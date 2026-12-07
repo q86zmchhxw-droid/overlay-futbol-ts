@@ -1,4 +1,4 @@
-"""Diseños del panel (Sistema → Diseño del panel): Clásico, Consola, Táctil y Compacto.
+"""Diseños del panel (Sistema → Diseño del panel): Clásico, Consola y Táctil (el Compacto se eliminó).
 Cada diseño usa las mismas acciones que el Clásico; se revisa que el estado que llega a OBS sea el correcto."""
 import asyncio, os, json
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test2.py')).read().split('async def main')[0]
@@ -24,10 +24,10 @@ async def main():
         # ---- por omisión: Clásico, sin cambios ----
         ok('Por omisión el diseño es Clásico', await cp.evaluate('document.documentElement.dataset.diseno') == 'clasico' and await visible('.tabs [data-tab="live"]') and await cp.locator('[data-vivo]').count() == 0)
         await cp.click('.tabs [data-tab="sys"]'); await W(200)
-        ok('Sistema → Diseño del panel: 4 opciones, Clásico en uso', await cp.locator('.dz-opc').count() == 4 and 'En uso' in await cp.inner_text('[data-diseno="clasico"]'))
+        ok('Sistema → Diseño del panel: 3 opciones, Clásico en uso', await cp.locator('.dz-opc').count() == 3 and 'En uso' in await cp.inner_text('[data-opcion="clasico"]'))
 
         # ---- Consola ----
-        await cp.click('[data-diseno="consola"]'); await W(300)
+        await cp.click('[data-opcion="consola"]'); await W(300)
         ok('Consola: se activa, abre la pantalla en vivo y la pestaña se llama Consola', await cp.evaluate('document.documentElement.dataset.diseno') == 'consola' and await visible('[data-vivo="consola"]') and 'Consola' in await cp.inner_text('.tabs [data-tab="live"]'))
         ok('Consola: las secciones clásicas siguen en la página (ids únicos)', await cp.locator('#startStop').count() == 1 and await cp.locator('#tBug').count() == 1 and await cp.locator('#tdPw').count() == 1 and await cp.locator('#muPlay').count() == 1)
         g0 = await S('S.team1.score')
@@ -68,41 +68,19 @@ async def main():
         await cp.reload(); await W(3000)
         ok('El diseño elegido se recuerda al recargar', await cp.evaluate('document.documentElement.dataset.diseno') == 'consola')
 
-        # ---- Compacto: menú lateral y atajos ----
+        # ---- Compacto eliminado: si quedó guardado se vuelve al Clásico ----
         await cp.click('.tabs [data-tab="sys"]'); await W(200)
-        await cp.click('[data-diseno="compacto"]'); await W(400)
-        ok('Compacto: menú lateral en lugar de pestañas', await visible('.dz-lateral') and not await visible('.tabs') and await visible('[data-vivo="compacto"]'))
-        g0 = await S('S.team2.score')
-        await cp.locator('body').click(position={'x': 5, 'y': 400}); await cp.keyboard.press('h'); await W(400)
-        ok('Compacto: tecla H = ¡GOL! visita', await S('S.team2.score') == g0 + 1)
-        await cp.keyboard.press('r'); await W(200)
-        ok('Compacto: tecla R = Resultado en previo', await S('S.show.result') is False and 'pv' in (await cp.get_attribute('[data-tecla="tResult"]', 'class')))
-        await cp.keyboard.press('Enter'); await W(400)
-        ok('Compacto: Enter = TOMAR', await S('S.show.result') is True)
-        await cp.keyboard.press('Escape'); await W(200)
-        ok('Compacto: 1er Esc solo avisa', await S('S.show.result') is True)
-        await cp.keyboard.press('Escape'); await W(400)
-        ok('Compacto: 2º Esc saca todo del aire', await S('S.show.result') is False)
-        await cp.keyboard.press('3'); await W(300)
-        ok('Compacto: tecla 3 abre la Tanda', await cp.evaluate('PVA_UI.estado.tab') == 'tanda' and await visible('#tdPw'))
-        await cp.keyboard.press('1'); await W(300)
-        await cp.keyboard.press('?'); await W(200)
-        ok('Compacto: ? muestra la ayuda de atajos', await visible('.dz-ayudabox'))
-        await cp.keyboard.press('Escape'); await W(200)
-        ok('Compacto: Esc cierra la ayuda', await cp.locator('.dz-ayudabox').count() == 0)
-        await cp.click('[data-nav="pre"]'); await W(300)
-        await cp.fill('[data-f="team1.name"]', 'MI EQUIPO HG'); await W(500)
-        s2 = await S('S.team2.score')
-        await cp.focus('[data-f="team1.name"]'); await cp.keyboard.press('h'); await W(300)
-        ok('Compacto: los atajos no actúan mientras se escribe', await S('S.team2.score') == s2)
-        await cp.click('[data-nav="live"]'); await W(300)
-
-        # ---- Clásico de nuevo: sin atajos ----
-        await cp.click('[data-nav="sys"]'); await W(300)
-        await cp.click('[data-diseno="clasico"]'); await W(400)
+        ok('Sistema: solo 3 diseños (Clásico, Consola, Táctil)', await cp.eval_on_selector_all('.dz-opc', 'es=>es.map(e=>e.dataset.opcion)') == ['clasico', 'consola', 'tactil'])
+        await cp.evaluate("localStorage.setItem('pva2_diseno', JSON.stringify({d:'compacto'}))"); await cp.reload(); await W(3000)
+        ok('Quien tenía el Compacto guardado vuelve al Clásico (con sus pestañas)', await cp.evaluate('document.documentElement.dataset.diseno') == 'clasico' and await visible('.tabs [data-tab="live"]') and await cp.locator('.dz-lateral').count() == 0)
         s2 = await S('S.team2.score')
         await cp.locator('body').click(position={'x': 5, 'y': 400}); await cp.keyboard.press('h'); await W(300)
-        ok('Clásico: vuelven las pestañas y no hay atajos de letras', await visible('.tabs [data-tab="live"]') and await S('S.team2.score') == s2 and await cp.locator('[data-vivo]').count() == 0)
+        ok('Sin atajos de letras (eran del Compacto)', await S('S.team2.score') == s2)
+        await cp.click('.tabs [data-tab="sys"]'); await W(200)
+        await cp.click('[data-opcion="consola"]'); await W(300)
+        await cp.click('.tabs [data-tab="sys"]'); await W(200)
+        await cp.click('[data-opcion="clasico"]'); await W(300)
+        ok('Desde Consola siempre se puede volver al Clásico', await cp.evaluate('document.documentElement.dataset.diseno') == 'clasico' and await cp.locator('[data-vivo]').count() == 0)
 
         # ---- Táctil en celular ----
         M = await br.new_context(viewport={'width': 390, 'height': 844}); await setup(M, ui_open=False)
@@ -148,6 +126,10 @@ async def main():
         await cm.click('[data-nav="mas"]'); await cm.wait_for_timeout(200)
         await cm.click('.dz-hoja [data-nav="pre"]'); await cm.wait_for_timeout(300)
         ok('Táctil: "Más" lleva a Pre-partido', await cm.evaluate('PVA_UI.estado.tab') == 'pre' and await cm.locator('[data-f="team1.name"]').is_visible())
+        await cm.click('[data-nav="mas"]'); await cm.wait_for_timeout(200); await cm.click('.dz-hoja [data-nav="sys"]'); await cm.wait_for_timeout(300)
+        ok('Celular: en Sistema se ven los 3 diseños', await cm.locator('.dz-opc').count() == 3 and await cm.locator('[data-opcion="clasico"]').is_visible())
+        await cm.uncheck('#dzAuto'); await cm.wait_for_timeout(800); await cm.click('[data-opcion="clasico"]'); await cm.wait_for_timeout(300)
+        ok('Celular: desde Táctil se vuelve al Clásico', await cm.evaluate('document.documentElement.dataset.diseno') == 'clasico' and await cm.locator('.tabs [data-tab="live"]').is_visible(), [await cm.evaluate('document.documentElement.dataset.diseno'), await cm.evaluate("localStorage.getItem('pva2_diseno')")])
         await M.close()
 
         ok('El overlay sigue funcionando (marcador dibujado)', await ov.locator('#bug').count() == 1)

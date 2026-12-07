@@ -1,10 +1,9 @@
-/* Diseños del panel (Sistema → Diseño del panel): Consola, Táctil y Compacto. El Clásico usa solo panel.css.
+/* Diseños del panel (Sistema → Diseño del panel): Consola y Táctil. El Clásico usa solo panel.css.
    Todo cuelga de .dz-* o de main.dz-<diseño>, así el diseño Clásico no cambia. Colores: variables de panel.css. */
 :root { --dz-on:#1f8f45; --dz-pv:#f5d90a; --dz-rojo:#c62828; --dz-key:#1b242b; --dz-keyb:#3a4852; }
 :root[data-tema="dia"] { --dz-on:#0b8a3e; --dz-pv:#ffd000; --dz-rojo:#c62828; --dz-key:#ffffff; --dz-keyb:#b9c5ce; }
 
 /* ---- piezas comunes ---- */
-.dz-kbd { display:inline-block; margin-left:8px; padding:1px 6px; border-radius:5px; border:1px solid currentColor; font:600 11px/1.5 ui-monospace, monospace; opacity:.75; vertical-align:middle; }
 .dz-tit { font-size:12px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin:0 0 8px; }
 .dz-ayuda { font-size:13px; line-height:1.5; color:var(--muted); margin:8px 0 0; }
 .dz-mini { padding:8px 12px; font-size:13px; }
@@ -26,7 +25,6 @@
 .dz-tecla .dz-te { font-size:12px; font-weight:600; opacity:.8; }
 .dz-tecla.on { background:var(--dz-on); border-color:var(--dz-on); color:#fff; box-shadow:0 0 0 3px rgba(126,226,160,.55); }
 .dz-tecla.pv { background:var(--dz-pv) !important; border:3px solid #111 !important; color:#111 !important; }
-.dz-teclas.chico .dz-tecla { min-height:44px; flex-direction:row; flex-wrap:wrap; gap:4px 6px; font-size:13px; }
 
 /* tanda y música en pequeño */
 .dz-tanda, .dz-musica { display:flex; flex-direction:column; gap:8px; }
@@ -38,8 +36,6 @@
 .dz-barra i { display:block; height:100%; background:var(--dz-on); }
 .dz-mb { display:flex; gap:8px; } .dz-mb button { flex:1; min-height:48px; }
 .dz-hablar.on { background:var(--dz-pv); color:#111; }
-.dz-musica.fila { flex-direction:row; align-items:center; flex-wrap:wrap; }
-.dz-musica.fila .dz-mn { flex:0 1 auto; gap:12px; } .dz-musica.fila .dz-barra { flex:1 1 160px; } .dz-musica.fila .dz-mb { flex:0 0 auto; } .dz-musica.fila .dz-mb button { min-height:40px; }
 
 /* marcador */
 .dz-goles { font-size:120px; font-weight:800; line-height:1; text-align:center; font-variant-numeric:tabular-nums; }
@@ -94,35 +90,6 @@ main.dz-modo-tactil button { min-height:48px; }
 .dz-hoja button { min-height:56px; font-size:16px; text-align:left; } .dz-hoja button.on { background:var(--dz-on); color:#fff; }
 .dz-hoja .dz-cerrar { text-align:center; background:transparent; border:2px solid var(--line); }
 
-/* ---- C · COMPACTO ---- */
-main.dz-modo-compacto { max-width:none; }
-main.dz-modo-compacto .layout { grid-template-columns:200px minmax(0,1fr) auto; }
-main.dz-modo-compacto .tabs { display:none; }
-main.dz-modo-compacto section { padding:10px; }
-main.dz-modo-compacto .tabpanel { gap:10px; }
-main.dz-modo-compacto button { padding:8px 11px; }
-.dz-lateral { position:sticky; top:12px; display:flex; flex-direction:column; gap:4px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; }
-.dz-lateral > button { display:flex; align-items:center; justify-content:space-between; text-align:left; background:transparent; color:var(--txt); font-weight:600; }
-.dz-lateral > button.on { background:var(--dz-on); color:#fff; }
-.dz-atajos { margin-top:10px; padding:10px; border-radius:8px; background:var(--sf2); display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); }
-.dz-atajos b { color:var(--txt); } .dz-atajos .dz-mini { margin-top:6px; }
-.dz-compacto { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:10px; }
-.dz-cc { display:flex; flex-direction:column; gap:6px; font-size:13px; }
-.dz-span2 { grid-column:span 2; } .dz-span3 { grid-column:1 / -1; }
-.dz-cmarc { display:grid; grid-template-columns:minmax(0,1fr) auto auto minmax(150px,auto) auto auto minmax(0,1fr); align-items:center; gap:10px; }
-.dz-cmarc .dz-goles { font-size:52px; } .dz-cmarc .dz-nom { font-size:15px; }
-.dz-pm { display:flex; flex-direction:column; gap:4px; } .dz-pm button { width:44px; min-height:32px; padding:0; }
-.dz-cr { display:flex; flex-direction:column; align-items:center; gap:4px; } .dz-cr .dz-reloj { font-size:30px; } .dz-cr span { font-size:12px; color:var(--muted); }
-.dz-linea { font-size:13px; } .dz-mute { color:var(--muted); }
-.dz-cc .dz-mini { align-self:flex-start; margin-top:auto; }
-@media (max-width:1100px) { main.dz-modo-compacto .layout { grid-template-columns:1fr; } .dz-lateral { position:static; flex-direction:row; flex-wrap:wrap; } .dz-atajos { display:none; } }
-@container (max-width:900px) { .dz-compacto { grid-template-columns:1fr 1fr; } .dz-span2 { grid-column:1 / -1; } }
-@container (max-width:560px) { .dz-compacto { grid-template-columns:1fr; } .dz-cmarc { grid-template-columns:1fr auto 1fr; } .dz-cmarc .dz-cr { grid-column:1 / -1; order:-1; } .dz-cmarc .dz-nom { display:none; } }
-.dz-velo { position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
-.dz-ayudabox { max-width:560px; width:100%; max-height:90vh; overflow:auto; background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:14px; padding:20px; }
-.dz-ayudabox h3 { margin:0 0 6px; } .dz-ayudabox p { font-size:13px; color:var(--muted); margin:0 0 12px; }
-.dz-ayudabox dl { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; margin:0 0 16px; font-size:14px; } .dz-ayudabox dd { margin:0; } .dz-ayudabox .dz-kbd { margin:0; }
-
 /* ---- selector (Sistema → Diseño del panel) ---- */
 .dz-sel { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; }
 .dz-opc { display:flex; flex-direction:column; align-items:flex-start; gap:8px; text-align:left; padding:16px; min-height:230px; border-radius:12px; background:var(--sf1); border:2px solid var(--line); color:var(--txt); font-weight:500; }
@@ -141,12 +108,12 @@ main.dz-modo-tactil .uibar button { display:none; }
 :root[data-tema="dia"] button.dz-tomar:disabled { background:#fff; border:2px dashed #8d9ba6; color:#5b6b78; opacity:1; }
 :root[data-tema="dia"] button.dz-sacar { background:#fff; color:var(--dz-rojo); border:2px solid var(--dz-rojo); }
 :root[data-tema="dia"] button.dz-sacar[data-armed] { background:var(--dz-rojo); color:#fff; }
-:root[data-tema="dia"] button.dz-tecla.on, :root[data-tema="dia"] .dz-lateral > button.on, :root[data-tema="dia"] .dz-hoja button.on { background:var(--dz-on); border-color:#06602a; color:#fff; }
+:root[data-tema="dia"] button.dz-tecla.on, :root[data-tema="dia"] .dz-hoja button.on { background:var(--dz-on); border-color:#06602a; color:#fff; }
 :root[data-tema="dia"] button.dz-tecla.pv { background:var(--dz-pv); color:#111; border:3px solid #111; }
 :root[data-tema="dia"] button.dz-tpw.on { background:var(--dz-rojo); border-color:#8e1b1b; color:#fff; }
 :root[data-tema="dia"] button.dz-hablar.on { background:var(--dz-pv); border:3px solid #111; color:#111; }
 :root[data-tema="dia"] button.dz-am { border-color:#b38f00; } :root[data-tema="dia"] button.dz-ro { border-color:var(--dz-rojo); }
 :root[data-tema="dia"] button.dz-opc { background:#fff; color:#111; }
 :root[data-tema="dia"] button.dz-opc.sel { background:#e6f6ec; border:3px solid var(--dz-on); }
-:root[data-tema="dia"] .dz-lateral > button:not(.on), :root[data-tema="dia"] .dz-inferior button:not(.on) { background:transparent; border-color:transparent; }
+:root[data-tema="dia"] .dz-inferior button:not(.on) { background:transparent; border-color:transparent; }
 :root[data-tema="dia"] .dz-inferior button.on { background:#e6f6ec; color:#0b6b30; border:0; border-top:4px solid var(--dz-on); }

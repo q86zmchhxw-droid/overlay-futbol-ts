@@ -58,8 +58,9 @@ export function aplicarTema(t: Tema): void {
 export const vistas: { 1: string; 2: string } = $state({ 1: '', 2: '' });
 
 // ---- diseño del panel (Sistema → Diseño del panel): se guarda en este dispositivo ----
-export type Diseno = 'clasico' | 'consola' | 'tactil' | 'compacto';
-export const DISENOS: readonly Diseno[] = ['clasico', 'consola', 'tactil', 'compacto'];
+export type Diseno = 'clasico' | 'consola' | 'tactil';
+/** (El diseño Compacto se eliminó: si quedó guardado, se vuelve al Clásico.) */
+export const DISENOS: readonly Diseno[] = ['clasico', 'consola', 'tactil'];
 const CLAVE_DISENO = 'pva2_diseno';
 /** Ancho de pantalla desde el que "elegir según la pantalla" usa el diseño Táctil. */
 export const ANCHO_CELULAR = 760;

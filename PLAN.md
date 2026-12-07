@@ -103,9 +103,10 @@ Corrección: en modo día, el nombre de la pestaña activa salía en blanco sobr
 - `L.eq` (equipos) y `L.tor` (asociaciones/torneos) en temas propios `/logoseq` y `/logostor`; `S.teamN.logoId` y `S.leagueLogoId` (vacío = automático por nombre). Resolución en `modelo.ts`: `logoDeEquipo`, `teamLogo`, `logoDelTorneo`, `leagueLogo`; `migrarLogos` convierte el formato antiguo. Prueba: `pruebas/test_logos.py`.
 - Modo día: bloque "MODO DÍA · pensado para pleno sol" al final de `estilos/panel.css`.
 
-## Diseños del panel (20261207-04)
+## Diseños del panel (20261207-04; Compacto eliminado en 20261207-06)
 
 - Sistema → Diseño del panel (`src/ui/secciones/Diseno.svelte`); estado `diseno` en `src/ui/estado.svelte.ts` (localStorage `pva2_diseno`: `{d, auto}`), atributo `data-diseno` en `<html>`.
 - Las secciones clásicas quedan SIEMPRE montadas (la música, la tanda y el código heredado dependen de ellas); los diseños nuevos agregan su pantalla "en vivo" (`src/ui/disenos/Vivo*.svelte`) y "Todos los controles del partido" (`<details>` con las secciones de la pestaña).
 - Acciones compartidas por todos los diseños: `src/ui/panel/acciones.ts` (gol, tarjetas, reloj, teclas, TOMAR, sacar todo, música).
-- Estilos: `estilos/disenos.css` (todo bajo `.dz-*` / `main.dz-modo-*`). Atajos: `src/ui/disenos/atajos.svelte.ts` (solo Compacto). Prueba: `pruebas/test_disenos.py`.
+- Estilos: `estilos/disenos.css` (todo bajo `.dz-*` / `main.dz-modo-*`). Prueba: `pruebas/test_disenos.py`.
+- El diseño Compacto (menú lateral y atajos de teclado) se eliminó a pedido: si quedó guardado en un equipo, se vuelve al Clásico. Los botones del selector usan `data-opcion` (no `data-diseno`, que es el atributo de `<html>`).

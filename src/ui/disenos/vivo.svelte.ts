@@ -1,4 +1,4 @@
-// Datos que se refrescan solos para los diseños Consola, Táctil y Compacto (reloj del partido y "ahora").
+// Datos que se refrescan solos para los diseños Consola y Táctil (reloj del partido y "ahora").
 import { panel } from '../panel/contexto.svelte';
 
 const r = $state({ reloj: '00:00', ahora: Date.now() });
