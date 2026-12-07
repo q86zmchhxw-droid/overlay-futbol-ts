@@ -10,9 +10,9 @@ function saveLocal() {
 function saveLocalNow() {
   clearTimeout(saveT);
   // la copia de la sala no repite las bibliotecas de logos: esas se guardan una sola vez para todo el navegador (abajo)
-  const { logosEquipos: _e, logosTorneos: _t, ...copia } = makeBackup();
+  const { logosEquipos: _e, logosEqV: _v, logosTorneos: _t, ...copia } = makeBackup();
   const ok1 = guardarLocal(LKEY(), JSON.stringify(copia));
-  const ok2 = guardarLocal('pva2_logos_equipos', JSON.stringify(L.eq || [])) && guardarLocal('pva2_logos_torneos', JSON.stringify(L.tor || []));
+  const ok2 = guardarLocal(BIB_EQ_LOCAL, JSON.stringify(L.eq || [])) && guardarLocal('pva2_logos_torneos', JSON.stringify(L.tor || []));
   if (!(ok1 && ok2)) avisoSinEspacio();
 }
 /** Guarda en este navegador; si no hay espacio, borra copias de salas antiguas y reintenta. */
@@ -60,7 +60,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) flush
 function loadLocal() { try { return JSON.parse(localStorage.getItem(LKEY())!); } catch (e) { return null; } }
 function makeBackup() {
   const { eq, tor, ...logos } = L;
-  return { app: 'overlay-futbol', version: STATE_VERSION, savedAt: Date.now(), room, state: S, logos, logosEquipos: eq || [], logosTorneos: tor || [], rosters: LIB, tanda: TT };
+  return { app: 'overlay-futbol', version: STATE_VERSION, savedAt: Date.now(), room, state: S, logos, logosEquipos: eq || [], logosEqV: VERSION_LOGOS_EQ, logosTorneos: tor || [], rosters: LIB, tanda: TT };
 }
 function applyBackup(data, mergeLib) {
   const st = withDefaults(JSON.parse(JSON.stringify(data.state)));
@@ -71,7 +71,8 @@ function applyBackup(data, mergeLib) {
   S = st; lockSync();   // un respaldo cargado a propósito pasa a ser la configuración vigente
   const eq0 = L.eq, tor0 = L.tor;
   L = Object.assign({}, DEFAULT_LOGOS, data.logos || {});
-  L.eq = data.logosEquipos || eq0 || []; L.tor = data.logosTorneos || tor0 || [];   // respaldos antiguos: se conservan las bibliotecas actuales
+  // respaldos antiguos: se conservan las bibliotecas actuales (y los logos de equipos de antes de la separación no se usan)
+  L.eq = (data.logosEqV === VERSION_LOGOS_EQ && data.logosEquipos) || eq0 || []; L.tor = data.logosTorneos || tor0 || [];
   migrarLogos(S, L);
   LIB = mergeLib ? Object.assign({}, LIB, data.rosters || {}) : Object.assign({}, data.rosters || {}, LIB);
   if (data.tanda) TT = TND_useProf(TND_fix(JSON.parse(JSON.stringify(data.tanda))), tdProfActual());

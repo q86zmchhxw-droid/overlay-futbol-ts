@@ -109,7 +109,8 @@ type EstadoVivo = Readonly<Omit<Estado, ClaveConfig | 'team1' | 'team2'>> & {
 // ---------- Logos (tema /logos) ----------
 interface LogoGaleria { id: string; n: string; src: Url }
 /** Un logo de una biblioteca (equipos, o asociaciones y torneos). Los incluidos usan su archivo como id. */
-interface LogoBib { id: string; n: string; src: Url; alias?: string[]; pre?: boolean }
+/** solo: 'torneo' = logo que representa solo un campeonato (no se ofrece para equipos). */
+interface LogoBib { id: string; n: string; src: Url; alias?: string[]; pre?: boolean; solo?: 'torneo' }
 /** Logos e imágenes. Las bibliotecas de equipos (eq) y de asociaciones/torneos (tor) se guardan aparte
  *  (temas /logoseq y /logostor); aquí se juntan solo en memoria para dibujar. */
 interface Logos {

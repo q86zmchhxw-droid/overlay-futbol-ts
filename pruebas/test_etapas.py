@@ -103,7 +103,7 @@ async def main():
         await cp.set_input_files('#bibLogoUp', '/tmp/test_logo.png'); await W(1500)
         ok('Biblioteca: sube un logo de equipo (WebP)', await cp.evaluate("(__L().eq||[]).some(x=>x.src.startsWith('data:image/'))"))
         n = await cp.evaluate("__L().eq.length")
-        await cp.click(f'[data-bibuse="{n-1}|1"]'); await W(1200)
+        await cp.click(f'#bibLogos [data-bibuse="{n-1}|1"]'); await W(1200)
         ok('Biblioteca: "Local" pone el logo en el equipo local (lo hereda)', await cp.evaluate(f"teamLogo(__S(),__L(),1)===__L().eq[{n-1}].src && __S().team1.logoId===__L().eq[{n-1}].id"))
         ok('Biblioteca: indica dónde está en uso', 'Equipo local' in await cp.inner_text('#bibLogos'))
         # imágenes + selector en la tanda

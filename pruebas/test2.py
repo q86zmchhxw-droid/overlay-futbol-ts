@@ -74,7 +74,7 @@ async def main():
         await cp2.click('#tIntro'); await cp2.click('#tBug'); await ov.wait_for_timeout(2500)
         await ov.screenshot(path='/home/claude/ov/m_intro.png')
         print('overlay tras panel 2: intro visible',await ov.is_visible('#intro'),'| panel 1 ve intro on:', 'on' in (await cp.get_attribute('#tIntro','class')))
-        sel=await cp.select_option('[data-logo="team2"]','logos/arfa.png'); await ov.wait_for_timeout(500)
+        sel=await cp.select_option('[data-logo="team2"]','logos/quillota.png'); await ov.wait_for_timeout(500)
         print('logo team2 en overlay:', await ov.get_attribute('#intro .t2 img','src'))
         await cp.click('#tIntro'); await cp.click('#tBug'); await cp.wait_for_timeout(1200)
         await cp.screenshot(path='/home/claude/ov/m_panel.png')

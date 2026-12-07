@@ -29,7 +29,8 @@ interface EventosConexion {
   onState?(s: Estado, retained: boolean, sentAt: number): void;
   onLogos?(l: Logos, sentAt: number): void;
   /** Biblioteca de logos de equipos / de asociaciones y torneos (cada una en su propio tema). */
-  onLogosEq?(items: LogoBib[], sentAt: number): void;
+  /** antigua: la biblioteca viene de una versión anterior a la separación (se descarta: los logos de equipos se suben de nuevo). */
+  onLogosEq?(items: LogoBib[], sentAt: number, antigua: boolean): void;
   onLogosTor?(items: LogoBib[], sentAt: number): void;
   onRosters?(r: Planteles, sentAt: number): void;
   onTanda?(t: Tanda | null, sentAt: number): void;
@@ -220,7 +221,7 @@ class Conexion {
       return;
     }
     else if (sub === '/logos') { if (esObjeto(data.logos)) cb.onLogos && cb.onLogos(Object.assign({}, DEFAULT_LOGOS, data.logos), at); }
-    else if (sub === '/logoseq') cb.onLogosEq && cb.onLogosEq(logosValidos(data.items), at);
+    else if (sub === '/logoseq') cb.onLogosEq && cb.onLogosEq(logosValidos(data.items), at, data.v !== VERSION_LOGOS_EQ);
     else if (sub === '/logostor') cb.onLogosTor && cb.onLogosTor(logosValidos(data.items), at);
     else if (sub === '/rosters') cb.onRosters && cb.onRosters(esObjeto(data.rosters) ? data.rosters as Planteles : {}, at);
     else if (sub === '/tanda') { const t = data.tanda as Tanda | null; if (t === null || t === undefined || (esObjeto(t) && esObjeto(t.profiles))) cb.onTanda && cb.onTanda(t || null, at); }
@@ -315,7 +316,7 @@ class Conexion {
   }
   /** Imágenes y logos sin clasificar (las bibliotecas de equipos y asociaciones van por su propio tema). */
   publishLogos(l: Logos, done?: (err?: unknown) => void) { const { eq: _e, tor: _t, ...resto } = l; this.pub('/logos', { logos: resto }, true, done); }
-  publishLogosEq(items: LogoBib[], done?: (err?: unknown) => void) { this.pub('/logoseq', { items }, true, done); }
+  publishLogosEq(items: LogoBib[], done?: (err?: unknown) => void) { this.pub('/logoseq', { items, v: VERSION_LOGOS_EQ }, true, done); }
   publishLogosTor(items: LogoBib[], done?: (err?: unknown) => void) { this.pub('/logostor', { items }, true, done); }
   publishRosters(r: Planteles, done?: (err?: unknown) => void) { this.pub('/rosters', { rosters: r }, true, done); }
   publishTanda(t: Tanda, done?: (err?: unknown) => void) { this.pub('/tanda', { tanda: t }, true, done); }

@@ -22,13 +22,24 @@ let tdSeen = false, eqSeen = false, torSeen = false;
 const LOCAL0 = (() => { try { return JSON.parse(localStorage.getItem('pva2_bk_' + room)!); } catch (e) { return null; } })();
 if (LOCAL0 && LOCAL0.state) {
   S = withDefaults(JSON.parse(JSON.stringify(LOCAL0.state))); L = Object.assign({}, DEFAULT_LOGOS, LOCAL0.logos || {}); LIB = LOCAL0.rosters || {};
-  L.eq = LOCAL0.logosEquipos || L.eq; L.tor = LOCAL0.logosTorneos || L.tor;
+  L.tor = LOCAL0.logosTorneos || L.tor;   // (los logos de equipos de copias antiguas no se usan: se subieron de nuevo)
 }
 // bibliotecas de logos guardadas en este navegador (sirven para cualquier sala: equipos y torneos se repiten)
-const BIB_EQ_K = 'pva2_logos_equipos', BIB_TOR_K = 'pva2_logos_torneos';
+const BIB_EQ_K = BIB_EQ_LOCAL, BIB_TOR_K = 'pva2_logos_torneos';
 const bibNavegador = (k: string): LogoBib[] | null => { try { const v = JSON.parse(localStorage.getItem(k)!); return Array.isArray(v) ? v : null; } catch (e) { return null; } };
 if (!Array.isArray(L.eq)) L.eq = bibNavegador(BIB_EQ_K) || [];
 if (!Array.isArray(L.tor)) L.tor = bibNavegador(BIB_TOR_K) || [];
+/** Separación de logos (v2): la biblioteca de equipos anterior se vacía en la sala (se suben de nuevo).
+ *  Por precaución, lo borrado queda guardado en este navegador (pva2_logos_equipos_borrados, por sala). */
+function borrarLogosEquiposAntiguos(items: LogoBib[]) {
+  if (items.length) try {
+    const K = 'pva2_logos_equipos_borrados', o = JSON.parse(localStorage.getItem(K) || '{}') || {};
+    o[room!] = { at: Date.now(), items }; localStorage.setItem(K, JSON.stringify(o));
+  } catch (e) {}
+  L.eq = [];
+  commitLogosEq();   // se publica la biblioteca nueva (vacía) para todos
+  if (items.length) toast('Biblioteca de equipos vaciada: sube de nuevo los logos de los equipos', true);
+}
 /** Pasa los logos del formato antiguo a las bibliotecas (si hace falta) y lo envía todo. */
 function revisarLogos() {
   if (!ready || !migrarLogos(S, L)) return;
@@ -38,7 +49,11 @@ function revisarLogos() {
 const conn = connectRoom(room!, {
   onState: (s, retained, at) => { ready = true; if (!remoteWins('state', at)) { resend('state'); paint(); return; } S = s; lockSync(); paint(); },
   onLogos: (l, at) => { if (!remoteWins('logos', at)) { resend('logos'); return; } L = Object.assign(l, { eq: L.eq, tor: L.tor }); revisarLogos(); paint(); },
-  onLogosEq: (items, at) => { eqSeen = true; if (!remoteWins('logoseq', at)) { resend('logoseq'); return; } L.eq = items; saveLocal(); paint(); },
+  onLogosEq: (items, at, antigua) => {
+    eqSeen = true; if (!remoteWins('logoseq', at)) { resend('logoseq'); return; }
+    if (antigua) { borrarLogosEquiposAntiguos(items); return; }
+    L.eq = items; saveLocal(); paint();
+  },
   onLogosTor: (items, at) => { torSeen = true; if (!remoteWins('logostor', at)) { resend('logostor'); return; } L.tor = items; saveLocal(); paint(); },
   onRosters: (r, at) => { if (!remoteWins('rosters', at)) { resend('rosters'); return; } LIB = r || {}; paint(); },
   onTanda: (t, at) => {

@@ -5,11 +5,11 @@
   import Campo from '../componentes/Campo.svelte';
   const S = $derived(estado());
   const logo = (n: Lado) => seguir(c => teamLogo(c.S, c.L, n)) ?? undefined;
-  /** Logos de la biblioteca de equipos y de dónde sale el de cada equipo (herencia). */
+  /** Logos que puede usar un equipo (los de equipos y las asociaciones que también son equipo) y de dónde sale el de cada uno. */
   const bib = $derived(seguir(c => ({
-    propios: (c.L.eq || []).slice(), incluidos: LOGOS_INCLUIDOS,
+    propios: bibEquipos(c.L), asociaciones: asociacionesEquipo(c.L),
     de: { 1: logoDeEquipo(c.S, c.L, 1), 2: logoDeEquipo(c.S, c.L, 2) },
-    auto: { 1: buscarLogoPorNombre(bibEquipos(c.L), c.S.team1.name), 2: buscarLogoPorNombre(bibEquipos(c.L), c.S.team2.name) },
+    auto: { 1: buscarLogoPorNombre(candidatosEquipo(c.L), c.S.team1.name), 2: buscarLogoPorNombre(candidatosEquipo(c.L), c.S.team2.name) },
   })));
   const origen = (n: Lado) => {
     const d = bib?.de[n]; if (!d) return '';
@@ -50,8 +50,8 @@
       <div class="fld ab"><label>Abreviatura</label><Campo ruta="team{n}.abbr" maxlength="5" /></div>
       <div class="fld"><label>Logo</label><select data-logo="team{n}" value={S ? (n === 1 ? S.team1 : S.team2).logoId || '' : ''} onchange={e => ponerLogo(n, e.currentTarget.value)}>
         <option value="">🔗 Automático por nombre{bib?.auto[n] ? ' → ' + bib.auto[n]!.n : ''}</option>
-        {#if bib?.propios.length}<optgroup label="Biblioteca de equipos">{#each bib.propios as x (x.id)}<option value={x.id}>{x.n}</option>{/each}</optgroup>{/if}
-        <optgroup label="Incluidos">{#each LOGOS_INCLUIDOS as x (x.id)}<option value={x.id}>{x.n}</option>{/each}</optgroup>
+        {#if bib?.propios.length}<optgroup label="Equipos">{#each bib.propios as x (x.id)}<option value={x.id}>{x.n}</option>{/each}</optgroup>{/if}
+        {#if bib?.asociaciones.length}<optgroup label="Asociaciones (también equipos)">{#each bib.asociaciones as x (x.id)}<option value={x.id}>{x.n}</option>{/each}</optgroup>{/if}
       </select><small class="lgorg" data-lgorg={n}>{origen(n)}</small></div>
       <div class="fld ab"><label>Otro logo</label><label class="upbtn" title="Guarda el logo en la biblioteca de equipos con el nombre del equipo">📁 Subir<input type="file" accept="image/*" data-up="team{n}" onchange={e => subir(n, e)}></label></div>
     </div>

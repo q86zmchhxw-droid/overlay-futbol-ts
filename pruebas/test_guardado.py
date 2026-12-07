@@ -23,7 +23,7 @@ async def main():
         ok('Al abrir se borran las salas sin uso hace más de 60 días (quedan las 5 más recientes)', 'pva2_bk_reciente' in claves and 'pva2_bk_gu01' in claves and len([k for k in claves if 'vieja' in k]) == 4, claves)
         await cp.evaluate("flushAll()"); await cp.wait_for_timeout(300)
         copia = await cp.evaluate("JSON.parse(localStorage.getItem('pva2_bk_gu01'))")
-        ok('La copia de la sala no repite las bibliotecas de logos', 'logosEquipos' not in copia and 'state' in copia and isinstance(await cp.evaluate("JSON.parse(localStorage.getItem('pva2_logos_equipos'))"), list))
+        ok('La copia de la sala no repite las bibliotecas de logos', 'logosEquipos' not in copia and 'state' in copia and isinstance(await cp.evaluate("JSON.parse(localStorage.getItem('pva2_logos_equipos2'))"), list))
         # llenar el almacenamiento con copias de otras salas hasta que no quepa nada más
         await cp.evaluate("""() => { const relleno = 'x'.repeat(400000); let i = 0;
             try { for (; i < 100; i++) localStorage.setItem('pva2_bk_relleno' + i, JSON.stringify({ savedAt: 1000 + i, state: {}, r: relleno })); } catch (e) {}

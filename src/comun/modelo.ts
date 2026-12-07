@@ -183,10 +183,14 @@ function logoKey(S: Partial<Estado> | null | undefined, n: Lado): ClaveEquipo {
 // Si se cambia la imagen en la biblioteca, cambia en todas partes.
 /** "Los Placeres" = "LOS  PLACERES" = "los placeres" (sin tildes ni signos). */
 const normNombre = (s: unknown): string => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-/** Biblioteca de equipos: los propios primero, después los incluidos. */
-function bibEquipos(L: Logos | null | undefined): LogoBib[] { return ((L && L.eq) || []).concat(LOGOS_INCLUIDOS); }
-/** Biblioteca de asociaciones y torneos. */
+/** Biblioteca de equipos: solo logos de equipos (nunca sirven como logo del torneo). */
+function bibEquipos(L: Logos | null | undefined): LogoBib[] { return ((L && L.eq) || []).slice(); }
+/** Biblioteca de asociaciones y torneos: las propias y las incluidas (ANFA Quillota, AFLP, ARFA). */
 function bibTorneos(L: Logos | null | undefined): LogoBib[] { return ((L && L.tor) || []).concat(LOGOS_INCLUIDOS); }
+/** Asociaciones que también pueden ser equipo: todas menos las marcadas "solo campeonato" (ARFA). */
+function asociacionesEquipo(L: Logos | null | undefined): LogoBib[] { return bibTorneos(L).filter(x => x.solo !== 'torneo'); }
+/** Logos que puede usar un equipo: primero los de equipos, después las asociaciones que también son equipo. */
+function candidatosEquipo(L: Logos | null | undefined): LogoBib[] { return bibEquipos(L).concat(asociacionesEquipo(L)); }
 function buscarLogoPorNombre(lib: LogoBib[], nombre: unknown): LogoBib | null {
   const k = normNombre(nombre); if (!k) return null;
   return lib.find(x => normNombre(x.n) === k || (x.alias || []).some(a => normNombre(a) === k)) || null;
@@ -194,7 +198,7 @@ function buscarLogoPorNombre(lib: LogoBib[], nombre: unknown): LogoBib | null {
 type ModoLogo = 'elegido' | 'nombre' | 'antiguo' | 'omision';
 /** Logo del equipo y de dónde sale: elegido en la biblioteca, por su nombre, formato antiguo o el de omisión. */
 function logoDeEquipo(S: Partial<Estado> | null | undefined, L: Logos | null | undefined, n: Lado): { logo: LogoBib; modo: ModoLogo } {
-  const t = S && S[('team' + n) as ClaveEquipo], lib = bibEquipos(L);
+  const t = S && S[('team' + n) as ClaveEquipo], lib = candidatosEquipo(L);
   if (t && t.logoId) { const x = lib.find(y => y.id === t.logoId); if (x) return { logo: x, modo: 'elegido' }; }
   const porNombre = t ? buscarLogoPorNombre(lib, t.name) : null; if (porNombre) return { logo: porNombre, modo: 'nombre' };
   const viejo = L && L[logoKey(S, n)]; if (typeof viejo === 'string' && viejo) return { logo: { id: '', n: '', src: viejo }, modo: 'antiguo' };
@@ -221,7 +225,7 @@ function migrarLogos(S: Estado, L: Logos): boolean {
       if (t.logoId || typeof src !== 'string' || !src) continue;
       let destino = incluido(src) || L.eq.find(x => x.src === src);
       if (!destino) { destino = { id: idLogoNuevo('eq'), n: t.name || (n === 1 ? 'Equipo local' : 'Equipo visita'), src }; L.eq.push(destino); }
-      const auto = buscarLogoPorNombre(bibEquipos(L), t.name);
+      const auto = buscarLogoPorNombre(candidatosEquipo(L), t.name);
       if (!auto || auto.id !== destino.id) t.logoId = destino.id;   // si el nombre ya lo encuentra, queda automático
       cambio = true;
     }

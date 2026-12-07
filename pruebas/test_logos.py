@@ -42,10 +42,10 @@ async def main():
         esc2 = await cp.evaluate('__L().eq[0].src')
         ok('Cambiar la imagen en la biblioteca la cambia en el marcador de OBS (herencia)', esc2 != esc and (await bug())[1] == esc2 and await cp.get_attribute('#eqL1', 'src') == esc2)
         # elegir a mano
-        await cp.select_option('[data-logo="team2"]', 'logos/arfa.png'); await W(1000)
-        ok('Equipos: también se puede elegir a mano de la biblioteca', 'De la biblioteca: ARFA' in await cp.inner_text('[data-lgorg="2"]') and (await bug())[2].endswith('arfa.png'))
+        await cp.select_option('[data-logo="team2"]', 'logos/quillota.png'); await W(1000)
+        ok('Equipos: también se puede elegir a mano (una asociación que también es equipo)', 'De la biblioteca: ANFA Quillota' in await cp.inner_text('[data-lgorg="2"]') and (await bug())[2].endswith('quillota.png'))
         await cp.click('#swap'); await W(1500)
-        ok('Intercambiar: cada equipo se lleva su logo', (await bug())[1].endswith('arfa.png') and (await bug())[2] == esc2)
+        ok('Intercambiar: cada equipo se lleva su logo', (await bug())[1].endswith('quillota.png') and (await bug())[2] == esc2)
         await cp.click('#swap'); await W(1200)
 
         # ---- biblioteca de asociaciones y torneos ----
@@ -62,8 +62,8 @@ async def main():
         lg, eq, tor = ret('lg01', '/logos'), ret('lg01', '/logoseq'), ret('lg01', '/logostor')
         ok('Servidores: cada biblioteca va por su propio canal (logos generales sin bibliotecas)', eq and tor and len(eq['items']) == 1 and len(tor['items']) == 1 and lg is not None and 'eq' not in lg['logos'] and 'tor' not in lg['logos'] and 'team1' not in lg['logos'])
         st = ret('lg01', '/state')['state']
-        ok('El equipo guarda solo la referencia (no la imagen)', st['team1'].get('logoId', '') == '' and st['team2'].get('logoId') == 'logos/arfa.png' and st.get('leagueLogoId', '').startswith('tor'))
-        loc = await cp.evaluate("[JSON.parse(localStorage.getItem('pva2_logos_equipos')).length, JSON.parse(localStorage.getItem('pva2_logos_torneos')).length, (()=>{const b=JSON.parse(localStorage.getItem('pva2_bk_lg01'));return ['logosEquipos' in b, 'logosTorneos' in b, !!b.logos.eq]})(), (()=>{const r=makeBackup();return [r.logosEquipos.length, r.logosTorneos.length]})()]")
+        ok('El equipo guarda solo la referencia (no la imagen)', st['team1'].get('logoId', '') == '' and st['team2'].get('logoId') == 'logos/quillota.png' and st.get('leagueLogoId', '').startswith('tor'))
+        loc = await cp.evaluate("[JSON.parse(localStorage.getItem('pva2_logos_equipos2')).length, JSON.parse(localStorage.getItem('pva2_logos_torneos')).length, (()=>{const b=JSON.parse(localStorage.getItem('pva2_bk_lg01'));return ['logosEquipos' in b, 'logosTorneos' in b, !!b.logos.eq]})(), (()=>{const r=makeBackup();return [r.logosEquipos.length, r.logosTorneos.length]})()]")
         ok('Este navegador: copia de cada biblioteca por separado (una sola vez, no repetida en la copia de la sala); el respaldo descargable las trae en bloques separados', loc == [1, 1, [False, False, False], [1, 1]], loc)
 
         # ---- borrar un logo en uso: el equipo vuelve a buscar por nombre ----
@@ -75,6 +75,41 @@ async def main():
         await cp2.goto(U + '/control.html?sala=lg02&nolock&debug'); await cp2.wait_for_timeout(3000)
         ok('Sala nueva: trae las bibliotecas guardadas en este navegador', await cp2.evaluate('[__L().eq.length, __L().tor.length]') == [0, 1] and ret('lg02', '/logostor') and len(ret('lg02', '/logostor')['items']) == 1)
         await cp2.close()
+
+        # ---- reglas: los logos de equipos son solo de equipos; las asociaciones también pueden ser equipo, salvo ARFA ----
+        grupos = lambda: cp.eval_on_selector('[data-logo="team1"]', 'e=>[...e.querySelectorAll("optgroup")].map(g=>[g.label,[...g.querySelectorAll("option")].map(o=>o.value)])')
+        g = await grupos(); vals = [v for _, vs in g for v in vs]; tor0 = await cp.evaluate('__L().tor[0].id')
+        ok('Logo de equipo: ofrece las asociaciones que también son equipo (Quillota, AFLP y las propias), nunca ARFA', 'logos/quillota.png' in vals and 'logos/aflp.png' in vals and tor0 in vals and 'logos/arfa.png' not in vals and 'Incluidos' not in [l for l, _ in g], g)
+        ok('Biblioteca de equipos: ya no muestra los logos incluidos (son asociaciones)', await cp.locator('#bibLogos .it.pre').count() == 0)
+        ok('Biblioteca de asociaciones: ARFA solo como torneo; Quillota y AFLP también como Local / Visita',
+           await cp.locator('#bibLogosTor [data-bibuse="p2|1"]').count() == 0 and await cp.locator('#bibLogosTor [data-bibuse="p2|league"]').count() == 1 and await cp.locator('#bibLogosTor [data-bibuse="p0|1"]').count() == 1 and 'solo campeonato' in await cp.inner_text('#bibLogosTor'))
+        await cp.set_input_files('#bibLogoUp', os.path.join(RAIZ, 'logos', 'quillota.png')); await W(1500)
+        ok('Un logo de equipo nunca sirve como logo del torneo', await cp.evaluate("logoDelTorneo({leagueLogoId: __L().eq[0].id}, __L()).modo === 'omision'") and await cp.evaluate("__L().eq[0].src") not in await cp.eval_on_selector_all('#lgGal .lg img', 'es=>es.map(e=>e.getAttribute("src"))'))
+        await cp.click('#bibLogosTor [data-bibuse="0|2"]'); await W(1200)
+        ok('Asociación propia como logo de la visita (Local / Visita en la biblioteca de asociaciones)', await cp.evaluate('__S().team2.logoId') == tor0 and (await bug())[2] == await cp.evaluate('__L().tor[0].src'))
+        await cp.check('#bibLogosTor [data-bibsolo="0"]'); await W(1200)
+        g = await grupos(); vals = [v for _, vs in g for v in vs]
+        ok('"Solo campeonato": deja de ofrecerse para equipos y el equipo que la usaba vuelve a la herencia', await cp.evaluate("__L().tor[0].solo") == 'torneo' and tor0 not in vals and await cp.evaluate('__S().team2.logoId || ""') == '' and ret('lg01', '/logostor')['items'][0].get('solo') == 'torneo' and await cp.locator('#bibLogosTor [data-bibuse="0|1"]').count() == 0)
+        await cp.uncheck('#bibLogosTor [data-bibsolo="0"]'); await W(800)
+        ok('Quitar "Solo campeonato" la vuelve a ofrecer para equipos', 'solo' not in ret('lg01', '/logostor')['items'][0] and tor0 in [v for _, vs in await grupos() for v in vs])
+
+        # ---- versión anterior: la biblioteca de equipos de la sala se vacía (queda copia en este navegador) ----
+        brokers = await cp.evaluate('BROKERS'); base = await cp.evaluate('TOPIC_BASE') + 'lgv1'
+        antiguo = json.dumps({'sentAt': 1000, 'from': 'viejo', 'mid': 'v:1', 'items': [{'id': 'eqold', 'n': 'Viejo', 'src': PNG}]})
+        for u in brokers: retained[u + '|' + base + '/logoseq'] = antiguo
+        ov2 = await B.new_page(); await ov2.goto(U + '/overlay.html?sala=lgv1&preview'); await ov2.wait_for_timeout(800)
+        cv = await A.new_page(); cv.on('pageerror', lambda e: ERRS.append('CV ' + str(e)))
+        await cv.goto(U + '/control.html?sala=lgv1&nolock&debug'); await cv.wait_for_timeout(3500)
+        r = ret('lgv1', '/logoseq')
+        ok('Biblioteca de equipos de una versión anterior: se vacía en la sala y se publica la nueva (v2)', await cv.evaluate('__L().eq.length') == 0 and r and r.get('v') == 2 and r['items'] == [])
+        ok('Lo borrado queda guardado en este navegador por si hay que recuperarlo', await cv.evaluate("JSON.parse(localStorage.getItem('pva2_logos_equipos_borrados')).lgv1.items[0].id") == 'eqold')
+        bo = await ov2.eval_on_selector_all('#bug img', 'es=>es.map(e=>(e.getAttribute("src")||"").slice(0,40))')
+        ok('El overlay no usa la biblioteca anterior', not any(s.startswith('data:image/png') for s in bo), bo)   # (la visita AFLP toma por nombre la asociación propia 'aflp': correcto)
+        await cv.evaluate("applyBackup({state: __S(), logos: {}, logosEquipos: [{id:'eqb', n:'Respaldo viejo', src:'logos/aflp.png'}], logosTorneos: __L().tor}, false)"); await W(500)
+        ok('Un respaldo anterior a la separación no trae de vuelta los logos de equipos', await cv.evaluate('__L().eq.length') == 0)
+        await cv.evaluate("applyBackup({state: __S(), logos: {}, logosEqV: 2, logosEquipos: [{id:'eqb', n:'Respaldo nuevo', src:'logos/aflp.png'}], logosTorneos: __L().tor}, false)"); await W(500)
+        ok('Un respaldo nuevo sí trae su biblioteca de equipos', await cv.evaluate('__L().eq.length') == 1 and await cv.evaluate('makeBackup().logosEqV') == 2)
+        await cv.close(); await ov2.close()
 
         # ---- migración del formato antiguo (copia local de una sala con logos subidos) ----
         viejo = {'app': 'overlay-futbol', 'version': '20261201-01', 'savedAt': 1, 'room': 'lgmig', 'rosters': {}, 'tanda': None,

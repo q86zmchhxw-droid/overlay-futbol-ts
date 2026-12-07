@@ -84,6 +84,7 @@ interface RespaldoPanel {
   tanda?: Tanda | null;
   /** Bibliotecas de logos (respaldos nuevos; los antiguos traen los logos dentro de "logos"). */
   logosEquipos?: LogoBib[];
+  logosEqV?: number;
   logosTorneos?: LogoBib[];
 }
 interface DatosConexion {

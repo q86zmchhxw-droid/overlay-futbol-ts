@@ -14,7 +14,7 @@
     return seguir(c => {
       const enUso = (x: LogoBib) => usoTxt(BibliotecaRecursos.usosDeLogo(x.src, c.S, c.L, c.TT));
       const actual = { 1: logoDeEquipo(c.S, c.L, 1).logo.id, 2: logoDeEquipo(c.S, c.L, 2).logo.id, league: logoDelTorneo(c.S, c.L).logo.id };
-      return { propios: lista(c.L).map(x => ({ x, uso: enUso(x) })), incluidos: LOGOS_INCLUIDOS.map(x => ({ x, uso: enUso(x) })), actual };
+      return { propios: lista(c.L).map(x => ({ x, uso: enUso(x) })), incluidos: tipo === 'tor' ? LOGOS_INCLUIDOS.map(x => ({ x, uso: enUso(x) })) : [], actual };   // los incluidos son asociaciones
     }) ?? { propios: [], incluidos: [], actual: { 1: '', 2: '', league: '' } };
   });
   $effect(() => { if (!S) return; const e = document.getElementById(tipo === 'eq' ? 'sum-biblogos' : 'sum-biblogostor'); if (e) e.textContent = vista.propios.length + ' logos'; });
@@ -31,6 +31,15 @@
     });
   }
   function renombrar(x: LogoBib, v: string): void { const c = panel(); if (!c) return; const y = lista(c.L).find(z => z.id === x.id); if (y && v.trim()) { y.n = v.trim().slice(0, 40); publicar(c); } }
+  /** Asociación "solo campeonato": no se ofrece como logo de equipo (como ARFA). */
+  function soloCampeonato(x: LogoBib, si: boolean): void {
+    const c = panel(); if (!c) return;
+    const y = lista(c.L).find(z => z.id === x.id); if (!y) return;
+    if (si) y.solo = 'torneo'; else delete y.solo;
+    publicar(c);
+    if (si) cambiar(S => { let hubo = false; for (const t of [S.team1, S.team2]) if (t.logoId === x.id) { t.logoId = ''; hubo = true; } if (!hubo) return false; });
+    c.toast(si ? `${y.n}: solo campeonato (ya no se ofrece para equipos)` : `${y.n}: también puede ser logo de equipo`, true);
+  }
   async function reemplazar(x: LogoBib, e: Event): Promise<void> {
     const inp = e.currentTarget as HTMLInputElement, f = inp.files?.[0]; inp.value = ''; if (!f) return;
     const c = panel(); if (!c) return;
@@ -71,19 +80,20 @@
 
 {#snippet tarjeta(x: LogoBib, uso: string, i: number, propio: boolean)}
   <div class="it{propio ? '' : ' pre'}"><img src={x.src} alt="">
-    {#if propio}<input class="nm" data-bibname={i} value={x.n} maxlength="40" title="Nombre (los equipos con este nombre toman este logo solos)" onchange={e => renombrar(x, e.currentTarget.value)}>{:else}<div class="nm">{x.n}<small> · incluido</small></div>{/if}
+    {#if propio}<input class="nm" data-bibname={i} value={x.n} maxlength="40" title="Nombre (los equipos con este nombre toman este logo solos)" onchange={e => renombrar(x, e.currentTarget.value)}>{:else}<div class="nm">{x.n}<small> · incluido{x.solo === 'torneo' ? ' · solo campeonato' : ''}</small></div>{/if}
+    {#if tipo === 'tor' && propio}<label class="solo" title="Logo que representa solo un campeonato: no se ofrece para equipos"><input type="checkbox" data-bibsolo={i} checked={x.solo === 'torneo'} onchange={e => soloCampeonato(x, e.currentTarget.checked)}> Solo campeonato</label>{/if}
     <div class="us">{uso}</div>
     <div class="bt">
-      {#if tipo === 'eq'}<button data-bibuse="{propio ? i : 'p' + i}|1" class={vista.actual[1] === x.id ? 'on' : ''} onclick={() => usar(x, '1')}>Local</button><button data-bibuse="{propio ? i : 'p' + i}|2" class={vista.actual[2] === x.id ? 'on' : ''} onclick={() => usar(x, '2')}>Visita</button>
-      {:else}<button data-bibuse="{propio ? i : 'p' + i}|league" class={vista.actual.league === x.id ? 'on' : ''} onclick={() => usar(x, 'league')}>Usar en el partido</button>{/if}
+      {#if tipo === 'eq' || x.solo !== 'torneo'}<button data-bibuse="{propio ? i : 'p' + i}|1" class={vista.actual[1] === x.id ? 'on' : ''} onclick={() => usar(x, '1')}>Local</button><button data-bibuse="{propio ? i : 'p' + i}|2" class={vista.actual[2] === x.id ? 'on' : ''} onclick={() => usar(x, '2')}>Visita</button>{/if}
+      {#if tipo === 'tor'}<button data-bibuse="{propio ? i : 'p' + i}|league" class={vista.actual.league === x.id ? 'on' : ''} onclick={() => usar(x, 'league')}>Torneo</button>{/if}
       {#if propio}<label class="mini filebtn" title="Cambiar la imagen (se actualiza donde se usa)">🔄<input type="file" accept="image/*" hidden data-bibrep={i} onchange={e => reemplazar(x, e)}></label><button data-biblogodel={i} class="warn" onclick={() => borrar(x)}>✕</button>{/if}
     </div></div>
 {/snippet}
 
 {#if tipo === 'eq'}
-  <div class="hint" style="margin-top:0">Escudos de los equipos. Cada equipo <b>hereda su logo de aquí</b>: si el nombre del logo es igual al del equipo se asigna solo, o lo eliges en Pre-partido → Equipos. Si cambias la imagen (🔄), se actualiza en el marcador, la formación, el holograma, el campeón y la tanda.</div>
+  <div class="hint" style="margin-top:0">Escudos de los equipos (solo equipos: nunca sirven como logo del torneo). Cada equipo <b>hereda su logo de aquí</b>: si el nombre del logo es igual al del equipo se asigna solo, o lo eliges en Pre-partido → Equipos. Las asociaciones que también son equipo (como ANFA Quillota o AFLP) están en la biblioteca de asociaciones y también se pueden usar para un equipo. Si cambias la imagen (🔄), se actualiza en el marcador, la formación, el holograma, el campeón y la tanda.</div>
 {:else}
-  <div class="hint" style="margin-top:0">Logos de asociaciones, ligas y torneos. El partido <b>hereda el logo del torneo de aquí</b> (también lo eliges en Pre-partido → Textos). Si cambias la imagen (🔄), se actualiza en todas partes.</div>
+  <div class="hint" style="margin-top:0">Logos de asociaciones, ligas y torneos. El partido <b>hereda el logo del torneo de aquí</b> (también lo eliges en Pre-partido → Textos). Una asociación también puede ser el logo de un equipo (Local / Visita), salvo las marcadas <b>Solo campeonato</b> (como ARFA). Si cambias la imagen (🔄), se actualiza en todas partes.</div>
 {/if}
 {#if sinClasificar.length}
   <div class="bibclas"><b>Logos por clasificar</b><span class="hint" style="margin:0"> · vienen de la biblioteca anterior: indica si cada uno es de un equipo o de una asociación/torneo.</span>

@@ -65,8 +65,8 @@ async def main():
         # 4) intercambiar desde el celular mientras el PC edita
         await cp.fill('[data-f="team2.abbr"]','YY'); await ph.click('#swap'); await cp.wait_for_timeout(500); await cp.click('#swap'); await check('PC y celular a la vez')
         # 5) corregir un logo después de intercambiar
-        await cp.click('#swap'); await cp.wait_for_timeout(450); await cp.select_option('[data-logo="team1"]','logos/arfa.png'); await asyncio.sleep(3.5)
-        ok('Corregir logo después de intercambiar', await cp.eval_on_selector('[data-logo="team1"]','e=>e.value')=='logos/arfa.png' and (await ov.eval_on_selector_all('#bug img','es=>es.map(e=>e.getAttribute("src"))'))[1]=='logos/arfa.png')
+        await cp.click('#swap'); await cp.wait_for_timeout(450); await cp.select_option('[data-logo="team1"]','logos/aflp.png'); await asyncio.sleep(3.5)
+        ok('Corregir logo después de intercambiar', await cp.eval_on_selector('[data-logo="team1"]','e=>e.value')=='logos/aflp.png' and (await ov.eval_on_selector_all('#bug img','es=>es.map(e=>e.getAttribute("src"))'))[1]=='logos/aflp.png')
         # todas las piezas del overlay tras intercambiar (con un logo subido)
         await cp.set_input_files('[data-up="team2"]',RAIZ_LOGOS + '/arfa.png'); await asyncio.sleep(2)
         up=await cp.eval_on_selector('#l2','e=>e.getAttribute("src")')

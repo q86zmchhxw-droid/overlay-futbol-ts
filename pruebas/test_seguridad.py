@@ -36,7 +36,7 @@ async def main():
 
         # ---- 1) logos con comillas (biblioteca de equipos) + campeón e hinchas al aire ----
         malo = 'data:image/png;base64,AA" onerror="' + PWN + '" x="'
-        await atacar('/logoseq', {'items': [{'id': 'eqx', 'n': 'X', 'src': malo}, {'id': 'eqy', 'n': 'Y', 'src': 'javascript:' + PWN}]})
+        await atacar('/logoseq', {'v': 2, 'items': [{'id': 'eqx', 'n': 'X', 'src': malo}, {'id': 'eqy', 'n': 'Y', 'src': 'javascript:' + PWN}]})
         S['team1']['logoId'] = 'eqx'; S['team2']['logoId'] = 'eqy'
         S['team1']['name'] = '<img src=x onerror="' + PWN + '">'; S['team1']['abbr'] = '"><svg onload="' + PWN + '">'
         S['team1']['goals'] = [{'min': '<b onmouseover=x>', 'name': '<img src=x onerror="' + PWN + '">'}]
@@ -71,7 +71,7 @@ async def main():
         ok('La tanda igual se dibuja', await ov.locator('#tanda .blk').count() >= 1)
 
         # ---- 3) mensajes inválidos o enormes ----
-        await atacar('/state', {'state': 'no soy un objeto'}); await atacar('/logoseq', {'items': 'tampoco'}); await atacar('/tanda', {'tanda': [1, 2]})
+        await atacar('/state', {'state': 'no soy un objeto'}); await atacar('/logoseq', {'v': 2, 'items': 'tampoco'}); await atacar('/tanda', {'tanda': [1, 2]})
         await atacar('/state', {'state': {'team1': {'name': 'x' * (9 * 1024 * 1024)}}})
         await ov.wait_for_timeout(1500)
         ok('Mensajes con estructura inválida o enormes se ignoran (el overlay sigue vivo)', await ov.evaluate("document.body.innerText.length < 200000 && !document.body.innerText.includes('xxxxxxxxxxxxxxxx') && document.querySelector('#tanda') !== null"))

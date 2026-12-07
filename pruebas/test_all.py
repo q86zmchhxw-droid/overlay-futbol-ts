@@ -118,8 +118,8 @@ async def main():
         ok('Abreviatura editable', (await ov.inner_text('#bug .abbr')) == 'QLL')
         await cp.eval_on_selector('[data-c="accent"]', 'e=>{e.value="#ff0000";e.dispatchEvent(new Event("input"))}'); await w(600)
         ok('Color acento cambia', (await ov.evaluate('getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()')) == '#ff0000')
-        await cp.select_option('[data-logo="team2"]', 'logos/arfa.png'); await w(500)
-        ok('Logo editable', 'arfa' in (await ov.get_attribute('#bug .team:nth-child(4) img', 'src') or ''))
+        await cp.select_option('[data-logo="team2"]', 'logos/quillota.png'); await w(500)
+        ok('Logo editable', 'quillota' in (await ov.get_attribute('#bug .team:nth-child(4) img', 'src') or ''))
         await cp.click('#swap'); await w(600)
         ok('Intercambiar local/visita', (await ov.inner_text('#s1')) == '1' and 'AFLP' == (await cp.inner_text('#n1')))
         # --- overlay que se conecta después: estado actual, sin repetir gol

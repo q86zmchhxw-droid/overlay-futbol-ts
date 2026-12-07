@@ -30,7 +30,7 @@ const conn = room ? connectRoom(room, {
   },
   onLogos: l => { L = Object.assign(l, { eq: L.eq, tor: L.tor }); logosCambiaron(); },
   // bibliotecas de logos: los equipos y el torneo heredan de aquí (cada una llega por su propio tema)
-  onLogosEq: items => { L.eq = items; logosCambiaron(); },
+  onLogosEq: (items, _at, antigua) => { L.eq = antigua ? [] : items; logosCambiaron(); },   // biblioteca anterior a la separación: no se usa
   onLogosTor: items => { L.tor = items; logosCambiaron(); },
   onTanda: t => { try { tandaSet(t); } catch (e) { console.error('tanda:', e); } },
   onStatus: (t, ok) => { netNote(ok); if (new URLSearchParams(location.search).has('debug')) console.log('MQTT:', t); if (ok) musReport(true); },

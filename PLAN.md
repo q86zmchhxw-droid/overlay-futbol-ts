@@ -137,3 +137,8 @@ Corrección: en modo día, el nombre de la pestaña activa salía en blanco sobr
 - S5: `limitarDatos` en `conexion.ts` (textos 20.000 caracteres, imágenes data:image 3 MB, listas 500, 10 niveles).
 - F3: `pruebas/test_webkit.py` corre en GitHub Actions (`.github/workflows/pruebas-webkit.yml`), donde se puede descargar WebKit.
 - `src/overlay` con `noImplicitAny: true` (ayudantes `eqS`/`eqDe` en `base.ts` para leer equipos con tipo).
+
+## Logos: equipos y asociaciones separados (20261207-10)
+- Biblioteca de equipos (`L.eq`, tema /logoseq v2): solo equipos. Ya no incluye los logos incluidos y nunca sirve como logo del torneo.
+- Biblioteca de asociaciones (`L.tor` + incluidos): el torneo hereda de aquí. Las asociaciones también pueden ser equipo (`candidatosEquipo` = eq + asociaciones sin `solo`), salvo `solo: 'torneo'` (ARFA fijo; las propias con la casilla "Solo campeonato").
+- Se vaciaron los logos de equipos en todas las salas: al abrir una sala con /logoseq sin `v: 2`, el panel la vacía, publica la nueva y guarda lo borrado en este navegador (`pva2_logos_equipos_borrados`, por sala). El overlay ignora la biblioteca antigua. Copia del navegador en `pva2_logos_equipos2` (la clave antigua queda como respaldo). Los respaldos sin `logosEqV: 2` no traen logos de equipos.
