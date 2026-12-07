@@ -17,4 +17,6 @@ declare const PVA_UI: {
   conectar: (c: ContextoPanel) => void;
   /** Avisa a Svelte que el panel se redibujó (al final de paint). */
   avisar: () => void;
+  /** Avisa a la sección Tanda (Svelte) que el contenido de la tanda cambió. */
+  avisarTanda: () => void;
 };

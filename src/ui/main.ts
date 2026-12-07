@@ -5,6 +5,7 @@ import { mount, flushSync } from 'svelte';
 import App from './App.svelte';
 import { ui, guardarUI, vistas } from './estado.svelte';
 import { conectar, avisar } from './panel/contexto.svelte';
+import { avisarTanda } from './panel/tanda.svelte';
 
 window.PVA_UI = {
   estado: ui,
@@ -12,6 +13,7 @@ window.PVA_UI = {
   ponerVista(n, url) { vistas[n] = url; flushSync(); },
   conectar,
   avisar,
+  avisarTanda,
 };
 
 mount(App, { target: document.body, anchor: document.currentScript ?? undefined });

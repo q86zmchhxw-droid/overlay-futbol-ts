@@ -23,6 +23,15 @@ PVA_UI.conectar({
   fijarConfig: lockSync,
   conexion: () => ({ sync: SY, ack: CXACK, desde: CX_T0, claves: SYNC_KEYS, red: CXRED.resumen, obs: MST, servidores: conn ? conn.brokers() : [] }),
   reenviarTodo: resendAll,
+  musica: () => ({ orden: MUORD, rtt: conn ? conn.rtt() : -1, enLinea: online }),
+  ordenMusica: (seq, conAviso = true) => { if (conAviso) muOrden(seq); else MUP[seq] = performance.now(); },
+  avisarSiFaltaEnOBS: (t, bloques) => { try { obsWarn(t, bloques); } catch (e) { /* sin datos de OBS */ } },
+  publicarTanda: alTiro => tdPublish(alTiro),
+  reemplazarTanda: t => { TT = t; tdPublish(true); },
+  revisarBloque: tdReview,
+  terminarRevision: tdReviewEnd,
+  revision: () => TD_REV,
+  elegirDeBiblioteca: bibPick,
   previsualizar: pvSend,
   revisionTanda: () => {
     if (!TD_REV || !TT) return null;

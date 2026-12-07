@@ -30,7 +30,7 @@ const conn = connectRoom(room!, {
   onTanda: (t, at) => {
     if (!t) return; tdSeen = true;
     if (!remoteWins('tanda', at)) {   // lo de este equipo es más nuevo: se conserva y se reenvía
-      if (!TT) { const l = loadLocal(); TT = TND_useProf(TND_fix(l && l.tanda ? l.tanda : t), tdProf); tdPaintAll(); }
+      if (!TT) { const l = loadLocal(); TT = TND_useProf(TND_fix(l && l.tanda ? l.tanda : t), tdProfActual()); tdPaintAll(); }
       resend('tanda'); return;
     }
     tdOnRemote(t);
@@ -58,7 +58,7 @@ if (conn) conn.onConnect(() => setTimeout(() => {
       toast('Se recuperaron los datos guardados en este navegador', true);
     } else { conn.publishState(S); conn.publishLogos(L); }   // sala nueva: valores iniciales
   }
-  if (!TT) { const local = loadLocal(); TT = TND_useProf(TND_fix(local && local.tanda ? local.tanda : TND_EX()), tdProf); tdPublish(true); tdPaintAll(); }   // tanda: copia local o ejemplo
+  if (!TT) { const local = loadLocal(); TT = TND_useProf(TND_fix(local && local.tanda ? local.tanda : TND_EX()), tdProfActual()); tdPublish(true); tdPaintAll(); }   // tanda: copia local o ejemplo
   else if (!tdSeen) tdPublish(true);   // el servidor no tenía la tanda: se envía la de este equipo
 }, 1500));
 

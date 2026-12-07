@@ -30,20 +30,7 @@ function resendAll() {
   toast('Todo reenviado a OBS');
 }
 if (new URLSearchParams(location.search).has('debug')) { window.__S = () => S; window.__commit = commit; window.__TT = () => TT; window.__L = () => L; window.__LIB = () => LIB; }   // solo para pruebas
-setInterval(() => {
-  if (!S) return;
-  const m = muM();
-  if (m.on && musPos(m, now()).ended) { m.on = false; commit(); return; }   // modo completo: terminó el tema
-  // música de la tanda: el medidor del panel baja igual que OBS, y al terminar el desvanecido se apaga
-  const tl = musTandaLevel(m, S.tanda, TT, now()), F = Math.max(1, +m.fade || 4);
-  try { MUE.setTandaLevel(tl, tl === 0 && S.tanda && !S.tanda.on ? F : 0); } catch (e) {}
-  if (m.on && m.byTanda && tl === 0) {
-    if (!muOffAt) muOffAt = Date.now() + (S.tanda && !S.tanda.on && muPrevTl > 0.05 ? F * 1000 + 600 : 600);   // si ya venía desvanecida (fin de la tanda), se apaga enseguida
-    else if (Date.now() > muOffAt) { muOffAt = 0; m.on = false; m.byTanda = 0; commit(); return; }
-  } else muOffAt = 0;
-  muPrevTl = tl;
-  try { muPaintProg(); muPaintSt(); } catch (e) {}
-}, 250);
+// (fin del tema, nivel de la tanda y apagado automático de la música: src/ui/secciones/Musica.svelte)
 
 [['pv', 'pvf'], ['pv2', 'pvf2']].forEach(([a, b]) => { const pv = $(a), fr = $(b); new ResizeObserver(() => fr.style.transform = `scale(${pv.clientWidth / 1920})`).observe(pv); });
 paint();

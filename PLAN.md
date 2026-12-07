@@ -73,7 +73,7 @@ Ya no queda ningún archivo con `@ts-nocheck`.
 |---|---|---|
 | S1 | Herramientas: Svelte 5 + Vite → `js/ui.js`; revisión de tipos con svelte-check (`herramientas/revisar-svelte/`, usa TypeScript 6) en cada compilación y en GitHub Actions | ✅ |
 | S2 | Toda la página del panel en componentes; pestañas, secciones plegables, vistas previas y modo noche/día en Svelte | ✅ |
-| S3 | Lógica de cada sección en su componente (ver abajo) | ✅ 19 de 21 · faltan Tanda y Música |
+| S3 | Lógica de cada sección en su componente (ver abajo) | ✅ 21 de 21 |
 | S4 | Overlay de OBS: un componente Svelte por gráfico (`src/ui-overlay/` → `js/overlay-ui.js`, 12 KB comprimido, carga igual de rápido). El dibujo en vivo y las animaciones siguen en `src/overlay/` (TypeScript directo, por rendimiento en OBS) | ✅ |
 
 #### S3: cómo está hecho
@@ -82,12 +82,15 @@ Ya no queda ningún archivo con `@ts-nocheck`.
   Cada sección en Svelte usa **solo** ese contexto: no depende de nombres internos de otras secciones.
 - `src/ui/panel/contexto.svelte.ts`: `estado()` entrega una copia del estado por cada redibujo (reactiva: la pantalla
   se actualiza sola) y `cambiar(f)` cambia el estado real y lo envía.
-- Ya en Svelte (lógica + marcado): Equipos, Formaciones, Holograma, Textos, Colores · Mostrar en pantalla (con su
-  pre-visualización), Marcador, Cronómetro, Goleadores, Penales, Campeón · Biblioteca (Datos, Logos, Imágenes, Videos) ·
-  Conexión con OBS (+ indicador de la cabecera), Sala y links, Respaldo, Rendimiento.
+- Las 21 secciones están en Svelte con su lógica: Equipos, Formaciones, Holograma, Textos, Colores · Mostrar en
+  pantalla (con su pre-visualización), Marcador, Cronómetro, Goleadores, Penales, Campeón · Tanda (perfiles, control,
+  lista con arrastre, editor, plantillas, reparto del tiempo, General) · Música (temas, motor local, medidor, apagado
+  automático) · Biblioteca (Datos, Logos, Imágenes, Videos) · Conexión con OBS (+ indicador de la cabecera), Sala y
+  links, Respaldo, Rendimiento.
 - Se eliminó `paintPanel` (la función que redibujaba todo el panel a mano).
-- Quedan en `src/panel/`: Tanda y Música (las más grandes), y la base compartida: sincronización con los servidores,
-  guardado local, bloqueo "Partido en curso", resúmenes de los títulos, canal de la pre-visualización y sugerencias de {llaves}.
+- Quedan en `src/panel/` solo las bases compartidas: sincronización con los servidores, guardado local, bloqueo
+  "Partido en curso", resúmenes de los títulos, canal de la pre-visualización, sugerencias de {llaves}, el contenido
+  de la tanda y su envío a OBS (lo usan también el respaldo y las paletas) y los datos de música que llegan de OBS.
 - Orden de carga: código común (`js/comun/`) → interfaz Svelte (`js/ui.js`) → resto del panel (`js/panel.js`).
 
 Corrección: en modo día, el nombre de la pestaña activa salía en blanco sobre blanco.

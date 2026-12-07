@@ -31,7 +31,7 @@ function applyBackup(data, mergeLib) {
   S = st; lockSync();   // un respaldo cargado a propósito pasa a ser la configuración vigente
   L = Object.assign({}, DEFAULT_LOGOS, data.logos || {});
   LIB = mergeLib ? Object.assign({}, LIB, data.rosters || {}) : Object.assign({}, data.rosters || {}, LIB);
-  if (data.tanda) TT = TND_useProf(TND_fix(JSON.parse(JSON.stringify(data.tanda))), tdProf);
+  if (data.tanda) TT = TND_useProf(TND_fix(JSON.parse(JSON.stringify(data.tanda))), tdProfActual());
   if (conn) { conn.publishState(S); conn.publishLogos(L); conn.publishRosters(LIB); if (TT) conn.publishTanda(TT); }
   saveLocal(); paint(); tdPaintAll();
 }

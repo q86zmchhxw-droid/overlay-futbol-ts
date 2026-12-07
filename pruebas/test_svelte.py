@@ -93,6 +93,23 @@ async def main():
         ok('Holograma: mover una fila reordena también las categorías del panel', orden == 'path,staff,scorers', orden)
         await cp.click('[data-hrmv="staff,1"]'); await cp.wait_for_timeout(200)
 
+        # ---- Tanda y Música (S3, últimas secciones) ----
+        await cp.click('[data-tab="tanda"]'); await cp.wait_for_timeout(300)
+        await cp.click('#tdProfs [data-tdprof="ent"]'); await cp.wait_for_timeout(400)   # (arriba quedó guardado "Comienzo")
+        n_ent = await cp.locator('#tdList .bl').count()
+        await cp.click('#tdProfs [data-tdprof="ini"]'); await cp.wait_for_timeout(400)
+        n_ini = await cp.locator('#tdList .bl').count()
+        ok('Tanda: cambiar de perfil cambia la lista de bloques', n_ent > 0 and n_ini > 0 and n_ini != n_ent and 'on' in (await cp.get_attribute('[data-tdprof="ini"]', 'class')).split(), (n_ent, n_ini))
+        await cp.click('#tdProfs [data-tdprof="ent"]'); await cp.wait_for_timeout(300)
+        await cp.click('#tdk [data-tds="ed"]'); await cp.wait_for_timeout(200)
+        await cp.fill('#tdLabel', 'Bloque de prueba'); await cp.wait_for_timeout(400)
+        ok('Tanda: el nombre editado aparece en la lista y en el selector', 'Bloque de prueba' in await cp.inner_text('#tdList .bl:nth-child(1) .nm') and 'Bloque de prueba' in await cp.inner_text('#tdSel'))
+        await cp.click('#tdk [data-tds="ctl"]'); await cp.wait_for_timeout(200)
+        await cp.click('[data-tab="musica"]'); await cp.wait_for_timeout(300)
+        await cp.click('#muPlay'); await cp.wait_for_timeout(500)
+        ok('Música: Reproducir cambia a Detener y marca la pestaña', await cp.inner_text('#muPlay') == '⏹ Detener' and 'air' in (await cp.get_attribute('[data-tab="musica"]', 'class')).split())
+        await cp.click('#muPlay'); await cp.wait_for_timeout(400)
+
         # ---- overlay de OBS en Svelte (etapa S4) ----
         ids = await ov.evaluate("[...document.body.children].filter(e=>e.tagName!=='SCRIPT').map(e=>e.id).join()")
         ok('Overlay: los gráficos los dibuja Svelte, en el mismo orden de siempre', ids.startswith('bug,cardNote,goal,intro,result,hg,fans,champ,lineup,pens,nosala,tanda,wipe,np'), ids)

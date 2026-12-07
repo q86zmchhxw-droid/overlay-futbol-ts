@@ -39,10 +39,26 @@ interface ContextoPanel {
   revisionTanda(): string | null;
   /** Tanda comercial (bloques de los tres perfiles), o null si aún no llega. */
   readonly TT: Tanda | null;
+  /** Envía la tanda a OBS (agrupado mientras se escribe; alTiro = de inmediato) y la guarda. */
+  publicarTanda(alTiro?: boolean): void;
+  /** Reemplaza toda la tanda (p. ej. "Restablecer al ejemplo") y la envía. */
+  reemplazarTanda(t: Tanda): void;
+  /** Revisión de un bloque solo en la pre-visualización (tanda apagada). */
+  revisarBloque(i: number): void;
+  terminarRevision(): void;
+  revision(): { i: number; id: string } | null;
+  /** Selector de imagen de la Biblioteca (📚). */
+  elegirDeBiblioteca(boton: HTMLElement, alElegir: (src: string) => void): void;
   /** Biblioteca de listas guardadas (planteles, once y suplentes, cuerpo técnico). Se cambia directamente. */
   readonly LIB: Planteles;
   /** Envía la biblioteca de listas y redibuja. */
   publicarListas(): void;
+  /** Música: texto de la última orden ("OBS sonó en … ms"), tiempo de respuesta de este panel y si tiene conexión. */
+  musica(): { orden: string; rtt: number; enLinea: boolean };
+  /** Registra una orden de música (para medir cuánto tarda OBS en sonar); conAviso: muestra "esperando a OBS". */
+  ordenMusica(seq: number, conAviso?: boolean): void;
+  /** Avisa (sin bloquear) si a OBS le falta descargar ese tema o los videos de esos bloques. */
+  avisarSiFaltaEnOBS(tema: string | null, bloques?: BloqueTanda[]): void;
   /** Datos de la conexión con OBS (para el indicador de la cabecera y Sistema → Conexión con OBS). */
   conexion(): DatosConexion;
   /** Vuelve a enviar marcador, logos, planteles y tanda. */
