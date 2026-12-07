@@ -1,6 +1,7 @@
 <!-- Biblioteca de logos: equipos (tipo "eq") o asociaciones y torneos (tipo "tor"). Cada una se guarda aparte.
      Los equipos y el torneo HEREDAN de aquí: cambiar la imagen de un logo lo cambia en todas partes. -->
 <script lang="ts">
+  import { confirmar } from '../panel/confirmacion.svelte';
   import { estado, panel, cadaSegundo, seguir, cambiar } from '../panel/contexto.svelte';
   import { reducirImagen } from '../panel/util';
   import { nombreArchivo, usoTxt } from '../panel/biblioteca';
@@ -36,10 +37,10 @@
     try { const u = await reducirImagen(f, tipo === 'eq' ? 300 : 240, 'webp'); const y = lista(c.L).find(z => z.id === x.id); if (y) { y.src = u; publicar(c); c.toast(`Imagen de "${y.n}" cambiada: se actualiza donde se usa`, true); } }
     catch { c.toast('No se pudo leer esa imagen'); }
   }
-  function borrar(x: LogoBib): void {
+  async function borrar(x: LogoBib): Promise<void> {
     const c = panel(); if (!c) return;
     const us = BibliotecaRecursos.usosDeLogo(x.src, c.S, c.L, c.TT);
-    if (us.length && !confirm(`El logo "${x.n}" está en uso:\n· ${us.join('\n· ')}\n\nSi lo borras, ${tipo === 'eq' ? 'ese equipo vuelve a buscar su logo por nombre' : 'el torneo vuelve al logo de omisión'}. ¿Borrarlo de la Biblioteca?`)) return;
+    if (us.length && !await confirmar(`El logo "${x.n}" está en uso:\n· ${us.join('\n· ')}\n\nSi lo borras, ${tipo === 'eq' ? 'ese equipo vuelve a buscar su logo por nombre' : 'el torneo vuelve al logo de omisión'}. ¿Borrarlo de la Biblioteca?`, { si: 'Borrar' })) return;
     const L = lista(c.L), i = L.findIndex(z => z.id === x.id); if (i < 0) return;
     L.splice(i, 1); publicar(c);
     cambiar(S => {

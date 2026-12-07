@@ -1,0 +1,28 @@
+# Prueba en WebKit (motor de Safari / iPhone) después de cada cambio. No bloquea la publicación: si falla, se ve en la pestaña Actions.
+name: Pruebas WebKit
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm install --no-audit --no-fund
+      - run: npm install --no-audit --no-fund --prefix herramientas/revisar-svelte
+      - run: node herramientas/compilar.mjs
+      - run: pip install playwright==1.63.0 && python -m playwright install --with-deps webkit
+      - run: |
+          python3 pruebas/rangeserver.py "$PWD" 8766 &
+          sleep 2
+          python3 pruebas/test_webkit.py

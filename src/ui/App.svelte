@@ -8,6 +8,8 @@
   import Pestanas from './componentes/Pestanas.svelte';
   import Seccion from './componentes/Seccion.svelte';
   import AvisoBloqueo from './componentes/AvisoBloqueo.svelte';
+  import Confirmacion from './componentes/Confirmacion.svelte';
+  import Deshacer from './componentes/Deshacer.svelte';
   import VistasPrevias from './componentes/VistasPrevias.svelte';
   import VivoConsola from './disenos/VivoConsola.svelte';
   import VivoTactil from './disenos/VivoTactil.svelte';
@@ -54,3 +56,5 @@
   </div>
   {#if activo === 'tactil'}<NavInferior />{/if}
 </main>
+<Confirmacion />
+<Deshacer />

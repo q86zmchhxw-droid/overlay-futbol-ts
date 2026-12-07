@@ -19,4 +19,6 @@ declare const PVA_UI: {
   avisar: () => void;
   /** Avisa a la sección Tanda (Svelte) que el contenido de la tanda cambió. */
   avisarTanda: () => void;
+  /** Confirmación propia del panel (en lugar de confirm()). */
+  confirmar: (texto: string, op?: { si?: string; no?: string; peligro?: boolean }) => Promise<boolean>;
 };

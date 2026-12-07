@@ -1,7 +1,7 @@
 // Animaciones de tarjeta y gol, y el reloj del marcador.
 // Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
-let cardTimer;
-function playCard(ev) {
+let cardTimer: ReturnType<typeof setTimeout> | undefined;
+function playCard(ev: { team: number; type: string }) {
   const n = $('cardNote'), t = ev.team === 2 ? S!.team2 : S!.team1;
   n.classList.toggle('red', ev.type === 'red');
   $('cardTxt').textContent = ev.type === 'red' ? 'TARJETA ROJA' : 'TARJETA AMARILLA';
@@ -10,8 +10,8 @@ function playCard(ev) {
   clearTimeout(cardTimer); cardTimer = setTimeout(() => { n.classList.add('hidden'); n.classList.remove('play'); }, 4900);
 }
 
-let goalTimer;
-function playGoal(team) {
+let goalTimer: ReturnType<typeof setTimeout> | undefined;
+function playGoal(team: number) {
   const t = team === 2 ? S!.team2 : S!.team1, g = $('goal');
   $('goalLogo').src = teamLogo(S, L, team === 2 ? 2 : 1);
   $('goalName').textContent = t.name;

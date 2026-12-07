@@ -1,8 +1,8 @@
 // Vista de la formación titular.
 // Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
-function paintLineup(n) {
-  const t = S!['team' + n], el = $('lineup'), pitch = S!.lineupMode === 'pitch';
-  $('luLogo').src = teamLogo(S, L, n); $('luName').textContent = t.name;
+function paintLineup(n: number) {
+  const t = eqS(n), el = $('lineup'), pitch = S!.lineupMode === 'pitch';
+  $('luLogo').src = teamLogo(S, L, n as Lado); $('luName').textContent = t.name;
   el.classList.toggle('pm', pitch); el.classList.toggle('kit-qui', t.kit === 'qui');
   const X = xiLines(t);
   const flat = XI_KEYS.flatMap(k => X[k].filter(p => p.name).map(p => Object.assign({ pos: XI_POS[k] }, p)));

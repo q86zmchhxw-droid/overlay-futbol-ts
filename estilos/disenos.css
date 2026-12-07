@@ -142,3 +142,5 @@ main.dz-modo-tactil .uibar button { display:none; }
 :root[data-tema="dia"] .dz-seg button:not(.on):not(.warn), :root[data-tema="dia"] .dz-cont button { background:#fff; color:#111; }
 :root[data-tema="dia"] .dz-seg button.on { background:var(--dz-on); border-color:#06602a; color:#fff; }
 :root[data-tema="dia"] .dz-seg button.warn { background:var(--dz-rojo); color:#fff; }
+/* Táctil: "Desliza para lanzar la tanda" siempre a mano, justo sobre la barra inferior */
+main.dz-modo-tactil .dz-desliza { position:sticky; bottom:calc(78px + env(safe-area-inset-bottom)); z-index:45; box-shadow:0 -6px 16px rgba(0,0,0,.25); }

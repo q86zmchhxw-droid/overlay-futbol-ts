@@ -5,7 +5,7 @@
     "outDir": "../../js/overlay",
     "rootDir": ".",
     "tsBuildInfoFile": "../../.build/overlay.tsbuildinfo",
-    "noImplicitAny": false
+    "noImplicitAny": true
   },
   "include": [
     "*.ts",

@@ -2,11 +2,12 @@
 <script lang="ts">
   import { cambiar, panel } from '../panel/contexto.svelte';
   import { vistaConexion } from '../panel/conexion.svelte';
+  import { confirmar } from '../panel/confirmacion.svelte';
   const v = $derived(vistaConexion());
   // resumen en el título de la sección
   $effect(() => { if (!v) return; const e = document.getElementById('sum-conexion'); if (e && e.textContent !== v.boton.txt) e.textContent = v.boton.txt; });
-  function borrarDisco(): void {
-    if (!confirm('¿Borrar los archivos guardados en el computador de OBS y volver a descargarlos?\n\nEl overlay de OBS se recargará (tarda unos segundos). Tus datos del panel NO se borran.')) return;
+  async function borrarDisco(): Promise<void> {
+    if (!await confirmar('¿Borrar los archivos guardados en el computador de OBS y volver a descargarlos?\n\nEl overlay de OBS se recargará (tarda unos segundos). Tus datos del panel NO se borran.', { si: '🗑 Borrar y descargar' })) return;
     cambiar((S, c) => { S.sys = Object.assign({}, S.sys, { purge: Date.now() }); c.toast('Orden enviada a OBS'); });
   }
 </script>

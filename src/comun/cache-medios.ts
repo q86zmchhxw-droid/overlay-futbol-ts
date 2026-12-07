@@ -60,16 +60,19 @@ type CajaPromo = HTMLElement & { _init?: boolean; _k?: number };
 /**
  * Reproduce (play = true) o pausa los videos de un bloque de la tanda:
  * · video a pantalla completa: parte desde el inicio cada vez que sale al aire, recién con el primer cuadro listo;
+ *   si el bloque ya venía al aire (OBS se recargó a mitad), sigue desde el segundo que corresponde (desde);
  * · pantalla inclinada de la autopromoción: dos reproductores alternados en secuencia y bucle (sin cortes negros).
  */
-function TND_vid(e: Element | null, play: boolean): void {
+function TND_vid(e: Element | null, play: boolean, desde = 0): void {
   const cv = e && e.querySelector<VideoClip>('video.clipv');
   if (cv) {
-    if (!play) { cv.pause(); cv._go = 0; return; }
+    if (!play) { cv.pause(); cv._go = (cv._go || 0) + 1; return; }   // invalida un arranque pendiente (no vuelve a 0: si no, el próximo arranque se confunde con el anterior y el video queda detenido)
     const t0 = performance.now(), my = cv._go = (cv._go || 0) + 1;
     const go = () => {
       if (cv._go !== my || cv._went === my) return; cv._went = my;
-      try { cv.currentTime = 0; } catch (x) { /* aún sin datos */ }
+      // desde > 1 s: el bloque ya estaba al aire (p. ej. OBS se recargó); se retoma donde iba (si el video es más corto, desde el inicio)
+      const d = desde > 1 && isFinite(cv.duration) && desde + (performance.now() - t0) / 1000 < cv.duration - .5 ? desde + (performance.now() - t0) / 1000 : 0;
+      try { cv.currentTime = d; } catch (x) { /* aún sin datos */ }
       cv.play().catch(() => {});
       TND_MEDIA.last = { clip: nombreVideo(cv.dataset.src || ''), ms: Math.round(performance.now() - t0) };
     };

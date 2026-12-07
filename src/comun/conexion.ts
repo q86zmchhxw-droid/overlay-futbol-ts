@@ -49,6 +49,18 @@ interface Mensaje { sentAt?: number; from?: string; mid?: string; [k: string]: u
 
 /** ¿Es un objeto simple (no lista, no null)? */
 function esObjeto(v: unknown): v is Record<string, any> { return !!v && typeof v === 'object' && !Array.isArray(v); }   // eslint-disable-line @typescript-eslint/no-explicit-any
+/** Límites de lo que llega por la red: textos (las imágenes data:image pueden ser más largas), listas y profundidad. */
+const LIM_TEXTO = 20000, LIM_IMAGEN = 3 * 1024 * 1024, LIM_LISTA = 500, LIM_NIVELES = 10;
+/** Copia recortada a los límites (textos, listas y niveles); lo demás pasa igual. */
+function limitarDatos(v: unknown, nivel = 0): unknown {
+  if (typeof v === 'string') return v.length <= (v.startsWith('data:image/') ? LIM_IMAGEN : LIM_TEXTO) ? v : v.slice(0, LIM_TEXTO);
+  if (!v || typeof v !== 'object') return v;
+  if (nivel >= LIM_NIVELES) return Array.isArray(v) ? [] : {};
+  if (Array.isArray(v)) return v.slice(0, LIM_LISTA).map(x => limitarDatos(x, nivel + 1));
+  const o: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, 2000)) o[k] = limitarDatos(x, nivel + 1);
+  return o;
+}
 /** Biblioteca de logos recibida: solo elementos con id, nombre y dirección de texto (máx. 100). */
 function logosValidos(v: unknown): LogoBib[] {
   if (!Array.isArray(v)) return [];
@@ -152,6 +164,7 @@ class Conexion {
     if (raw.length > Conexion.MAX_MENSAJE) return;   // seguridad: un mensaje enorme podría colgar la página
     try { data = JSON.parse(raw, Conexion.sinClavesPeligrosas); } catch (e) { return; }
     if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+    data = limitarDatos(data) as Mensaje;   // textos, listas y niveles dentro de límites razonables
     const sub = topic.slice(this.base.length);
     if (sub === '/ping/' + this.me) {
       b.lastPong = Date.now(); b.rtt = Math.max(0, Date.now() - ((data.t as number) || Date.now()));

@@ -3,36 +3,39 @@
 import { cambiar, panel } from './contexto.svelte';
 import { equipo } from './util';
 import { presionar, pre, alAire, BOTONES, cancelarPrevio } from './previsualizacion.svelte';
+import { conDeshacer } from './deshacer.svelte';
+const nom = (n: Lado): string => { const c = panel(); return c ? equipo(c.S, n).abbr || equipo(c.S, n).name : ''; };
 
 // ---- marcador ----
 /** + / − sin animación. */
-export function sumar(n: Lado, d: number): void { cambiar(S => { const t = equipo(S, n); t.score = Math.max(0, t.score + d); }); }
+export function sumar(n: Lado, d: number): void { conDeshacer(`${d > 0 ? '+' : '−'} gol ${nom(n)}`, () => cambiar(S => { const t = equipo(S, n); t.score = Math.max(0, t.score + d); })); }
 /** ¡GOL!: suma 1, lanza la animación y anota el minuto del cronómetro (12:30 → 12'). */
 export function gol(n: Lado): void {
-  cambiar(S => {
+  conDeshacer(`¡GOL! ${nom(n)}`, () => cambiar(S => {
     const t = equipo(S, n); t.score++; S.goal = { team: n, id: Date.now() };
     (t.goals = t.goals || []).push({ min: String(Math.max(1, Math.floor(clockMs(S.clock) / 60000))), name: '' });
-  });
+  }));
 }
 /** Tarjeta amarilla o roja (+1 lanza el aviso flotante en el overlay). */
 export function tarjeta(n: Lado, tipo: 'yellow' | 'red', d: number): void {
-  cambiar(S => {
+  conDeshacer(`${d > 0 ? '' : 'Quitar '}tarjeta ${tipo === 'yellow' ? 'amarilla' : 'roja'} ${nom(n)}`, () => cambiar(S => {
     const t = equipo(S, n); t[tipo] = Math.max(0, (t[tipo] || 0) + d);
     if (d > 0) S.cardEv = { team: n, type: tipo, id: Date.now() };
-  });
+  }));
 }
 
 // ---- cronómetro ----
 /** Iniciar / pausar. Al iniciar se bloquea Pre-partido ("Partido en curso"). */
 export function relojIniciarPausar(): void {
-  cambiar((S, c) => {
+  const c0 = panel(); const corre = !!c0?.S.clock.running;
+  conDeshacer(corre ? 'Reloj pausado' : 'Reloj iniciado', () => cambiar((S, c) => {
     const r = S.clock;
     if (r.running) { r.baseMs = clockMs(r); r.running = false; } else { r.startedAt = c.ahora(); r.running = true; }
     if (r.running && !c.bloqueado() && !c.sinBloqueo) { c.bloquear(true, '🔒 Partido en curso: Pre-partido bloqueado para evitar cambios por error'); return false; }
-  });
+  }));
 }
 /** Suma o resta segundos al reloj. */
-export function relojAjustar(seg: number): void { cambiar((S, c) => { const r = S.clock; r.baseMs = Math.max(0, clockMs(r) + seg * 1000); r.startedAt = c.ahora(); }); }
+export function relojAjustar(seg: number): void { conDeshacer(`Reloj ${seg > 0 ? '+' : '−'}${Math.abs(seg) >= 60 ? Math.abs(seg) / 60 + ' min' : Math.abs(seg) + ' s'}`, () => cambiar((S, c) => { const r = S.clock; r.baseMs = Math.max(0, clockMs(r) + seg * 1000); r.startedAt = c.ahora(); })); }
 
 // ---- gráficos en pantalla ----
 /** Teclas de los gráficos, en el orden de la consola. */
@@ -58,7 +61,7 @@ export function sacarTodo(): void {
   const c = panel(); if (!c) return;
   const habia = Object.keys(BOTONES).some(id => id !== 'tBug' && alAire(c.S, id));
   cancelarPrevio();
-  cambiar(S => { if (!habia) return false; S.show = Object.assign({}, S.show, { intro: false, half: false, result: false, pens: false, lineup: 0, holo: 0, champ: 0 }); });
+  conDeshacer('Sacar todo', () => cambiar(S => { if (!habia) return false; S.show = Object.assign({}, S.show, { intro: false, half: false, result: false, pens: false, lineup: 0, holo: 0, champ: 0 }); }));
 }
 
 // ---- música ----
@@ -80,6 +83,6 @@ export function musicaHablar(): void { cambiar(S => { const m = musicaDe(S); m.d
 // ---- periodo y tiempo agregado ----
 export const PERIODOS = [['1T', '1T'], ['ET', 'Entretiempo'], ['2T', '2T'], ['FINAL', 'Final']] as const;
 /** Cambia el periodo que muestra el marcador (1T, ET, 2T, FINAL o un texto libre). */
-export function fijarPeriodo(p: string): void { cambiar(S => { if (S.period === p) return false; S.period = p; }); }
+export function fijarPeriodo(p: string): void { conDeshacer('Periodo ' + p, () => cambiar(S => { if (S.period === p) return false; S.period = p; })); }
 /** Minutos agregados (cuadro bajo el reloj); 0 = quitar. */
-export function tiempoAgregado(m: number): void { cambiar(S => { const v = Math.max(0, Math.min(30, Math.round(m))); if (S.added === v) return false; S.added = v; }); }
+export function tiempoAgregado(m: number): void { conDeshacer(m ? `Tiempo agregado +${m}` : 'Tiempo agregado quitado', () => cambiar(S => { const v = Math.max(0, Math.min(30, Math.round(m))); if (S.added === v) return false; S.added = v; })); }

@@ -27,7 +27,8 @@ function lockSet(on, msg) {
 }
 function lockAsk() {
   if (!lockOn()) return lockSet(true, '🔒 Configuración del partido bloqueada');
-  if (confirm('¿Desbloquear la configuración del partido?\n\nPodrás cambiar equipos, formaciones, holograma, textos, logos y colores durante el partido. Vuelve a bloquear con el candado cuando termines.')) lockSet(false, '🔓 Pre-partido editable');
+  PVA_UI.confirmar('¿Desbloquear la configuración del partido?\n\nPodrás cambiar equipos, formaciones, holograma, textos, logos y colores durante el partido. Vuelve a bloquear con el candado cuando termines.', { si: '🔓 Desbloquear', peligro: false })
+    .then(si => { if (si) lockSet(false, '🔓 Pre-partido editable'); });
 }
 function lockPaint() {
   const on = lockOn();

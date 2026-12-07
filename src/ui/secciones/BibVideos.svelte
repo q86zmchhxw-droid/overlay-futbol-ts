@@ -1,6 +1,7 @@
 <!-- Biblioteca → Videos: videos propios para la tanda. Se suben al repositorio de GitHub con una llave
      guardada solo en este navegador; OBS los descarga y guarda solo. -->
 <script lang="ts">
+  import { confirmar } from '../panel/confirmacion.svelte';
   import { estado, cambiar, panel } from '../panel/contexto.svelte';
   import { videosBib, nombreArchivo } from '../panel/biblioteca';
   const S = $derived(estado());
@@ -50,13 +51,13 @@
       estadoSubida = `✔ ${nombre} subido. Estará disponible en 1–2 minutos (GitHub publica el cambio); OBS lo descargará solo.`;
     } catch (er) { estadoSubida = '⚠ No se pudo subir: ' + ((er as Error).message || er); }
   }
-  function quitar(i: number): void {
+  async function quitar(i: number): Promise<void> {
     const c = panel(); if (!c) return;
     const v = videosBib(c.S)[i]; if (!v) return;
     const k = 'u_' + v.id, usos: string[] = [], T0 = c.TT;
     if (T0) for (const [p, n] of TND_PROFS) (T0.profiles[p].blocks || []).forEach((b, j) => { if (b.type === 'vUser' && b.clip === k) usos.push(`Tanda ${n} · bloque ${j + 1}`); });
-    if (!confirm(`¿Quitar "${v.nombre}" de la Biblioteca?${usos.length ? '\n\nSe usa en:\n· ' + usos.join('\n· ') + '\n(esos bloques quedarán sin video)' : ''}\n\nEl archivo queda en tu repositorio de GitHub.`)) return;
-    cambiar(S => { videosBib(S).splice(i, 1); });
+    if (!await confirmar(`¿Quitar "${v.nombre}" de la Biblioteca?${usos.length ? '\n\nSe usa en:\n· ' + usos.join('\n· ') + '\n(esos bloques quedarán sin video)' : ''}\n\nEl archivo queda en tu repositorio de GitHub.`, { si: 'Quitar' })) return;
+    cambiar(S => { const L = videosBib(S), j = L.findIndex(z => z.id === v.id); if (j < 0) return false; L.splice(j, 1); });   // (por id: la lista pudo cambiar mientras se confirmaba)
   }
 </script>
 

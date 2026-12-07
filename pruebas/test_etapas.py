@@ -50,13 +50,15 @@ async def main():
         await ov.wait_for_timeout(1200)
         bug = (await ov.inner_text('#bug')).upper()
         ok('Bloqueo: OBS nunca recibe el cambio bloqueado', 'CAMBIO POR ERROR' not in bug and '3' in bug, bug[:80])
-        await cp.click('#lockBtn'); await W(800)   # confirm() se acepta
+        await cp.click('#lockBtn'); await W(300)
+        ok('Bloqueo: quitar el candado pide confirmación con la ventana propia del panel', await cp.locator('.dlgbox').count() == 1 and 'Desbloquear' in await cp.inner_text('.dlgbox'))
+        await cp.click('#dlgSi'); await W(600)
         ok('Bloqueo: el candado se quita (con confirmación)', await cp.evaluate("__S().lock.on===false && !document.body.classList.contains('locked')"))
         await cp.evaluate("(()=>{const S=__S(); S.subtitle='COPA CORREGIDA'; __commit();})()"); await W(500)
         ok('Bloqueo: sin candado la configuración se puede cambiar', await cp.evaluate("__S().subtitle==='COPA CORREGIDA'"))
         await cp.click('#lockBtn'); await W(500)
         ok('Bloqueo: se vuelve a poner con un toque', await cp.evaluate("__S().lock.on===true"))
-        await cp.click('#lockBtn'); await W(500)
+        await cp.click('#lockBtn'); await W(300); await cp.click('#dlgSi'); await W(500)
         await cp.click('#startStop'); await W(300)
 
         # ---------- Etapa 7: Biblioteca ----------

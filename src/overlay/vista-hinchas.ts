@@ -1,12 +1,16 @@
 // Vista de los hinchas animados junto a la formación.
 // Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
 // ---- hinchas: 6 del equipo cuya formación se muestra (3 a cada lado de la tarjeta) ----
-const FAN_KIT = {
+/** Colores de los hinchas por camiseta. */
+interface KitHincha { base: string[]; trim: string; cross: boolean; chant: string }
+const FAN_KIT: Record<string, KitHincha> = {
 qui:  { base: ['#3468D6', '#1E4FB8', '#123784'], trim: '#F2DA45', cross: true, chant: '¡AGUANTE QUILLOTA!' },
 aflp: { base: ['#FFE45C', '#FFD21F', '#D9A800'], trim: '#1E8E3E', cross: false, chant: 'LEPELEPELE!' }
 };
 // Seis hinchas distintos (sexo, edad, rasgos): tres a la izquierda y tres a la derecha
-const FANS = [
+/** Un hincha: rasgos y posición. */
+interface Hincha { id: string; skin: string; hair: string; hairC: string; male: number; age: string; beard?: string; glasses?: number; earring?: number; paint?: number; prop: string; s: number; x: number; jump: number }
+const FANS: Hincha[] = [
 { id: 'abuelo',  skin: '#E8B98F', hair: 'bald',  hairC: '#d9d9d9', male: 1, age: 'senior', beard: 'mustache', glasses: 1, prop: 'clap',  s: 1.0,  x: 20,  jump: 0 },
 { id: 'nina',    skin: '#8D5A3B', hair: 'pony',  hairC: '#1c1410', male: 0, age: 'kid',    paint: 1, prop: 'wave',  s: .74, x: 235, jump: 1 },
 { id: 'joven',   skin: '#C68A5E', hair: 'cap',   hairC: '#2a1a10', male: 1, age: 'adult',  beard: 'stubble', prop: 'flag', s: 1.04, x: 395, jump: 0 },
@@ -14,12 +18,12 @@ const FANS = [
 { id: 'chica',   skin: '#B9784F', hair: 'curly', hairC: '#3a2216', male: 0, age: 'teen',   earring: 1, paint: 1, prop: 'pump', s: .9, x: 255, jump: 1 },
 { id: 'papa',    skin: '#6E4129', hair: 'short', hairC: '#0f0b08', male: 1, age: 'adult',  beard: 'full', prop: 'wave', s: 1.06, x: 420, jump: 0 }
 ];
-const fanShade = (c, f) => { const n = parseInt(c.slice(1), 16); const ch = s => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f))); return '#' + [16, 8, 0].map(s => ch(s).toString(16).padStart(2, '0')).join(''); };
+const fanShade = (c: string, f: number): string => { const n = parseInt(c.slice(1), 16); const ch = (s: number) => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f))); return '#' + [16, 8, 0].map(s => ch(s).toString(16).padStart(2, '0')).join(''); };
 let fanUid = 0;
-function fanSVG(f, k, crest) {
+function fanSVG(f: Hincha, k: KitHincha, crest: string) {
 const u = 'f' + (++fanUid), sk = f.skin, skD = fanShade(sk, .82), hc = f.hairC;
 // brazos: hombros en (92,318) y (238,318); manos según el gesto
-const P = {
+const P = ({
   wave:  { L: [[70, 250], [62, 165]], R: [[262, 250], [270, 165]], cl: ['waveL', 'waveR'] },
   clap:  { L: [[96, 238], [150, 182]], R: [[234, 238], [180, 182]], cl: ['clapL', 'clapR'] },
   flag:  { L: [[80, 380], [96, 440]], R: [[268, 245], [262, 150]], cl: ['', ''] },
@@ -28,8 +32,8 @@ const P = {
   scarf: { L: [[60, 250], [70, 160]], R: [[270, 250], [260, 160]], cl: ['', ''] },
   hold:  { L: [[60, 250], [70, 160]], R: [[270, 250], [260, 160]], cl: ['', ''] },
   pump:  { L: [[78, 380], [100, 450]], R: [[270, 248], [255, 150]], cl: ['', 'pump'] }
-}[f.prop];
-const arm = (side, pts, cl) => {
+} as Record<string, { L: number[][]; R: number[][]; cl: string[] }>)[f.prop];
+const arm = (side: 'L' | 'R', pts: number[][], cl: string) => {
   const [sx, sy] = side === 'L' ? [92, 318] : [238, 318], [e, h] = pts;
   const mx = sx + (e[0] - sx) * .45, my = sy + (e[1] - sy) * .45;
   return `<g class="arm${side} ${cl}">
@@ -65,12 +69,12 @@ const beard = f.beard === 'mustache' ? `<path d="M142 262 Q165 248 188 262 Q176 
 const ear = `<ellipse cx="109" cy="246" rx="11" ry="16" fill="${sk}" stroke="${skD}" stroke-width="2"/><ellipse cx="221" cy="246" rx="11" ry="16" fill="${sk}" stroke="${skD}" stroke-width="2"/>`;
 const earring = f.earring ? `<circle cx="109" cy="266" r="5" fill="${k.trim}"/><circle cx="221" cy="266" r="5" fill="${k.trim}"/>` : '';
 // pelo: atrás y adelante
-const back = {
+const back = ({
   pony: `<path d="M210 205 Q262 215 252 290 Q246 320 232 336 Q238 290 214 252 Z" fill="${hc}"/>`,
   bun: `<circle cx="165" cy="168" r="26" fill="${hc}"/>`,
   curly: [[110, 220], [104, 260], [112, 298], [220, 220], [226, 260], [218, 298], [130, 190], [200, 190], [165, 180]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="26" fill="${hc}"/>`).join(''),
-}[f.hair] || '';
-const front = {
+} as Record<string, string>)[f.hair] || '';
+const front = ({
   bald: `<path d="M110 235 Q108 200 122 196 L126 236 Z M220 235 Q222 200 208 196 L204 236 Z" fill="${hc}"/>`,
   pony: `<path d="M107 240 Q104 178 165 176 Q228 178 223 240 Q214 206 186 198 Q150 212 116 222 Z" fill="${hc}"/>`,
   bun: `<path d="M107 242 Q104 182 165 180 Q226 182 223 242 Q216 206 165 202 Q114 206 107 242 Z" fill="${hc}"/>`,
@@ -78,7 +82,7 @@ const front = {
   short: `<path d="M108 236 Q104 178 165 174 Q228 178 222 236 Q218 208 200 200 Q170 210 128 200 Q112 210 108 236" fill="${hc}"/>`,
   cap: `<path d="M106 226 Q106 168 165 166 Q224 168 224 226 Z" fill="${k.base[1]}"/><path d="M106 222 Q165 212 244 226 Q250 234 236 236 Q170 226 106 232 Z" fill="${fanShade(k.base[1], .7)}"/>
         <rect x="${k.cross ? 150 : 150}" y="172" width="30" height="40" rx="4" fill="${k.trim}" opacity=".95"/><path d="M108 232 Q106 250 110 256 L118 234 Z M222 232 Q224 250 220 256 L212 234 Z" fill="${hc}"/>`
-}[f.hair] || '';
+} as Record<string, string>)[f.hair] || '';
 // camiseta
 const jersey = `
   <defs><linearGradient id="${u}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${k.base[0]}"/><stop offset=".55" stop-color="${k.base[1]}"/><stop offset="1" stop-color="${k.base[2]}"/></linearGradient>
@@ -105,9 +109,9 @@ return `<svg viewBox="0 0 330 470" class="fbob${f.jump ? ' fjump' : ''}" style="
   </g></svg>`;
 }
 
-let fansTeam = 0, fansTimer, pyroTimer, flagUid = 0;
+let fansTeam = 0, fansTimer: ReturnType<typeof setTimeout> | undefined, pyroTimer: ReturnType<typeof setInterval> | undefined, flagUid = 0;
 // bandera/lienzo que flamea: el contenido se corta en franjas verticales que ondulan con desfase
-function waveFlag(x0, y0, w, h, kit, crest, text, amp, tf = .64) {
+function waveFlag(x0: number, y0: number, w: number, h: number, kit: KitHincha, crest: string, text: string, amp: number, tf = .64) {
   const id = 'wf' + (++flagUid), N = 18, sw = w / N, G = kit.trim, Y = kit.base[1];
   const cw = Math.min(h * .52, w * .19), avail = w - w * .07 - cw * 1.05, fs = Math.min(h * .42, avail / (text.length * tf));
   const content = `<g id="${id}"><rect x="0" y="0" width="${w}" height="${h}" fill="${Y}"/>
@@ -123,18 +127,18 @@ function waveFlag(x0, y0, w, h, kit, crest, text, amp, tf = .64) {
   return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${content}</defs></svg>${strips}`;
 }
 const ANIMS: Animation[] = [];
-function anim(el, kf, opt) { try { const a = el.animate(kf, opt); ANIMS.push(a); return a; } catch (e) { return null; } }
+function anim(el: Element, kf: Keyframe[], opt: KeyframeAnimationOptions) { try { const a = el.animate(kf, opt); ANIMS.push(a); return a; } catch (e) { return null; } }
 function stopAnims() { ANIMS.splice(0).forEach(a => { try { a.cancel(); } catch (e) {} }); }
-function waveStrips(root) {
+function waveStrips(root: Element) {
   if (S!.lite) return;
-  root.querySelectorAll('.fs').forEach(st => {
-    const a = +st.dataset.a, d = -(+st.dataset.d) * 1000;
+  root.querySelectorAll<HTMLElement>('.fs').forEach(st => {
+    const a = Number(st.dataset.a), d = -Number(st.dataset.d) * 1000;
     anim(st, [{ transform: `translateY(${-a}px)` }, { transform: `translateY(${a}px)` }, { transform: `translateY(${-a}px)` }], { duration: 1150, iterations: Infinity, easing: 'ease-in-out', delay: d });
-    anim(st.querySelector('.fsh'), [{ opacity: 0 }, { opacity: .17 }, { opacity: 0 }], { duration: 1150, iterations: Infinity, easing: 'ease-in-out', delay: d - 280 });
+    const fsh = st.querySelector('.fsh'); if (fsh) anim(fsh, [{ opacity: 0 }, { opacity: .17 }, { opacity: 0 }], { duration: 1150, iterations: Infinity, easing: 'ease-in-out', delay: d - 280 });
   });
 }
 // papel picado cayendo sobre un grupo de hinchas
-function confetti(box, left, width, kit, count) {
+function confetti(box: HTMLElement, left: number, width: number, kit: KitHincha, count: number) {
   const z = document.createElement('div'); z.className = 'cfz'; z.style.left = left + 'px'; z.style.width = width + 'px';
   const cols = [kit.base[1], kit.trim, '#ffffff', kit.base[0]];
   for (let i = 0; i < count; i++) {
@@ -148,7 +152,7 @@ function confetti(box, left, width, kit, count) {
   box.appendChild(z);
 }
 // fuegos artificiales sobre los hinchas (cohete que sube y estalla), alternando lados
-function startPyro(box, zone, kit) {
+function startPyro(box: HTMLElement, zone: number, kit: KitHincha) {
   const P = document.createElement('div'); P.className = 'pyro'; box.appendChild(P);
   const cols = [kit.base[1], '#ffffff', kit.trim, kit.base[0]];   // colores del equipo
   let side = 0;
@@ -170,15 +174,15 @@ function startPyro(box, zone, kit) {
   };
   clearInterval(pyroTimer); setTimeout(burst, 900); pyroTimer = setInterval(burst, 850);
 }
-function fanKit(t) { const k = FAN_KIT[t.kit] || FAN_KIT.qui; return VERDE && k.trim === '#1E8E3E' ? Object.assign({}, k, { trim: '#0B3A1C' }) : k; }
-function paintFans(n) {
-  const box = $('fans'), t = S!['team' + n], kit = fanKit(t), crest = teamLogo(S, L, n);
+function fanKit(t: Equipo): KitHincha { const k = FAN_KIT[t.kit] || FAN_KIT.qui; return VERDE && k.trim === '#1E8E3E' ? Object.assign({}, k, { trim: '#0B3A1C' }) : k; }
+function paintFans(n: number) {
+  const box = $('fans'), t = eqS(n), kit = fanKit(t), crest = teamLogo(S, L, n as Lado);
   const zone = S!.lineupMode === 'pitch' ? 430 : 550;   // ancho libre a cada lado de la tarjeta
   // orden de afuera hacia adentro: izquierda = joven con bandera, niña, abuelo · derecha = señora con bufanda, chica, papá
   const ORDER = [[2, 1, 0], [3, 4, 5]], f = zone / 550;
   const party = !!kit.chant;   // lienzos con el grito del equipo, papel picado y fuegos artificiales
   clearTimeout(fansTimer); clearInterval(pyroTimer); stopAnims(); box.classList.remove('out'); box.innerHTML = ''; fanUid = 0; flagUid = 0;
-  const placed = {};
+  const placed: Record<string, { left: number; w: number; h: number; sc: number }> = {};
   ORDER.forEach((ids, side) => ids.forEach((id, j) => {
     const fan = Object.assign({}, FANS[id], party && j !== 1 ? { prop: 'hold' } : {}), sc = (j === 1 ? .64 : .86) * f;
     const el = document.createElement('div'); el.className = 'fan rise';
@@ -209,9 +213,9 @@ function hideFans() {
   box.classList.add('out'); fansTeam = 0; clearTimeout(fansTimer); clearInterval(pyroTimer);
   fansTimer = setTimeout(() => { if (!fansTeam) { stopAnims(); box.innerHTML = ''; box.classList.remove('out'); } }, 550);
 }
-function renderFans(P) {
+function renderFans(P: Estado | null) {
   const lu = S!.show.lineup || 0, on = lu && S!.lineupFans !== false;
   if (!on) { hideFans(); return; }
-  const p = P ? P : {}, pt = (P && P['team' + lu]) || {}, t = S!['team' + lu];
+  const p: Partial<Estado> = P ? P : {}, pt: Partial<Equipo> = (P && eqDe(P, lu)) || {}, t = eqS(lu);
   if (fansTeam !== lu || !P || p.lineupMode !== S!.lineupMode || pt.kit !== t.kit || !!p.lite !== !!S!.lite || pt.logo !== t.logo || (P.lineupFans === false)) paintFans(lu);
 }

@@ -9,9 +9,43 @@ function saveLocal() {
 }
 function saveLocalNow() {
   clearTimeout(saveT);
-  try { localStorage.setItem(LKEY(), JSON.stringify(makeBackup())); } catch (e) {}
-  // las bibliotecas de logos también quedan en este navegador para cualquier sala, cada una por separado
-  try { localStorage.setItem('pva2_logos_equipos', JSON.stringify(L.eq || [])); localStorage.setItem('pva2_logos_torneos', JSON.stringify(L.tor || [])); } catch (e) {}
+  // la copia de la sala no repite las bibliotecas de logos: esas se guardan una sola vez para todo el navegador (abajo)
+  const { logosEquipos: _e, logosTorneos: _t, ...copia } = makeBackup();
+  const ok1 = guardarLocal(LKEY(), JSON.stringify(copia));
+  const ok2 = guardarLocal('pva2_logos_equipos', JSON.stringify(L.eq || [])) && guardarLocal('pva2_logos_torneos', JSON.stringify(L.tor || []));
+  if (!(ok1 && ok2)) avisoSinEspacio();
+}
+/** Guarda en este navegador; si no hay espacio, borra copias de salas antiguas y reintenta. */
+function guardarLocal(k: string, v: string): boolean {
+  for (let i = 0; i < 20; i++) {
+    try { localStorage.setItem(k, v); return true; } catch (e) { if (!borrarSalaMasAntigua()) return false; }
+  }
+  return false;
+}
+/** Copias de otras salas guardadas en este navegador, de la más antigua a la más nueva. */
+function salasGuardadas(): { k: string; t: number }[] {
+  const out: { k: string; t: number }[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('pva2_bk_') || k === LKEY()) continue;
+      let t = 0; try { t = +(JSON.parse(localStorage.getItem(k)!) || {}).savedAt || 0; } catch (e) { /* dañada: se borra primero */ }
+      out.push({ k, t });
+    }
+  } catch (e) { /* sin acceso */ }
+  return out.sort((a, b) => a.t - b.t);
+}
+function borrarSalaMasAntigua(): boolean { const v = salasGuardadas()[0]; if (!v) return false; try { localStorage.removeItem(v.k); } catch (e) { return false; } return true; }
+/** Al abrir: se borran las copias de salas sin uso hace más de 60 días (se conservan siempre las 5 más recientes). */
+function limpiarSalasAntiguas(): void {
+  const v = salasGuardadas(), limite = Date.now() - 60 * 864e5;
+  v.slice(0, Math.max(0, v.length - 5)).forEach(x => { if (x.t < limite) try { localStorage.removeItem(x.k); } catch (e) { /* */ } });
+}
+limpiarSalasAntiguas();
+let avisoEspacioAt = 0;
+function avisoSinEspacio(): void {
+  if (Date.now() - avisoEspacioAt < 60000) return; avisoEspacioAt = Date.now();
+  toast('⚠ Este navegador se quedó sin espacio y no pudo guardar la copia local. Los datos siguen en los servidores; por seguridad descarga un respaldo en Sistema → Respaldo.');
 }
 // al refrescar, cerrar o cambiar de pestaña: se envía y se guarda todo al instante
 function flushAll() {

@@ -7,7 +7,7 @@ if (!room) $('nosala').classList.remove('hidden');
 const PVW = new URLSearchParams(location.search).has('pvw');
 let PVW_OV: Partial<EnPantalla> | null = null, LIVE_S: Estado | null = null;
 let PVW_TD: TandaAlAire | null = null;   // revisión de un bloque de tanda (solo en la pre-visualización)
-const pvwMerge = s => (!PVW_OV && !PVW_TD) ? s : Object.assign({}, s, PVW_OV ? { show: Object.assign({}, s.show, PVW_OV) } : {}, PVW_TD ? { tanda: PVW_TD } : {});
+const pvwMerge = (s: Estado): Estado => (!PVW_OV && !PVW_TD) ? s : Object.assign({}, s, PVW_OV ? { show: Object.assign({}, s.show, PVW_OV) } : {}, PVW_TD ? { tanda: PVW_TD } : {});
 if (PVW) addEventListener('message', e => {
   if (e.origin !== location.origin || e.source !== window.parent) return;   // solo el panel que contiene esta vista (seguridad)
   if (!e.data || e.data.type !== 'pvw') return;
@@ -17,7 +17,7 @@ if (PVW) addEventListener('message', e => {
 });
 // ===== Cortes de conexión: cuando se caen los 3 servidores a la vez (se informa al panel, última hora) =====
 const NETLOG = new MonitorRed();   // cortes de conexión (cuando se caen los 3 servidores a la vez), última hora
-function netNote(ok) { NETLOG.estado(ok); }
+function netNote(ok: boolean) { NETLOG.estado(ok); }
 /** Algún logo cambió: se redibuja lo que los muestra. */
 function logosCambiaron() { paintLogos(); if (S && S!.show.lineup) paintLineup(S!.show.lineup); if (S && S!.show.holo && hgTeam) fillHolo(hgTeam); if (S) { try { syncPlayer(); } catch (e) { console.warn(e); } } }
 const conn = room ? connectRoom(room, {
@@ -39,7 +39,7 @@ const conn = room ? connectRoom(room, {
 if (new URLSearchParams(location.search).has('debug')) (window as Window & { __conn?: unknown }).__conn = conn;   // solo para pruebas
 // ===== Confirmación al panel: "OBS aplicó este cambio" (solo el overlay de OBS, no la vista previa) =====
 const ACKQ: Record<string, number> = {}; let ackT = 0;
-function ackLater(k, sentAt) {
+function ackLater(k: string, sentAt: number | undefined) {
   if (!conn || new URLSearchParams(location.search).has('preview')) return;
   ACKQ[k] = Math.max(ACKQ[k] || 0, sentAt || 0);
   clearTimeout(ackT); ackT = setTimeout(() => { const a = Object.assign({}, ACKQ); for (const x in ACKQ) delete ACKQ[x]; conn.publishAck(a); }, 120);
@@ -72,12 +72,12 @@ if (SWOK) {
 }
 // orden del panel "Borrar archivos guardados en OBS" (Sistema → Conexión con OBS)
 let pgFirst = true;   // el primer estado recibido al abrir solo se anota (una orden anterior no recarga un overlay recién abierto)
-function purgeCheck(s) {
+function purgeCheck(s: Partial<Estado> | null | undefined) {
   const first = pgFirst; pgFirst = false;
   const pg = s && s.sys && s.sys.purge; if (!pg || PREVIEW) return;
   let seen = 0; try { seen = +(localStorage.getItem('pva2_purge') || 0) || 0; } catch (e) {}
   if (pg === seen) return;
-  try { localStorage.setItem('pva2_purge', pg); } catch (e) {}
+  try { localStorage.setItem('pva2_purge', String(pg)); } catch (e) {}
   if (first || Date.now() - clockSkew - pg > 60000) return;   // orden anterior a abrir el overlay, o antigua: solo se anota
   if (SWOK && navigator.serviceWorker.controller) swAsk('clear'); else location.reload();
 }

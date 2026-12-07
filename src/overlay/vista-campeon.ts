@@ -1,23 +1,26 @@
 // Vista del banner CAMPEÓN (cinta, hinchas, papel picado, fuegos).
 // Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
 // ---- banner CAMPEÓN (cinta flameante, hinchas con banderas, papel picado, fuegos y gritos) ----
-const CH_COL = {
+/** Colores del campeón por camiseta (b1/b2 bandas, ac acento, dk oscuro, fg letra, conf papel picado). */
+interface ColoresCampeon { b1: string; b2: string; ac: string; dk: string; fg: string; conf: string[]; cheers?: string[] }
+const CH_COL: Record<string, ColoresCampeon> = {
   qui:  { b1: '#1E4FB8', b2: '#123784', ac: '#F2DA45', dk: '#0a1f52', fg: '#fff', cheers: ['¡CAMPEONES!', '¡AGUANTE QUILLOTA!', '¡DALE AZUL!', '¡OLÉ, OLÉ!'], conf: ['#1E4FB8', '#F2DA45', '#ffffff', '#3468D6'] },
   aflp: { b1: '#FFD21F', b2: '#e8b800', ac: '#1E8E3E', dk: '#0b3a1c', fg: '#0b3a1c', cheers: ['¡CAMPEONES!', '¡LEPELEPELE!', '¡VAMOS PLACERES!', '¡OLÉ, OLÉ!'], conf: ['#FFD21F', '#1E8E3E', '#ffffff', '#FFE45C'] }
 };
 let champTeam = 0, champKey = '', champTimers: ReturnType<typeof setTimeout>[] = [], champHide: ReturnType<typeof setTimeout> | undefined;
 const CH_ANIMS: Animation[] = [];
-function chAnim(el, kf, opt) { try { const a = el.animate(kf, opt); CH_ANIMS.push(a); return a; } catch (e) { return null; } }
+function chAnim(el: Element, kf: Keyframe[], opt: KeyframeAnimationOptions) { try { const a = el.animate(kf, opt); CH_ANIMS.push(a); return a; } catch (e) { return null; } }
 function champStop() { champTimers.forEach(t => { clearInterval(t); clearTimeout(t); }); champTimers = []; CH_ANIMS.splice(0).forEach(a => { try { a.cancel(); } catch (e) {} }); }
-function champWave(root, dur, sh) {
+function champWave(root: Element | null, dur: number, sh: number) {
+  if (!root) return;
   if (S!.lite) return;
-  root.querySelectorAll('.fs').forEach(st => {
-    const a = +st.dataset.a, d = -(+st.dataset.d) * 1000;
+  root.querySelectorAll<HTMLElement>('.fs').forEach(st => {
+    const a = Number(st.dataset.a), d = -Number(st.dataset.d) * 1000;
     chAnim(st, [{ transform: `translateY(${-a}px)` }, { transform: `translateY(${a}px)` }, { transform: `translateY(${-a}px)` }], { duration: dur, iterations: Infinity, easing: 'ease-in-out', delay: d });
     const f = st.querySelector('.fsh'); if (f) chAnim(f, [{ opacity: 0 }, { opacity: sh }, { opacity: 0 }], { duration: dur, iterations: Infinity, easing: 'ease-in-out', delay: d - dur * .23 });
   });
 }
-function champRibbon(W, H, c, cr, title) {
+function champRibbon(W: number, H: number, c: ColoresCampeon, cr: string, title: string) {
   const N = 26, sw = W / N, id = 'chr' + (++flagUid), fs = Math.min(H * .43, (W - H * 1.2) / (Math.max(4, title.length) * .66));
   const content = `<g id="${id}"><rect width="${W}" height="${H}" fill="${c.b1}"/><rect width="${W}" height="${H * .09}" fill="${c.ac}"/><rect y="${H * .91}" width="${W}" height="${H * .09}" fill="${c.ac}"/>
     <image href="${escHtml(cr)}" x="34" y="${H * .2}" width="${H * .52}" height="${H * .6}"/><image href="${escHtml(cr)}" x="${W - 34 - H * .52}" y="${H * .2}" width="${H * .52}" height="${H * .6}"/>
@@ -29,12 +32,12 @@ function champRibbon(W, H, c, cr, title) {
   }
   return s;
 }
-function paintChamp(n, info?: { name: string; line: string } | null) {   // info (solo desde la tanda): { name, line } = nombre del campeón y resultado bajo la cinta
-  const box = $('champ'), t = S!['team' + n], base = CH_COL[t.kit] || CH_COL.qui;
+function paintChamp(n: number, info?: { name: string; line: string } | null) {   // info (solo desde la tanda): { name, line } = nombre del campeón y resultado bajo la cinta
+  const box = $('champ'), t = eqS(n), base = CH_COL[t.kit] || CH_COL.qui;
   const c = VERDE && t.kit === 'aflp' ? Object.assign({}, base, { ac: '#0B3A1C', conf: ['#FFD21F', '#0B3A1C', '#ffffff', '#FFE45C'] }) : base;
-  const kit = fanKit(t), cr = teamLogo(S, L, n), title = (S!.champTitle || 'CAMPEÓN').trim(), sub = (S!.champSub || '').trim();
+  const kit = fanKit(t), cr = teamLogo(S, L, n as Lado), title = (S!.champTitle || 'CAMPEÓN').trim(), sub = (S!.champSub || '').trim();
   clearTimeout(champHide); champStop(); box.classList.remove('out'); box.innerHTML = ''; fanUid = 0;
-  ['b1', 'b2', 'ac', 'dk', 'fg'].forEach(k => box.style.setProperty('--' + k, c[k]));
+  (['b1', 'b2', 'ac', 'dk', 'fg'] as const).forEach(k => box.style.setProperty('--' + k, c[k]));
   const tail = `<svg viewBox="0 0 110 200" width="110" height="200"><path d="M110 15 L0 45 L38 100 L0 155 L110 185 Z" fill="${c.b2}" stroke="${c.ac}" stroke-width="8"/></svg>`;
   box.innerHTML = `<div class="ch-in"><div class="tails l">${tail}</div><div class="tails r">${tail}</div><div class="rib">${champRibbon(980, 260, c, cr, title)}</div><div class="shine"></div>
     ${sub ? `<div class="cband"><div class="band">${esc(sub)}</div></div>` : ''}
@@ -91,7 +94,7 @@ function paintChamp(n, info?: { name: string; line: string } | null) {   // info
   // gritos de alegría junto a los hinchas de adentro
   let k = 0;
   const shout = () => {
-    const side = k % 2, txt = c.cheers[k % c.cheers.length]; k++;
+    const ch = c.cheers || ['¡CAMPEONES!'], side = k % 2, txt = ch[k % ch.length]; k++;
     const s = document.createElement('div'); s.className = 'shout ' + (side ? 'r' : 'l');
     s.style.cssText = `background:${c.ac};color:${c.ac === '#F2DA45' ? c.dk : '#fff'};--sb:${c.ac}`;
     s.textContent = txt; fx!.appendChild(s); setTimeout(() => s.remove(), 1900);
@@ -106,6 +109,6 @@ function hideChamp() {
 }
 function renderChamp() {
   const n = S!.show.champ || 0; if (!n) { if (!tChampN) hideChamp(); champKey = ''; return; }   // si la tanda muestra el campeón, no se oculta
-  const t = S!['team' + n], key = [n, t.kit, t.logo, t.name, S!.champTitle, S!.champSub, !!S!.lite, teamLogo(S, L, n as Lado).length].join('|');
+  const t = eqS(n), key = [n, t.kit, t.logo, t.name, S!.champTitle, S!.champSub, !!S!.lite, teamLogo(S, L, n as Lado).length].join('|');
   if (key !== champKey || !champTeam) { champKey = key; paintChamp(n); }
 }

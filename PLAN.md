@@ -127,3 +127,13 @@ Corrección: en modo día, el nombre de la pestaña activa salía en blanco sobr
 - Botón en previo con cuenta regresiva (`cuenta` en `previsualizacion.svelte.ts`), en "Mostrar en pantalla" y en las teclas de Consola/Táctil.
 - Avisos flotantes sobre la barra inferior en Táctil, con `role="status"`; cabecera compacta en Táctil.
 - Errores del overlay de OBS (`error` y `unhandledrejection`) viajan con el informe `/musicst` (`st.fallo`): el indicador de la cabecera muestra "⚠ Error en OBS" y Sistema → Conexión el detalle (5 minutos).
+
+## Pendientes de la revisión (20261207-09)
+
+- Pruebas en paralelo: `PARALELO=n bash pruebas/correr.sh` (2 por omisión). Las que miden tiempos reales o animaciones largas (`SOLAS`) corren solas al final.
+- F2: la copia local de cada sala ya no repite las bibliotecas de logos; sin espacio se borran copias de salas antiguas y, si no alcanza, se avisa. Al abrir se borran salas sin uso hace más de 60 días (quedan siempre las 5 más recientes). Prueba: `test_guardado.py`.
+- U2: en Táctil "Desliza para lanzar la tanda" queda fijo sobre la barra inferior. U5: foco visible. U7: confirmación propia (`confirmacion.svelte.ts` + `Confirmacion.svelte`, `PVA_UI.confirmar` para el código heredado). U8: "Deshacer" 10 s (`deshacer.svelte.ts`; envuelve las acciones de `acciones.ts`; nunca deshace avisos de gol/tarjeta ni el bloqueo).
+- F6: un video de tanda que ya estaba al aire antes de abrir el overlay retoma en su segundo. Además se corrigió un error antiguo: al apagar y volver a encender la tanda, el video quedaba detenido (`TND_vid` reiniciaba su contador). Prueba: `test_video_retoma.py`.
+- S5: `limitarDatos` en `conexion.ts` (textos 20.000 caracteres, imágenes data:image 3 MB, listas 500, 10 niveles).
+- F3: `pruebas/test_webkit.py` corre en GitHub Actions (`.github/workflows/pruebas-webkit.yml`), donde se puede descargar WebKit.
+- `src/overlay` con `noImplicitAny: true` (ayudantes `eqS`/`eqDe` en `base.ts` para leer equipos con tipo).

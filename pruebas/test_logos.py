@@ -63,12 +63,11 @@ async def main():
         ok('Servidores: cada biblioteca va por su propio canal (logos generales sin bibliotecas)', eq and tor and len(eq['items']) == 1 and len(tor['items']) == 1 and lg is not None and 'eq' not in lg['logos'] and 'tor' not in lg['logos'] and 'team1' not in lg['logos'])
         st = ret('lg01', '/state')['state']
         ok('El equipo guarda solo la referencia (no la imagen)', st['team1'].get('logoId', '') == '' and st['team2'].get('logoId') == 'logos/arfa.png' and st.get('leagueLogoId', '').startswith('tor'))
-        loc = await cp.evaluate("[JSON.parse(localStorage.getItem('pva2_logos_equipos')).length, JSON.parse(localStorage.getItem('pva2_logos_torneos')).length, (()=>{const b=JSON.parse(localStorage.getItem('pva2_bk_lg01'));return [b.logosEquipos.length,b.logosTorneos.length,!!b.logos.eq]})()]")
-        ok('Este navegador: copia de cada biblioteca por separado (y en el respaldo, en bloques separados)', loc == [1, 1, [1, 1, False]], loc)
+        loc = await cp.evaluate("[JSON.parse(localStorage.getItem('pva2_logos_equipos')).length, JSON.parse(localStorage.getItem('pva2_logos_torneos')).length, (()=>{const b=JSON.parse(localStorage.getItem('pva2_bk_lg01'));return ['logosEquipos' in b, 'logosTorneos' in b, !!b.logos.eq]})(), (()=>{const r=makeBackup();return [r.logosEquipos.length, r.logosTorneos.length]})()]")
+        ok('Este navegador: copia de cada biblioteca por separado (una sola vez, no repetida en la copia de la sala); el respaldo descargable las trae en bloques separados', loc == [1, 1, [False, False, False], [1, 1]], loc)
 
         # ---- borrar un logo en uso: el equipo vuelve a buscar por nombre ----
-        cp.once('dialog', lambda d: asyncio.ensure_future(d.accept()))
-        await cp.click('[data-biblogodel="0"]'); await W(1200)
+        await cp.click('[data-biblogodel="0"]'); await W(300); await cp.click('#dlgSi'); await W(1200)
         ok('Borrar un logo en uso: avisa y el equipo deja de usarlo', await cp.evaluate('__L().eq.length') == 0 and 'Sin logo con este nombre' in await cp.inner_text('[data-lgorg="1"]'))
 
         # ---- sala nueva: las bibliotecas de este navegador se ofrecen solas ----

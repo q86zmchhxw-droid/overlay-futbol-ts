@@ -512,3 +512,17 @@ body.locked [data-panel="pre"] section { opacity:.5; pointer-events:none; user-s
 :root[data-tema="dia"] .hint b.lv-a { color:#111; background:#ffd000; padding:0 4px; border-radius:3px; }
 :root[data-tema="dia"] .hint b.lv-r { color:#fff; background:#c62828; padding:0 4px; border-radius:3px; }
   .team { min-width:0; } .team .n { overflow-wrap:anywhere; }   /* nombres largos no rompen el marcador */
+  /* confirmación propia del panel */
+  .dlgvelo { position:fixed; inset:0; z-index:90; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .dlgbox { max-width:520px; width:100%; max-height:90vh; overflow:auto; background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:14px; padding:20px; box-shadow:0 12px 40px rgba(0,0,0,.4); }
+  .dlgbox p { margin:0 0 18px; white-space:pre-line; line-height:1.5; }
+  .dlgbtns { display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; } .dlgbtns button { min-height:44px; min-width:110px; }
+  /* foco visible al usar el teclado (en todos los diseños y modos) */
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible, summary:focus-visible { outline:3px solid #4da3ff; outline-offset:2px; }
+  :root[data-tema="dia"] button:focus-visible, :root[data-tema="dia"] a:focus-visible, :root[data-tema="dia"] input:focus-visible, :root[data-tema="dia"] select:focus-visible, :root[data-tema="dia"] textarea:focus-visible, :root[data-tema="dia"] [tabindex]:focus-visible, :root[data-tema="dia"] summary:focus-visible { outline-color:#0b57d0; }
+  /* barra "Deshacer" de la última acción en vivo */
+  .deshacer { position:fixed; left:12px; bottom:70px; z-index:65; display:flex; align-items:center; gap:10px; max-width:calc(100vw - 24px); padding:8px 8px 8px 14px; border-radius:12px; background:#1b242b; color:#fff; border:1px solid #3a4852; box-shadow:0 8px 24px rgba(0,0,0,.35); font-size:14px; }
+  .deshacer span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .deshacer button { min-height:44px; } .deshacer .dsx { background:transparent; color:#fff; padding:0 10px; }
+  :root[data-diseno="tactil"] .deshacer { top:calc(8px + env(safe-area-inset-top)); bottom:auto; left:8px; right:8px; }   /* abajo taparía la tanda y la barra */
+  :root[data-tema="dia"] .deshacer { background:#ffffff; color:#111; border:2px solid #111; } :root[data-tema="dia"] .deshacer .dsx { color:#111; border:0; }

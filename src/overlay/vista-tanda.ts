@@ -4,9 +4,9 @@
 // El contenido (bloques, textos, imágenes) llega por su propio canal; S!.tanda dice si está al aire, el modo y el bloque.
 // Qué bloque se ve se calcula con la hora (TND_plan), así OBS, la vista previa y el celular muestran lo mismo.
 let T: Tanda | null = null, tOn = false, tTarget = false, tPowT = 0, tKey = '', tIdx = -1, tStart = 0, tSigs: string[] = [], tLastN = -1, tChampN = 0;
-const tEl = i => document.getElementById('tb-' + i);
+const tEl = (i: number): HTMLElement | null => document.getElementById('tb-' + i);
 const tProf = () => (S && S!.tanda && S!.tanda.prof) || 'ent';   // perfil al aire: Comienzo, Entretiempo o Final
-function tandaSet(t) {
+function tandaSet(t: Tanda | null) {
   T = t ? TND_useProf(TND_fix(t), tProf()) : null;
   tBuild();
 }
@@ -21,7 +21,7 @@ function tBuild() {
   tSigs = T.blocks!.map((b, i) => { const e = tEl(i); e!.innerHTML = TND_render(b, S, L); TND_fit(e!); return TND_sig(b, S, L); });
   // el bloque al aire sigue al aire (con su contenido nuevo) aunque cambie el orden
   const ni = T.blocks!.findIndex(b => b.id === onId);
-  if (tOn && ni >= 0) { tIdx = ni; const e = tEl(ni); e!.classList.add('on'); tAfterEnter(e, T.blocks![ni]); } else if (tOn) { tKey = ''; tIdx = -1; }
+  if (tOn && ni >= 0) { tIdx = ni; const e = tEl(ni)!; e.classList.add('on'); tAfterEnter(e, T.blocks![ni]); } else if (tOn) { tKey = ''; tIdx = -1; }
   tandaSync();
 }
 // datos del marcador global → bloques que los muestran (resumen, cortinas, franja)
@@ -35,19 +35,25 @@ function tandaSync() {
   });
   const sp = $('strip'); sp.innerHTML = TND_strip(T, S, L); TND_fit(sp, 'strip');
 }
-function tVideos(e) { document.querySelectorAll<ElementoUI>('#tblocks .blk').forEach(x => TND_vid(x, x === e)); }   // solo suena/corre el video del bloque al aire
+/** Hora en que se abrió esta página (para saber si un bloque ya venía al aire). */
+const T_CARGA = Date.now() - performance.now();
+function tVideos(e: Element | null, desde = 0) { document.querySelectorAll<ElementoUI>('#tblocks .blk').forEach(x => TND_vid(x, x === e, desde)); }   // solo suena/corre el video del bloque al aire
 // bloque "Campeón": muestra el banner de campeón real (cinta, hinchas, fuegos artificiales) mientras está al aire
 // automático: el ganador del marcador (y de los penales si hay empate); se actualiza si cambia el resultado mientras está al aire
 let tChampK = '';
-function tChampShow(b) {
+function tChampShow(b: BloqueTanda) {
   const n = TND_champN(b, S!); if (!n) { tChampHide(); return; }
-  const F = TND_final(S!, L), inf = b.info || 'full', k = n + '|' + inf + '|' + (inf === 'full' ? F.txt : '') + '|' + S!['team' + n].name;
+  const F = TND_final(S!, L), inf = b.info || 'full', k = n + '|' + inf + '|' + (inf === 'full' ? F.txt : '') + '|' + eqS(n).name;
   if (tChampN === n && tChampK === k) return; tChampN = n; tChampK = k;
-  paintChamp(n, inf === 'none' ? null : { name: S!['team' + n].name, line: inf === 'full' ? F.txt : '' });
+  paintChamp(n, inf === 'none' ? null : { name: eqS(n).name, line: inf === 'full' ? F.txt : '' });
 }
 function tChampHide() { tChampK = ''; if (!tChampN) return; tChampN = 0; if (S && S!.show.champ) { champKey = ''; renderChamp(); } else hideChamp(); }
-function tAfterEnter(e, b) {
-  tVideos(e);
+function tAfterEnter(e: HTMLElement, b: BloqueTanda) {
+  // si el bloque ya estaba al aire ANTES de abrir esta página (OBS se recargó a mitad), el video sigue donde iba;
+  // en un cambio normal parte desde el inicio (la transición de entrada no cuenta como tiempo del video)
+  const ahora = Date.now() - clockSkew, p = T && S ? TND_plan(T, S.tanda, ahora) : null;
+  const yaEstaba = !!(p && p.idx >= 0 && p.start && p.start < T_CARGA - clockSkew);
+  tVideos(e, yaEstaba ? Math.max(0, (ahora - p!.start!) / 1000) : 0);
   if (b.type === 'champ') tChampShow(b); else tChampHide();
   $('tbg').classList.toggle('show', b.type !== 'avB' && b.type !== 'champ' && !TND_VTYPES.includes(b.type));   // los videos cubren toda la pantalla
   $('strip').classList.toggle('show', !!T!.g.strip && !TND_NOSTRIP.includes(b.type));

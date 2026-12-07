@@ -1,5 +1,6 @@
 <!-- Biblioteca → Datos: valores con {llaves} que se usan en cualquier texto. -->
 <script lang="ts">
+  import { confirmar } from '../panel/confirmacion.svelte';
   import { estado, cambiar, panel, cadaSegundo, seguir } from '../panel/contexto.svelte';
   const S = $derived(estado());
   const datos = $derived.by(() => { cadaSegundo(); return seguir(c => { const d = BibliotecaRecursos.datos(c.S); return Object.keys(d).sort().map(k => ({ k, v: d[k], usos: BibliotecaRecursos.usosDeDato(k, c.S, c.TT) })); }) ?? []; });
@@ -17,8 +18,8 @@
     });
   }
   function copiar(k: string): void { navigator.clipboard?.writeText('{' + k + '}').then(() => panel()?.toast(`{${k}} copiado`, true), () => {}); }
-  function borrar(k: string, usos: string[]): void {
-    if (usos.length && !confirm(`El dato {${k}} se usa en:\n· ${usos.join('\n· ')}\n\n¿Borrarlo igual? En esos textos quedará escrito {${k}}.`)) return;
+  async function borrar(k: string, usos: string[]): Promise<void> {
+    if (usos.length && !await confirmar(`El dato {${k}} se usa en:\n· ${usos.join('\n· ')}\n\n¿Borrarlo igual? En esos textos quedará escrito {${k}}.`, { si: 'Borrar' })) return;
     cambiar(S => BibliotecaRecursos.quitarDato(S, k));
   }
 </script>

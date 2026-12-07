@@ -70,7 +70,7 @@ async def main():
         ok('Las vistas previas del panel no descargan videos', fr and all(pv), (len(fr), pv))
         # borrar y volver a descargar (sin https: recarga el overlay)
         await ov.evaluate("window.__mark=1")
-        await cp.click('.tabs [data-tab="sys"]'); await W(300); await cp.click('#cxPurge'); await ov.wait_for_timeout(4000)
+        await cp.click('.tabs [data-tab="sys"]'); await W(300); await cp.click('#cxPurge'); await W(300); await cp.click('#dlgSi'); await ov.wait_for_timeout(4000)
         ok('"Borrar y volver a descargar" recarga el overlay de OBS', await ov.evaluate("typeof window.__mark==='undefined'"))
         ok('…y no se repite al volver a recibir el estado', await ov.evaluate("window.__mark2=1") or True)
         await cp.evaluate("(()=>{const S=__S(); S.team1.score=(S.team1.score||0)+1; __commit();})()"); await ov.wait_for_timeout(3000)
