@@ -511,3 +511,4 @@ body.locked [data-panel="pre"] section { opacity:.5; pointer-events:none; user-s
 :root[data-tema="dia"] .hint b.lv-v { color:#fff; background:#0b8a3e; padding:0 4px; border-radius:3px; }
 :root[data-tema="dia"] .hint b.lv-a { color:#111; background:#ffd000; padding:0 4px; border-radius:3px; }
 :root[data-tema="dia"] .hint b.lv-r { color:#fff; background:#c62828; padding:0 4px; border-radius:3px; }
+  .team { min-width:0; } .team .n { overflow-wrap:anywhere; }   /* nombres largos no rompen el marcador */

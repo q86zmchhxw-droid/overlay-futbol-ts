@@ -8,7 +8,7 @@ setsid nohup python3 "$R/pruebas/rangeserver.py" "$R" 8766 </dev/null >/dev/null
 setsid nohup python3 "$R/pruebas/rangeserver.py" "$R" 8767 </dev/null >/dev/null 2>&1 &
 disown -a
 sleep 2
-T=${@:-test_all test_ui test_bug test_extra test_champ test_labels test_holo test_lineup test_p3d test_pens test_persist test_players test_swap test_tanda test_tanda_perfiles test_tanda_video test_tanda_tiempo test_tanda_orden test_musica_int test_dos_servidores test_tanda_videos test_tanda_fixes test_prepartido test_tanda_revision test_ajustes3 test_once test_latencia test_ts test_etapas test_red4g test_svelte test_logos test_disenos}
+T=${@:-test_all test_ui test_bug test_extra test_champ test_labels test_holo test_lineup test_p3d test_pens test_persist test_players test_swap test_tanda test_tanda_perfiles test_tanda_video test_tanda_tiempo test_tanda_orden test_musica_int test_dos_servidores test_tanda_videos test_tanda_fixes test_prepartido test_tanda_revision test_ajustes3 test_once test_latencia test_ts test_etapas test_red4g test_svelte test_logos test_disenos test_seguridad}
 cd pruebas; tot=0; fal=0
 for t in $T; do
   [ -f $t.py ] || continue

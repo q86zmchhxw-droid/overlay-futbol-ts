@@ -15,7 +15,14 @@ function TND_vars(g: Tanda['g']): [string, string][] {
 }
 // Instagram y WhatsApp con su ícono real (auspiciadores)
 const TND_soc = (b: BloqueTanda | Record<string, any>, cls = 'soc'): string => (b.ig || b.wa) ? `<div class="${cls}">${b.ig ? `<span><img class="ic" src="icons/instagram.png" alt="Instagram">${TND_esc(b.ig)}</span>` : ''}${b.wa ? `<span><img class="ic" src="icons/whatsapp.png" alt="WhatsApp">${TND_esc(b.wa)}</span>` : ''}</div>` : '';
-const TND_img = (src: unknown, cls = ''): string => src ? `<img class="${cls}" src="${TND_esc(src)}" alt="">` : '';
+const TND_img = (src: unknown, cls = ''): string => { const u = urlSegura(src); return u ? `<img class="${TND_esc(cls)}" src="${TND_esc(u)}" alt="">` : ''; };
+/** Colores de un bloque que se usan dentro de style="…": solo se aceptan colores #hex (seguridad). */
+const TND_COLORES = ['c1', 'c2', 'card', 'icol', 'circ', 'tag', 'bar', 'col', 'col2'];
+function TND_seguro(b: BloqueTanda): BloqueTanda {
+  const o: BloqueTanda = { ...b };
+  for (const k of TND_COLORES) if (o[k]) o[k] = colorSeguro(o[k], 'transparent');
+  return o;
+}
 const TND_kf = new Set<string>();
 function TND_rotKF(n: number): string {   // animación de rotación para n ofertas
   const k = 'tnrot' + n; if (TND_kf.has(k)) return k; TND_kf.add(k);
@@ -24,7 +31,7 @@ function TND_rotKF(n: number): string {   // animación de rotación para n ofer
   document.head.appendChild(st); return k;
 }
 function TND_render(b: BloqueTanda, S: Estado | null, L: Logos | null): string {
-  b = BibliotecaRecursos.expandirBloque(b, S);   // {llaves} de la Biblioteca → sus valores
+  b = TND_seguro(BibliotecaRecursos.expandirBloque(b, S));   // {llaves} de la Biblioteca → sus valores; colores validados
   const e = TND_esc, br = TND_br, img = TND_img, m: DatosEquipoTanda[] = S ? TND_match(S, L) : [{} as DatosEquipoTanda, {} as DatosEquipoTanda];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const S1: Record<string, any> = S || { team1: {}, team2: {} };   // equipos (vacíos si aún no llega el estado)
@@ -106,7 +113,7 @@ function TND_render(b: BloqueTanda, S: Estado | null, L: Logos | null): string {
       return `<div class="lead"><small>${e(b.small)}</small>${e(b.title)}</div>
         <div class="grid${it.length > 6 ? ' small' : ''}" style="grid-template-columns:repeat(${Math.min(3, Math.max(1, it.length))},1fr)">${it.map((w: Record<string, string>, i: number) => `<div class="lg" style="animation-delay:${.3 + i * .15}s, ${1.2 + i * .2}s">${w.img ? img(w.img) : `<span>${e(w.icon)}</span>`}<b>${e(w.name)}</b><small>${e(w.cat)}</small>${TND_soc(w, 'soc2')}</div>`).join('')}</div>`;
     }
-    case 'vArfa': case 'vPva': case 'vUser': { const u = TND_clipSrc(b); if (!u) return `<div class="novid">📚 Elige un video de la Biblioteca para este bloque</div>`; return `<video class="clipv" muted playsinline preload="auto" data-src="${u}" src="${TND_src(u)}"></video>`; }
+    case 'vArfa': case 'vPva': case 'vUser': { const u = TND_clipSrc(b); if (!u) return `<div class="novid">📚 Elige un video de la Biblioteca para este bloque</div>`; return `<video class="clipv" muted playsinline preload="auto" data-src="${e(u)}" src="${e(urlSegura(TND_src(u)))}"></video>`; }
     case 'promo': return `<div class="q">${e(b.q1)} <em>${e(b.q2)}</em></div>
       <ul>${TND_lines(b.items).map((l, i) => `<li style="animation-delay:${.8 + i * .2}s">${e(l)}</li>`).join('')}</ul>
       ${TND_media(b) === 'video' ? `<div class="mock vid"><video muted playsinline preload="auto"></video><video muted playsinline preload="auto"></video><div class="rec">● EN VIVO</div></div>`

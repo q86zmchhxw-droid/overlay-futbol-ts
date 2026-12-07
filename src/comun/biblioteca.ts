@@ -38,7 +38,8 @@ class BibliotecaRecursos {
   }
   /** Registra los videos de la biblioteca para la tanda (opciones del bloque "Video de la Biblioteca" y duraciones). */
   static sincronizarVideos(S: Partial<Estado> | null | undefined): boolean {
-    const vids = (S && S.bib && S.bib.videos) || [];
+    // seguridad: solo videos con id y una dirección válida (lo demás se ignora)
+    const vids = (S && S.bib && Array.isArray(S.bib.videos) ? S.bib.videos : []).filter(v => v && typeof v.id === 'string' && !!urlSegura(v.src)).map(v => ({ ...v, nombre: String(v.nombre ?? ''), src: urlSegura(v.src) }));
     const firma = JSON.stringify(vids.map(v => [v.id, v.nombre, v.src, v.dur]));
     if (firma === BibliotecaRecursos.firmaVideos) return false;
     BibliotecaRecursos.firmaVideos = firma;

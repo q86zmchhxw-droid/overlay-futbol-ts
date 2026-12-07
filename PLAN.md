@@ -110,3 +110,13 @@ Corrección: en modo día, el nombre de la pestaña activa salía en blanco sobr
 - Acciones compartidas por todos los diseños: `src/ui/panel/acciones.ts` (gol, tarjetas, reloj, teclas, TOMAR, sacar todo, música).
 - Estilos: `estilos/disenos.css` (todo bajo `.dz-*` / `main.dz-modo-*`). Prueba: `pruebas/test_disenos.py`.
 - El diseño Compacto (menú lateral y atajos de teclado) se eliminó a pedido: si quedó guardado en un equipo, se vuelve al Clásico. Los botones del selector usan `data-opcion` (no `data-diseno`, que es el atributo de `<html>`).
+
+## Seguridad (20261207-07) · revisión de arquitectura
+
+- Todo lo que llega por MQTT se trata como no confiable: `escHtml`, `colorSeguro`, `urlSegura` e `idSeguro` en `src/comun/modelo.ts`. `teamLogo`/`leagueLogo` devuelven direcciones validadas; la tanda valida sus colores (`TND_seguro`) y escapa ids y videos; campeón e hinchas escapan el logo.
+- `Conexion.handle`: mensajes de hasta 8 MB, JSON sin `__proto__`/`constructor`/`prototype`, estructura revisada por tema (`esObjeto`, `logosValidos`).
+- CSP en `control.html` y `overlay.html` (meta). OJO: el script en línea del modo día de `control.html` está autorizado por su hash sha256; si se cambia, hay que recalcular el hash en la CSP.
+- La librería MQTT vive en `vendor/mqtt-5.10.1/` (sin CDN ni `document.write`).
+- El overlay en pre-visualización solo acepta `postMessage` de su ventana padre del mismo sitio; el panel no funciona incrustado en otro sitio (`src/ui/main.ts`).
+- Prueba: `pruebas/test_seguridad.py` (un "atacante" publica datos maliciosos en la sala).
+- Pendiente del usuario: revocar la llave de GitHub actual y usar una de grano fino sobre un repositorio aparte (S3).

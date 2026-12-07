@@ -9,6 +9,7 @@ let PVW_OV: Partial<EnPantalla> | null = null, LIVE_S: Estado | null = null;
 let PVW_TD: TandaAlAire | null = null;   // revisión de un bloque de tanda (solo en la pre-visualización)
 const pvwMerge = s => (!PVW_OV && !PVW_TD) ? s : Object.assign({}, s, PVW_OV ? { show: Object.assign({}, s.show, PVW_OV) } : {}, PVW_TD ? { tanda: PVW_TD } : {});
 if (PVW) addEventListener('message', e => {
+  if (e.origin !== location.origin || e.source !== window.parent) return;   // solo el panel que contiene esta vista (seguridad)
   if (!e.data || e.data.type !== 'pvw') return;
   PVW_OV = e.data.show && Object.keys(e.data.show).length ? e.data.show : null;
   PVW_TD = e.data.tanda || null;

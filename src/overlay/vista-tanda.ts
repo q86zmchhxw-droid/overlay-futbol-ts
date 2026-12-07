@@ -17,7 +17,7 @@ function tBuild() {
   for (const [k, v] of TND_vars(T.g)) { st.setProperty(k, v); wp.setProperty(k, v); }   // la paleta afecta a toda la tanda
   $('twm').src = T.g.wm || ''; $('twm').style.display = T.g.wm ? '' : 'none';
   const onId = tIdx >= 0 && box.children[tIdx] ? (box.children[tIdx] as HTMLElement).dataset.id : '';
-  box.innerHTML = T.blocks!.map((b, i) => `<div class="blk k-${b.type}" id="tb-${i}" data-id="${b.id}"></div>`).join('');
+  box.innerHTML = T.blocks!.map((b, i) => `<div class="blk k-${b.type}" id="tb-${i}" data-id="${escHtml(b.id)}"></div>`).join('');
   tSigs = T.blocks!.map((b, i) => { const e = tEl(i); e!.innerHTML = TND_render(b, S, L); TND_fit(e!); return TND_sig(b, S, L); });
   // el bloque al aire sigue al aire (con su contenido nuevo) aunque cambie el orden
   const ni = T.blocks!.findIndex(b => b.id === onId);

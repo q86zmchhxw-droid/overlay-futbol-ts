@@ -1,5 +1,13 @@
 import asyncio, json
 from playwright.async_api import async_playwright
+# La CSP del sitio prohíbe "eval", que Playwright usa para wait_for_function con texto: las pruebas normales la omiten.
+# test_seguridad.py crea sus contextos con bypass_csp=False para verificar la CSP real.
+from playwright.async_api._generated import Browser as _Navegador
+if not getattr(_Navegador, '_csp_parche', False):
+    _nc_orig = _Navegador.new_context
+    async def _nc(self, *a, **k):
+        k.setdefault('bypass_csp', True); return await _nc_orig(self, *a, **k)
+    _Navegador.new_context = _nc; _Navegador._csp_parche = True
 MOCK = r"""
 window.__mq_clients=window.__mq_clients||[];
 window.mqtt={connect(url,opts){const h={};const c={url,connected:false,down:false,q:[],h,on(ev,f){(h[ev]=h[ev]||[]).push(f);return c},

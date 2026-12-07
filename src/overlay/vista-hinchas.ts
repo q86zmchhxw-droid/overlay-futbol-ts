@@ -40,7 +40,7 @@ const arm = (side, pts, cl) => {
     <circle cx="${h[0]}" cy="${h[1]}" r="17" fill="${sk}" stroke="${skD}" stroke-width="3"/>
     ${f.prop === 'flag' && side === 'R' ? `<rect x="${h[0] - 4}" y="${h[1] - 150}" width="8" height="190" rx="3" fill="#7a5a3a"/>
       <path class="flag" d="M${h[0] + 4} ${h[1] - 148} h120 v78 h-120 z" fill="${k.base[1]}" stroke="${k.trim}" stroke-width="10"/>
-      <image href="${crest}" x="${h[0] + 40}" y="${h[1] - 140}" width="52" height="62"/>` : ''}
+      <image href="${escHtml(crest)}" x="${h[0] + 40}" y="${h[1] - 140}" width="52" height="62"/>` : ''}
   </g>`;
 };
 const scarf = f.prop === 'scarf' ? `<g class="scarf"><rect x="58" y="138" width="214" height="34" rx="5" fill="${k.base[1]}"/>
@@ -86,7 +86,7 @@ const jersey = `
   <path d="M52 520 L62 352 Q72 306 128 298 L202 298 Q258 306 268 352 L278 520 Z" fill="url(#${u}s)"/>
   ${k.cross ? `<g clip-path="url(#${u}c)"><rect x="112" y="290" width="26" height="240" fill="${k.trim}"/><rect x="40" y="398" width="260" height="28" fill="${k.trim}"/></g>` : ''}
   <path d="M136 298 Q165 340 194 298 L202 302 Q165 356 128 302 Z" fill="${k.trim}"/>
-  <image href="${crest}" x="188" y="338" width="40" height="47"/>
+  <image href="${escHtml(crest)}" x="188" y="338" width="40" height="47"/>
   <path d="M90 470 Q165 486 240 470" stroke="${fanShade(k.base[1], .8)}" stroke-width="3" fill="none" opacity=".5"/>`;
 return `<svg viewBox="0 0 330 470" class="fbob${f.jump ? ' fjump' : ''}" style="animation-delay:${(-Math.random() * .8).toFixed(2)}s">
   <g class="body">
@@ -112,7 +112,7 @@ function waveFlag(x0, y0, w, h, kit, crest, text, amp, tf = .64) {
   const cw = Math.min(h * .52, w * .19), avail = w - w * .07 - cw * 1.05, fs = Math.min(h * .42, avail / (text.length * tf));
   const content = `<g id="${id}"><rect x="0" y="0" width="${w}" height="${h}" fill="${Y}"/>
     <rect x="0" y="0" width="${w}" height="${h * .1}" fill="${G}"/><rect x="0" y="${h * .9}" width="${w}" height="${h * .1}" fill="${G}"/>
-    <image href="${crest}" x="${w * .03}" y="${h / 2 - cw * .58}" width="${cw}" height="${cw * 1.16}"/>
+    <image href="${escHtml(crest)}" x="${w * .03}" y="${h / 2 - cw * .58}" width="${cw}" height="${cw * 1.16}"/>
     <text x="${w * .03 + cw * 1.05 + (w - w * .03 - cw * 1.05) / 2}" y="${h * .5}" dy=".36em" text-anchor="middle" font-family="Poppins,system-ui,sans-serif" font-weight="800" font-style="italic"
       font-size="${fs}" fill="${G}" stroke="#fff" stroke-width="${fs * .09}" paint-order="stroke" letter-spacing="1">${esc(text)}</text></g>`;
   let strips = '';

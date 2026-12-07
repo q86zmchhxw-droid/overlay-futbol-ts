@@ -53,7 +53,7 @@ if (process.argv.includes('--dist')) {
   const D = join(RAIZ, 'publicar');
   rmSync(D, { recursive: true, force: true }); mkdirSync(D);
   for (const x of readdirSync(RAIZ)) {
-    if (/\.(html|css)$/.test(x) || ['sw.js', 'js', 'estilos', 'icons', 'logos', 'musica', 'videos', 'lib3d'].includes(x)) cpSync(join(RAIZ, x), join(D, x), { recursive: true });
+    if (/\.(html|css)$/.test(x) || ['sw.js', 'js', 'estilos', 'icons', 'logos', 'musica', 'videos', 'lib3d', 'vendor'].includes(x)) cpSync(join(RAIZ, x), join(D, x), { recursive: true });
   }
   writeFileSync(join(D, '.nojekyll'), '');
   console.log('Listo: publicar/');

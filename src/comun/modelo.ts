@@ -2,6 +2,23 @@
 // Funciones del modelo de datos (sin nada visual): salas, reloj, planteles, once titular, holograma.
 // =====================================================================================
 
+// ---------- Seguridad: todo lo que llega por la red (MQTT, respaldos) es NO confiable ----------
+const ESC_HTML_SEGURO: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/** Escapa texto para ponerlo dentro de HTML o de un atributo. */
+function escHtml(v: unknown): string { return String(v ?? '').replace(/[&<>"']/g, c => ESC_HTML_SEGURO[c]); }
+/** Color seguro (#rgb, #rrggbb o con transparencia); cualquier otra cosa → def. */
+function colorSeguro(v: unknown, def = '#000000'): string { const s = typeof v === 'string' ? v.trim() : ''; return /^#[0-9a-f]{3,8}$/i.test(s) ? s : def; }
+/** Dirección de imagen o video segura: data:image en base64, https:, blob: o una ruta propia del sitio. Si no, ''. */
+function urlSegura(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  const s = v.trim();
+  if (/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml|avif);base64,[a-z0-9+/=\s]+$/i.test(s)) return s.replace(/\s+/g, '');
+  if (/^(https:|blob:https?:)\/\/[^\s"'<>\\`]+$/i.test(s)) return s;
+  if (/^[a-z0-9_][\w./%-]*(\?[\w=&.%-]*)?$/i.test(s) && !s.includes('..')) return s;   // logos/…, videos/…, icons/…
+  return '';
+}
+/** Identificador seguro para atributos (letras, números, - y _). */
+function idSeguro(v: unknown): string { return String(v ?? '').replace(/[^\w-]/g, '').slice(0, 64); }
 function randomRoom(): string {
   const a = 'abcdefghjkmnpqrstuvwxyz23456789';
   let s = '';
@@ -183,7 +200,7 @@ function logoDeEquipo(S: Partial<Estado> | null | undefined, L: Logos | null | u
   const viejo = L && L[logoKey(S, n)]; if (typeof viejo === 'string' && viejo) return { logo: { id: '', n: '', src: viejo }, modo: 'antiguo' };
   return { logo: LOGOS_INCLUIDOS[n === 1 ? 0 : 1], modo: 'omision' };
 }
-function teamLogo(S: Partial<Estado> | null | undefined, L: Logos, n: Lado): Url { return logoDeEquipo(S, L, n).logo.src; }
+function teamLogo(S: Partial<Estado> | null | undefined, L: Logos, n: Lado): Url { return urlSegura(logoDeEquipo(S, L, n).logo.src); }
 /** Logo del torneo / asociación. */
 function logoDelTorneo(S: Partial<Estado> | null | undefined, L: Logos | null | undefined): { logo: LogoBib; modo: ModoLogo } {
   const id = S && S.leagueLogoId;
@@ -191,7 +208,7 @@ function logoDelTorneo(S: Partial<Estado> | null | undefined, L: Logos | null | 
   const viejo = L && L.league; if (typeof viejo === 'string' && viejo) return { logo: { id: '', n: '', src: viejo }, modo: 'antiguo' };
   return { logo: LOGOS_INCLUIDOS[2], modo: 'omision' };
 }
-function leagueLogo(S: Partial<Estado> | null | undefined, L: Logos | null | undefined): Url { return logoDelTorneo(S, L).logo.src; }
+function leagueLogo(S: Partial<Estado> | null | undefined, L: Logos | null | undefined): Url { return urlSegura(logoDelTorneo(S, L).logo.src); }
 const idLogoNuevo = (p: 'eq' | 'tor'): string => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /** Pasa los logos del formato antiguo a las bibliotecas (una sola vez). Devuelve true si cambió algo. */
 function migrarLogos(S: Estado, L: Logos): boolean {

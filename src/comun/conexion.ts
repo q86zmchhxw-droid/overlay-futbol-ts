@@ -47,7 +47,19 @@ interface Servidor {
 }
 interface Mensaje { sentAt?: number; from?: string; mid?: string; [k: string]: unknown }
 
+/** ¿Es un objeto simple (no lista, no null)? */
+function esObjeto(v: unknown): v is Record<string, any> { return !!v && typeof v === 'object' && !Array.isArray(v); }   // eslint-disable-line @typescript-eslint/no-explicit-any
+/** Biblioteca de logos recibida: solo elementos con id, nombre y dirección de texto (máx. 100). */
+function logosValidos(v: unknown): LogoBib[] {
+  if (!Array.isArray(v)) return [];
+  return v.filter(x => esObjeto(x) && typeof x.id === 'string' && typeof x.src === 'string' && (x.n === undefined || typeof x.n === 'string')).slice(0, 100) as LogoBib[];
+}
+
 class Conexion {
+  /** Tamaño máximo aceptado de un mensaje (las bibliotecas de logos son lo más pesado). */
+  static readonly MAX_MENSAJE = 8 * 1024 * 1024;
+  /** Al leer JSON de la red: descarta claves que podrían alterar prototipos (__proto__, constructor, prototype). */
+  static sinClavesPeligrosas(k: string, v: unknown): unknown { return k === '__proto__' || k === 'constructor' || k === 'prototype' ? undefined : v; }
   static readonly TEMAS: readonly Tema[] = ['/state', '/delta', '/logos', '/logoseq', '/logostor', '/tick', '/rosters', '/tanda', '/musicst', '/ack'];
   /** Espera antes de mandar el estado completo (guardado en el servidor) después de un cambio liviano. */
   static readonly ESPERA_COMPLETO = 1000;
@@ -137,7 +149,9 @@ class Conexion {
 
   private handle(b: Servidor, topic: string, payload: { toString(): string }, packet: { retain?: boolean }) {
     let data: Mensaje; const raw = payload.toString();
-    try { data = JSON.parse(raw); } catch (e) { return; }
+    if (raw.length > Conexion.MAX_MENSAJE) return;   // seguridad: un mensaje enorme podría colgar la página
+    try { data = JSON.parse(raw, Conexion.sinClavesPeligrosas); } catch (e) { return; }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return;
     const sub = topic.slice(this.base.length);
     if (sub === '/ping/' + this.me) {
       b.lastPong = Date.now(); b.rtt = Math.max(0, Date.now() - ((data.t as number) || Date.now()));
@@ -169,6 +183,7 @@ class Conexion {
     if (data.from && data.from === this.me) return;   // eco de un mensaje propio: lo local ya está más nuevo
     if (!retained) noteSkew(data.sentAt);
     if (sub === '/state') {
+      if (!esObjeto(data.state)) return;   // estructura inválida: se ignora
       if (at && at < this.recibidoAt) return;   // estado más antiguo que el ya aplicado (otro panel cambió algo después)
       this.recibidoAt = Math.max(this.recibidoAt, at);
       const st = withDefaults(data.state as Partial<Estado>);
@@ -182,6 +197,7 @@ class Conexion {
     else if (sub === '/delta') {
       // cambio liviano: solo se aplica sobre el mismo estado del que partió quien lo envió; si no, se espera el completo
       const dl = data as unknown as Delta & Mensaje;
+      if (!esObjeto(dl.d)) return;
       if (!this.recibido || dl.base !== this.baseRecibida) return;
       const st = Conexion.aplicarCambio(this.recibido, dl.d);
       this.recibido = st; this.baseRecibida = id; this.recibidoAt = Math.max(this.recibidoAt, at);
@@ -190,11 +206,11 @@ class Conexion {
       cb.onApplied && cb.onApplied('state', at, false);
       return;
     }
-    else if (sub === '/logos') cb.onLogos && cb.onLogos(Object.assign({}, DEFAULT_LOGOS, data.logos), at);
-    else if (sub === '/logoseq') cb.onLogosEq && cb.onLogosEq((data.items as LogoBib[]) || [], at);
-    else if (sub === '/logostor') cb.onLogosTor && cb.onLogosTor((data.items as LogoBib[]) || [], at);
-    else if (sub === '/rosters') cb.onRosters && cb.onRosters((data.rosters as Planteles) || {}, at);
-    else if (sub === '/tanda') cb.onTanda && cb.onTanda((data.tanda as Tanda) || null, at);
+    else if (sub === '/logos') { if (esObjeto(data.logos)) cb.onLogos && cb.onLogos(Object.assign({}, DEFAULT_LOGOS, data.logos), at); }
+    else if (sub === '/logoseq') cb.onLogosEq && cb.onLogosEq(logosValidos(data.items), at);
+    else if (sub === '/logostor') cb.onLogosTor && cb.onLogosTor(logosValidos(data.items), at);
+    else if (sub === '/rosters') cb.onRosters && cb.onRosters(esObjeto(data.rosters) ? data.rosters as Planteles : {}, at);
+    else if (sub === '/tanda') { const t = data.tanda as Tanda | null; if (t === null || t === undefined || (esObjeto(t) && esObjeto(t.profiles))) cb.onTanda && cb.onTanda(t || null, at); }
     else if (sub === '/musicst') cb.onMusicSt && cb.onMusicSt(data.st || null, data.from || '', at);
     else if (sub === '/ack') cb.onAck && cb.onAck((data.ack as Confirmacion) || null, data.from || '', at);
     if ((Conexion.GUARDADOS as readonly string[]).includes(sub)) cb.onApplied && cb.onApplied(sub.slice(1), at, retained);

@@ -16,5 +16,12 @@ window.PVA_UI = {
   avisarTanda,
 };
 
+// Seguridad: el panel no funciona dentro de otro sitio (evita que una página ajena lo incruste y engañe los clics)
+let incrustado = false;
+try { incrustado = window.top !== window.self && window.top!.location.origin !== location.origin; } catch { incrustado = true; }
+if (incrustado) {
+  document.body.textContent = 'Por seguridad, el panel de control solo funciona abierto directamente en el navegador.';
+  throw new Error('panel incrustado en otro sitio');
+}
 mount(App, { target: document.body, anchor: document.currentScript ?? undefined });
 flushSync();

@@ -3,8 +3,7 @@
 // perfiles, secuencia (qué bloque corresponde en cada instante), tiempos y reparto automático.
 // Los datos del partido (nombres, escudos, marcador, goles, tarjetas) se heredan siempre del marcador global.
 // =====================================================================================
-const TND_ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
-const TND_esc = (s: unknown): string => String(s ?? '').replace(/[&<>"]/g, c => TND_ESC[c]);
+const TND_esc = (s: unknown): string => escHtml(s);   // (seguridad: ver escHtml en modelo.ts)
 const TND_br = (s: unknown): string => TND_esc(s).replace(/\n/g, '<br>');
 const TND_lines = (s: unknown): string[] => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
 const TND_id = (): string => 'b' + Math.random().toString(36).slice(2, 9);

@@ -20,7 +20,7 @@ function champWave(root, dur, sh) {
 function champRibbon(W, H, c, cr, title) {
   const N = 26, sw = W / N, id = 'chr' + (++flagUid), fs = Math.min(H * .43, (W - H * 1.2) / (Math.max(4, title.length) * .66));
   const content = `<g id="${id}"><rect width="${W}" height="${H}" fill="${c.b1}"/><rect width="${W}" height="${H * .09}" fill="${c.ac}"/><rect y="${H * .91}" width="${W}" height="${H * .09}" fill="${c.ac}"/>
-    <image href="${cr}" x="34" y="${H * .2}" width="${H * .52}" height="${H * .6}"/><image href="${cr}" x="${W - 34 - H * .52}" y="${H * .2}" width="${H * .52}" height="${H * .6}"/>
+    <image href="${escHtml(cr)}" x="34" y="${H * .2}" width="${H * .52}" height="${H * .6}"/><image href="${escHtml(cr)}" x="${W - 34 - H * .52}" y="${H * .2}" width="${H * .52}" height="${H * .6}"/>
     <text x="${W / 2}" y="${H * .52}" dy=".36em" text-anchor="middle" font-family="Poppins,system-ui,sans-serif" font-weight="800" font-style="italic" font-size="${fs.toFixed(1)}" fill="${c.ac}" stroke="${c.dk}" stroke-width="10" paint-order="stroke" letter-spacing="3">${esc(title)}</text></g>`;
   let s = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${content}</defs></svg>`;
   for (let i = 0; i < N; i++) {
