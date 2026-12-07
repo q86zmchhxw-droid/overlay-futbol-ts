@@ -363,6 +363,14 @@ body.locked [data-panel="pre"] section { opacity:.5; pointer-events:none; user-s
 .bibgrid .it .us { color:var(--muted); font-size:11px; }
 .bibgrid .it .bt { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; }
 .bibgrid .it .bt button { padding:3px 8px; font-size:12px; }
+.bibgrid .it input.nm { width:100%; text-align:center; font-weight:700; padding:4px 6px; font-size:13px; }
+.bibgrid .it.pre { opacity:.85; border-style:dashed; }
+.bibgrid .it .bt .filebtn { padding:3px 8px; font-size:12px; cursor:pointer; }
+.bibclas { border:1px dashed var(--yel, #f5c400); border-radius:12px; padding:10px; margin:8px 0; display:flex; flex-direction:column; gap:6px; }
+.bibclas .it { display:flex; align-items:center; gap:8px; }
+.bibclas .it img { width:44px; height:44px; object-fit:contain; border-radius:6px; background:#1f242a; }
+.bibclas .it span { flex:1; font-weight:700; }
+.lgorg { display:block; font-size:11px; color:var(--muted); margin-top:3px; line-height:1.25; }
 .bibvids { display:flex; flex-direction:column; gap:6px; margin:8px 0; }
 .bibvids .it { display:flex; gap:10px; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:10px; }
 .bibvids .it span { flex:1; }
@@ -433,3 +441,73 @@ body.locked [data-panel="pre"] section { opacity:.5; pointer-events:none; user-s
 :root[data-tema="dia"] .lggal .lg .x { background:#fde2e0; color:#9b1c1c; }
 :root[data-tema="dia"] .palgrid .pal .x { background:#fde2e0; color:#9b1c1c; }
 :root[data-tema="dia"] .lockban { color:#5a4500; }
+
+/* =====================================================================================
+   MODO DÍA · pensado para pleno sol: alto contraste y estados con color saturado.
+   Regla: cada estado se distingue por color de fondo + borde + texto, nunca solo por un tono pálido.
+     · normal      → blanco con borde gris firme, letra negra
+     · encendido   → VERDE fuerte, letra blanca (al aire / elegido / activo)
+     · apagado     → gris claro con borde punteado, letra oscura
+     · preparado   → AMARILLO intenso con borde negro (esperando el 2º toque)
+     · peligro     → ROJO, letra blanca (reiniciar, eliminar, detener)
+     · tanda al aire → ROJO con brillo
+   ===================================================================================== */
+:root[data-tema="dia"] { --muted:#46545f; --line:#c3cdd5; --dia-on:#0b8a3e; --dia-on-b:#055e29; --dia-rojo:#c62828; --dia-rojo-b:#8e1b1b; --dia-amar:#ffd000; --dia-borde:#b9c5ce; }
+:root[data-tema="dia"] button { background:#ffffff; color:#16202a; border:2px solid var(--dia-borde); }
+:root[data-tema="dia"] button:hover { filter:none; border-color:#5b6b78; }
+:root[data-tema="dia"] button:disabled { opacity:.5; }
+/* encendido / elegido */
+:root[data-tema="dia"] button.on, :root[data-tema="dia"] button.go,
+:root[data-tema="dia"] .seg button.on, :root[data-tema="dia"] #tdk .tdtabs button.on, :root[data-tema="dia"] #tdk .tdseg button.on,
+:root[data-tema="dia"] #muk .museg button.on, :root[data-tema="dia"] #muk .museg2 button.on, :root[data-tema="dia"] #tdDist button.on {
+  background:var(--dia-on); color:#fff; border-color:var(--dia-on-b); box-shadow:0 0 0 3px rgba(11,138,62,.22); }
+:root[data-tema="dia"] button.on .tn, :root[data-tema="dia"] button.go .tn { color:#fff; opacity:1; }
+/* apagado */
+:root[data-tema="dia"] button.off { background:#eef1f4; color:#2f3b45; border:2px dashed #8d9ba6; }
+:root[data-tema="dia"] button.off .tn { color:#2f3b45; }
+/* peligro y gol */
+:root[data-tema="dia"] button.warn { background:var(--dia-rojo); color:#fff; border-color:var(--dia-rojo-b); }
+:root[data-tema="dia"] button.yel { background:var(--dia-amar); color:#111; border-color:#8a6d00; }
+/* preparado (1er toque) y campeón armado */
+:root[data-tema="dia"] button.pv { background:var(--dia-amar) !important; color:#111 !important; border:3px solid #111 !important; }
+:root[data-tema="dia"] #tCh1.armed, :root[data-tema="dia"] #tCh2.armed { background:#ff9800; color:#111; border:3px solid #111; }
+/* pestañas: sin borde de botón; la activa con barra y fondo */
+:root[data-tema="dia"] .tabs button { border:0; border-bottom:3px solid transparent; background:transparent; color:#3a4650; }
+:root[data-tema="dia"] .tabs button.on { color:#111; background:#ffffff; border:0; border-bottom:3px solid var(--dia-on); box-shadow:none; }
+:root[data-tema="dia"] .seg button { border-color:transparent; color:#3a4650; }
+:root[data-tema="dia"] .seg button.on { border-color:var(--dia-on-b); }
+/* candado "Partido en curso" */
+:root[data-tema="dia"] body.locked .lockb { background:var(--dia-amar); color:#111; border:2px solid #111; }
+/* tanda: encendido, perfiles y bloque al aire */
+:root[data-tema="dia"] #tdPw { background:#ffffff; color:var(--dia-rojo-b); border:3px solid var(--dia-rojo); }
+:root[data-tema="dia"] #tdPw.on { background:#d62020; color:#fff; border-color:#7f1010; box-shadow:0 0 0 4px rgba(214,32,32,.25), 0 0 18px rgba(214,32,32,.45); }
+:root[data-tema="dia"] #tdk .tdprofs button { background:#ffffff; color:#16202a; border:2px solid var(--dia-borde); }
+:root[data-tema="dia"] #tdk .tdprofs button.on { background:var(--dia-amar); color:#111; border-color:#111; }
+:root[data-tema="dia"] #tdk .tdprofs button small { color:#2f3b45; }
+:root[data-tema="dia"] #tdk .tdprofs button.on small { color:#3a3000; }
+:root[data-tema="dia"] #tdk .tdprofs button .sug { color:#0b5e2a; }
+:root[data-tema="dia"] #tdList .bl { border-width:2px; }
+:root[data-tema="dia"] #tdList .bl .nm em.sum { color:#2f6b3a; }
+:root[data-tema="dia"] #tdList .bl.cur { background:#d9f5e1; border-color:var(--dia-on); box-shadow:inset 6px 0 0 var(--dia-on); }
+:root[data-tema="dia"] #tdList .bl.cur .nm { color:#0d2d17; } :root[data-tema="dia"] #tdList .bl.cur .nm em.sum { color:#0b5e2a; }
+:root[data-tema="dia"] #tdList .bl.cur .nm small { color:#2f3b45; }
+:root[data-tema="dia"] #tdList .bl.rev { box-shadow:inset 6px 0 0 var(--dia-amar); border-color:#8a6d00; }
+:root[data-tema="dia"] #tdList .bl .lk.on { background:var(--dia-amar); color:#111; border-color:#8a6d00; }
+:root[data-tema="dia"] #tdProg, :root[data-tema="dia"] #tdProgAll, :root[data-tema="dia"] #muProg { background:#cfd8de; }
+:root[data-tema="dia"] #tdProg i { background:var(--dia-on); } :root[data-tema="dia"] #tdProgAll i { background:linear-gradient(90deg,#0b8a3e,#1fb35a); }
+:root[data-tema="dia"] #tdNew, :root[data-tema="dia"] #tdDistBtn { background:#ffffff; border-color:var(--dia-on); color:#0b5e2a; }
+/* música */
+:root[data-tema="dia"] #muDuck.on { background:var(--dia-amar); color:#111; border-color:#111; }
+:root[data-tema="dia"] #muk .mut { border-width:2px; }
+:root[data-tema="dia"] #muk .mut.sel { background:#fff4c2; border-color:#111; }
+:root[data-tema="dia"] #muk .must2.on { background:var(--dia-amar); color:#111; border-color:#8a6d00; }
+:root[data-tema="dia"] #muProg i { background:var(--dia-on); }
+:root[data-tema="dia"] #muDb { color:#0b6e30; } :root[data-tema="dia"] #muDb.y { color:#8a5a00; } :root[data-tema="dia"] #muDb.r { color:var(--dia-rojo); }
+/* biblioteca y otros */
+:root[data-tema="dia"] .bibgrid .it { border-width:2px; }
+:root[data-tema="dia"] .room { color:#7a5c00; }
+
+.hint b.lv-v { color:#4cff4c; } .hint b.lv-a { color:#ffff4c; } .hint b.lv-r { color:#ff4c4c; }
+:root[data-tema="dia"] .hint b.lv-v { color:#fff; background:#0b8a3e; padding:0 4px; border-radius:3px; }
+:root[data-tema="dia"] .hint b.lv-a { color:#111; background:#ffd000; padding:0 4px; border-radius:3px; }
+:root[data-tema="dia"] .hint b.lv-r { color:#fff; background:#c62828; padding:0 4px; border-radius:3px; }

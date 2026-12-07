@@ -51,7 +51,7 @@ async def main():
             good=True; det=[]
             for pg,nm in ((cp,'PC'),(ph,'cel')):
                 for n in (1,2):
-                    name=await pg.input_value(f'[data-f="team{n}.name"]'); lg=await pg.eval_on_selector(f'[data-logo="team{n}"]','e=>e.value')
+                    name=await pg.input_value(f'[data-f="team{n}.name"]'); lg=await pg.eval_on_selector(f'#eqL{n}','e=>e.getAttribute("src")')   # logo que hereda el equipo
                     good&= LOGO.get(name)==lg; det.append(f'{nm}{n}:{name[:6]}/{lg[6:10]}')
             src=await ov.eval_on_selector_all('#bug img','es=>es.map(e=>e.getAttribute("src"))')
             nm1=await cp.input_value('[data-f="team1.name"]'); good&= src[1]==LOGO.get(nm1)
@@ -72,7 +72,7 @@ async def main():
         up=await cp.eval_on_selector('#l2','e=>e.getAttribute("src")')
         await cp.click('#swap'); await asyncio.sleep(2.5)
         n1=await cp.input_value('[data-f="team1.name"]')
-        ok('Logo subido viaja con su equipo (panel)', await cp.eval_on_selector('#l1','e=>e.getAttribute("src")')==up and await cp.eval_on_selector('[data-logo="team1"]','e=>e.value')=='__custom')
+        ok('Logo subido viaja con su equipo (panel)', await cp.eval_on_selector('#l1','e=>e.getAttribute("src")')==up and (await cp.eval_on_selector('[data-logo="team1"]','e=>e.value')).startswith('eq'))
         for btn,sel in [('#tIntro','#intro .t1 img'),('#tResult','#result .t1 img'),('#tPens','#pens img[data-l="team1"]'),('#tLu1','#luLogo'),('#tHg1','#hgLogo')]:
             await cp.click(btn, click_count=2); await asyncio.sleep(2.5)
             src=await ov.eval_on_selector(sel,'e=>e.getAttribute("src")')

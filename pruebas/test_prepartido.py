@@ -68,7 +68,7 @@ async def main():
         ok('El overlay usa el logo nuevo (liviano, WebP)', (src or '').startswith('data:image/webp'), (src or '')[:30])
         await cp.click('#lgGal .lg:nth-child(1)'); await W(1200)
         ok('Tocar otro logo lo activa (y solo uno con borde verde)', await cp.evaluate("document.querySelectorAll('#lgGal .lg.on').length===1 && document.querySelector('#lgGal .lg:nth-child(1)').classList.contains('on')") and (await ov.get_attribute('#bug .league img', 'src')).endswith('quillota.png'))
-        await cp.evaluate("(()=>{const L=__L(); L.lib=Array.from({length:15},(_, i)=>({id:'x'+i,n:'L'+i,src:'logos/aflp.png?'+i})); })()")
+        await cp.evaluate("(()=>{const L=__L(); L.tor=Array.from({length:15},(_, i)=>({id:'x'+i,n:'L'+i,src:'logos/aflp.png?'+i})); })()")
         await cp.evaluate("__commit()"); await W(500)
         ok('Límite de 15 logos: el botón de subir se desactiva', await cp.inner_text('#lgCnt') == '15 / 15 propios' and await cp.evaluate("document.querySelector('#lgGal .lgadd').classList.contains('dis')"))
         await cp.click('#lgGal .lg:nth-child(5) .x'); await cp.click('#lgGal .lg:nth-child(5) .x'); await W(800)

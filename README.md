@@ -12,6 +12,8 @@ Estado del refactoring y estructura del código: [PLAN.md](PLAN.md).
 ## Novedades respecto de la versión original
 - 🔒 **Partido en curso:** al iniciar el cronómetro, Pre-partido (equipos, formaciones, holograma, textos, logos, colores) queda bloqueado para evitar cambios por error. El candado de la cabecera lo quita (con confirmación).
 - 📚 **Biblioteca:** datos con `{llaves}` usables en cualquier texto (al escribir `{` aparece la lista), logos con "usar como Local / Visita / Torneo", imágenes (botón 📚 en el editor de la tanda) y videos propios (se suben a este repositorio y OBS los descarga solo; bloque "Video de la Biblioteca").
+- 🛡️ **Logos separados:** la Biblioteca tiene dos grupos: **Logos de equipos** y **Logos de asociaciones y torneos** (se guardan y viajan por separado). Cada equipo hereda su logo de la biblioteca de equipos (automático si el nombre coincide, o elegido a mano en Pre-partido → Equipos) y el torneo hereda el suyo de la biblioteca de asociaciones. Cambiar la imagen en la biblioteca la actualiza en todas partes. Los datos antiguos se reordenan solos.
+- ☀️ **Modo día:** pensado para pleno sol: fondo blanco, bordes gruesos y estados con color fuerte (verde = encendido/al aire, rojo = apagar/peligro, amarillo = previo/atención, gris punteado = apagado).
 - 📥 **Importar** los datos de la versión actual.
 - 🌙/☀️ **Modo noche y día** del panel.
 - 📶 **Redes 3G/4G:** avisos livianos (solo lo que cambió), música y videos listos de antemano, copias en el disco de OBS y medidor en Sistema → Conexión con OBS.

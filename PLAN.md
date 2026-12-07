@@ -97,3 +97,9 @@ Corrección: en modo día, el nombre de la pestaña activa salía en blanco sobr
 
 ### Otros
 - Video **ARFA Azul** retirado (tenía el texto de muestra "YOUR LOGO"); las tandas que lo usaban pasan solas a la versión Verde.
+
+## Logos por grupos y modo día (20261207-03)
+
+- `L.eq` (equipos) y `L.tor` (asociaciones/torneos) en temas propios `/logoseq` y `/logostor`; `S.teamN.logoId` y `S.leagueLogoId` (vacío = automático por nombre). Resolución en `modelo.ts`: `logoDeEquipo`, `teamLogo`, `logoDelTorneo`, `leagueLogo`; `migrarLogos` convierte el formato antiguo. Prueba: `pruebas/test_logos.py`.
+- Modo día: bloque "MODO DÍA · pensado para pleno sol" al final de `estilos/panel.css`.
+- Borrador de 3 diseños UX activables desde Sistema (Consola, Táctil, Compacto): pendiente de elección, no implementado.

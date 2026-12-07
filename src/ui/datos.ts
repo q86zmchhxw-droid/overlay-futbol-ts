@@ -15,6 +15,7 @@ import Tanda from './secciones/Tanda.svelte';
 import Musica from './secciones/Musica.svelte';
 import BibDatos from './secciones/BibDatos.svelte';
 import BibLogos from './secciones/BibLogos.svelte';
+import BibLogosTorneos from './secciones/BibLogosTorneos.svelte';
 import BibImagenes from './secciones/BibImagenes.svelte';
 import BibVideos from './secciones/BibVideos.svelte';
 import Conexion from './secciones/Conexion.svelte';
@@ -62,7 +63,8 @@ export const PESTANAS: DefPestana[] = [
   ] },
   { clave: 'bib', etiqueta: '📚 Biblioteca', secciones: [
     { clave: 'bibdatos', titulo: 'Datos', clase: 'wide', componente: BibDatos },
-    { clave: 'biblogos', titulo: 'Logos', clase: 'wide', componente: BibLogos },
+    { clave: 'biblogos', titulo: 'Logos de equipos', clase: 'wide', componente: BibLogos },
+    { clave: 'biblogostor', titulo: 'Logos de asociaciones y torneos', clase: 'wide', componente: BibLogosTorneos },
     { clave: 'bibimgs', titulo: 'Imágenes', clase: 'wide', componente: BibImagenes },
     { clave: 'bibvideos', titulo: 'Videos', clase: 'wide', componente: BibVideos },
   ] },

@@ -163,8 +163,8 @@ function TND_sig(b: BloqueTanda, S: Estado | null, L?: Logos | null): string {
   const m = TND_match(S, L);
   if (b.type === 'res') return JSON.stringify(m);
   if (b.type === 'close') return m[0].logo + '|' + m[1].logo;
-  if (b.type === 'open') return b.logo ? '' : (L && L.league) || '';
-  if (b.type === 'promo') return TND_media(b) === 'draw' ? m.map(x => x.abbr + x.score).join('|') + (L && L.league ? 'L' : '') : '';
+  if (b.type === 'open') return b.logo ? '' : (S ? leagueLogo(S, L) : '');
+  if (b.type === 'promo') return TND_media(b) === 'draw' ? m.map(x => x.abbr + x.score).join('|') + (S && leagueLogo(S, L) ? 'L' : '') : '';
   if (['match', 'kickoff', 'count', 'fulltime', 'mvp', 'champ'].includes(b.type)) return JSON.stringify(m) + (b.type === 'champ' ? TND_winner(S) : '');
   if (b.type === 'path') return JSON.stringify([m[0].name, m[0].logo, m[1].name, m[1].logo, (S.team1.holo || {}).path, (S.team2.holo || {}).path]);
   if (b.type === 'xi') { const t = S[b.team === '2' ? 'team2' : 'team1']; return JSON.stringify([t.name, t.formation, t.xi, (t.holo || {}).staff, m.map(x => x.logo)]); }

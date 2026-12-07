@@ -18,16 +18,19 @@ interface MqttCliente {
 declare const mqtt: { connect(url: string, o: Record<string, unknown>): MqttCliente } | undefined;
 
 /** Tema de MQTT (dentro de la sala). */
-type Tema = '/state' | '/delta' | '/logos' | '/tick' | '/rosters' | '/tanda' | '/musicst' | '/ack';
+type Tema = '/state' | '/delta' | '/logos' | '/logoseq' | '/logostor' | '/tick' | '/rosters' | '/tanda' | '/musicst' | '/ack';
 /** Cambio liviano del estado: solo las claves que cambiaron, encadenado al mensaje anterior (base). */
 interface Delta { base: string; d: Record<string, unknown> }
-type TemaGuardado = '/state' | '/logos' | '/rosters' | '/tanda';
+type TemaGuardado = '/state' | '/logos' | '/logoseq' | '/logostor' | '/rosters' | '/tanda';
 type Confirmacion = Partial<Record<'state' | 'logos' | 'rosters' | 'tanda', number>>;
 
 interface InfoServidor { name: string; url: string; connected: boolean; rtt: number }
 interface EventosConexion {
   onState?(s: Estado, retained: boolean, sentAt: number): void;
   onLogos?(l: Logos, sentAt: number): void;
+  /** Biblioteca de logos de equipos / de asociaciones y torneos (cada una en su propio tema). */
+  onLogosEq?(items: LogoBib[], sentAt: number): void;
+  onLogosTor?(items: LogoBib[], sentAt: number): void;
   onRosters?(r: Planteles, sentAt: number): void;
   onTanda?(t: Tanda | null, sentAt: number): void;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -45,10 +48,10 @@ interface Servidor {
 interface Mensaje { sentAt?: number; from?: string; mid?: string; [k: string]: unknown }
 
 class Conexion {
-  static readonly TEMAS: readonly Tema[] = ['/state', '/delta', '/logos', '/tick', '/rosters', '/tanda', '/musicst', '/ack'];
+  static readonly TEMAS: readonly Tema[] = ['/state', '/delta', '/logos', '/logoseq', '/logostor', '/tick', '/rosters', '/tanda', '/musicst', '/ack'];
   /** Espera antes de mandar el estado completo (guardado en el servidor) después de un cambio liviano. */
   static readonly ESPERA_COMPLETO = 1000;
-  static readonly GUARDADOS: readonly TemaGuardado[] = ['/state', '/logos', '/rosters', '/tanda'];   // los que el servidor retiene
+  static readonly GUARDADOS: readonly TemaGuardado[] = ['/state', '/logos', '/logoseq', '/logostor', '/rosters', '/tanda'];   // los que el servidor retiene
 
   readonly me = 'ofb_' + Math.random().toString(16).slice(2, 10);
   private readonly base: string;
@@ -73,7 +76,7 @@ class Conexion {
     this.base = TOPIC_BASE + room;
     this.B = BROKERS.map((url, i) => ({ i, url, name: BROKER_NAMES[i], client: null, connected: false, lastPong: Date.now(), rtt: -1, got: {} }));
     // los métodos públicos quedan enlazados a esta conexión: el código heredado los copia y los envuelve
-    for (const k of ['onConnect', 'brokers', 'rtt', 'resync', 'publishState', 'publishLogos', 'publishRosters', 'publishTanda', 'publishMusicSt', 'publishAck', 'tick', 'flush'] as const)
+    for (const k of ['onConnect', 'brokers', 'rtt', 'resync', 'publishState', 'publishLogos', 'publishLogosEq', 'publishLogosTor', 'publishRosters', 'publishTanda', 'publishMusicSt', 'publishAck', 'tick', 'flush'] as const)
       (this as Record<string, unknown>)[k] = (this[k] as (...a: unknown[]) => unknown).bind(this);
     this.B.forEach(b => this.conectar(b));
     // Vigilancia propia: cada 4 s un "ping" a sí mismo por cada servidor. Si no vuelve en 12 s,
@@ -188,6 +191,8 @@ class Conexion {
       return;
     }
     else if (sub === '/logos') cb.onLogos && cb.onLogos(Object.assign({}, DEFAULT_LOGOS, data.logos), at);
+    else if (sub === '/logoseq') cb.onLogosEq && cb.onLogosEq((data.items as LogoBib[]) || [], at);
+    else if (sub === '/logostor') cb.onLogosTor && cb.onLogosTor((data.items as LogoBib[]) || [], at);
     else if (sub === '/rosters') cb.onRosters && cb.onRosters((data.rosters as Planteles) || {}, at);
     else if (sub === '/tanda') cb.onTanda && cb.onTanda((data.tanda as Tanda) || null, at);
     else if (sub === '/musicst') cb.onMusicSt && cb.onMusicSt(data.st || null, data.from || '', at);
@@ -279,7 +284,10 @@ class Conexion {
     }
     return withDefaults(o as unknown as Estado);
   }
-  publishLogos(l: Logos, done?: (err?: unknown) => void) { this.pub('/logos', { logos: l }, true, done); }
+  /** Imágenes y logos sin clasificar (las bibliotecas de equipos y asociaciones van por su propio tema). */
+  publishLogos(l: Logos, done?: (err?: unknown) => void) { const { eq: _e, tor: _t, ...resto } = l; this.pub('/logos', { logos: resto }, true, done); }
+  publishLogosEq(items: LogoBib[], done?: (err?: unknown) => void) { this.pub('/logoseq', { items }, true, done); }
+  publishLogosTor(items: LogoBib[], done?: (err?: unknown) => void) { this.pub('/logostor', { items }, true, done); }
   publishRosters(r: Planteles, done?: (err?: unknown) => void) { this.pub('/rosters', { rosters: r }, true, done); }
   publishTanda(t: Tanda, done?: (err?: unknown) => void) { this.pub('/tanda', { tanda: t }, true, done); }
   /** El overlay de OBS informa si está sonando y qué tiene listo (no se guarda). */

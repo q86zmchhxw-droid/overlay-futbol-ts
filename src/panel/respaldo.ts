@@ -7,7 +7,12 @@ function saveLocal() {
   clearTimeout(saveT);
   saveT = setTimeout(saveLocalNow, 400);
 }
-function saveLocalNow() { clearTimeout(saveT); try { localStorage.setItem(LKEY(), JSON.stringify(makeBackup())); } catch (e) {} }
+function saveLocalNow() {
+  clearTimeout(saveT);
+  try { localStorage.setItem(LKEY(), JSON.stringify(makeBackup())); } catch (e) {}
+  // las bibliotecas de logos también quedan en este navegador para cualquier sala, cada una por separado
+  try { localStorage.setItem('pva2_logos_equipos', JSON.stringify(L.eq || [])); localStorage.setItem('pva2_logos_torneos', JSON.stringify(L.tor || [])); } catch (e) {}
+}
 // al refrescar, cerrar o cambiar de pestaña: se envía y se guarda todo al instante
 function flushAll() {
   if (pubTimer) { clearTimeout(pubTimer); pubTimer = 0; if (conn) conn.publishState(S); }
@@ -20,7 +25,8 @@ addEventListener('beforeunload', flushAll);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushAll(); });
 function loadLocal() { try { return JSON.parse(localStorage.getItem(LKEY())!); } catch (e) { return null; } }
 function makeBackup() {
-  return { app: 'overlay-futbol', version: STATE_VERSION, savedAt: Date.now(), room, state: S, logos: L, rosters: LIB, tanda: TT };
+  const { eq, tor, ...logos } = L;
+  return { app: 'overlay-futbol', version: STATE_VERSION, savedAt: Date.now(), room, state: S, logos, logosEquipos: eq || [], logosTorneos: tor || [], rosters: LIB, tanda: TT };
 }
 function applyBackup(data, mergeLib) {
   const st = withDefaults(JSON.parse(JSON.stringify(data.state)));
@@ -29,10 +35,13 @@ function applyBackup(data, mergeLib) {
   // no repetir animaciones de gol / tarjeta al restaurar
   st.goal = S.goal; st.cardEv = S.cardEv;
   S = st; lockSync();   // un respaldo cargado a propósito pasa a ser la configuración vigente
+  const eq0 = L.eq, tor0 = L.tor;
   L = Object.assign({}, DEFAULT_LOGOS, data.logos || {});
+  L.eq = data.logosEquipos || eq0 || []; L.tor = data.logosTorneos || tor0 || [];   // respaldos antiguos: se conservan las bibliotecas actuales
+  migrarLogos(S, L);
   LIB = mergeLib ? Object.assign({}, LIB, data.rosters || {}) : Object.assign({}, data.rosters || {}, LIB);
   if (data.tanda) TT = TND_useProf(TND_fix(JSON.parse(JSON.stringify(data.tanda))), tdProfActual());
-  if (conn) { conn.publishState(S); conn.publishLogos(L); conn.publishRosters(LIB); if (TT) conn.publishTanda(TT); }
+  if (conn) { conn.publishState(S); conn.publishLogos(L); conn.publishLogosEq(L.eq || []); conn.publishLogosTor(L.tor || []); conn.publishRosters(LIB); if (TT) conn.publishTanda(TT); }
   saveLocal(); paint(); tdPaintAll();
 }
 // (descargar, restaurar e importar: src/ui/secciones/Respaldo.svelte)

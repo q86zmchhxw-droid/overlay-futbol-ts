@@ -2,7 +2,7 @@
 // Constantes: valores que nunca cambian mientras corre la aplicación.
 // =====================================================================================
 
-const STATE_VERSION = '20261207-02';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261207-03';   // debe coincidir con ?v= en control.html y overlay.html
 
 // Tres servidores públicos a la vez: cada mensaje sale por todos y se usa la primera copia que llega.
 // Si uno se cae, los otros siguen. ?broker=URL usa uno solo; ?brokers=URL1,URL2 permite elegirlos.
@@ -60,7 +60,14 @@ const DEFAULT_STATE: Estado = {
   bib: { datos: {}, videos: [] },
   lock: { on: false }
 };
-const DEFAULT_LOGOS: Logos = { team1: 'logos/quillota.png', team2: 'logos/aflp.png', league: 'logos/arfa.png' };
+/** Logos de omisión (vacío: los equipos y el torneo heredan de las bibliotecas; ver logoDeEquipo en modelo.ts). */
+const DEFAULT_LOGOS: Logos = {};
+/** Logos incluidos: están en ambas bibliotecas (equipos y asociaciones). Su id es el archivo (compatible con lo ya elegido). */
+const LOGOS_INCLUIDOS: readonly LogoBib[] = [
+  { id: 'logos/quillota.png', n: 'ANFA Quillota', src: 'logos/quillota.png', alias: ['quillota'], pre: true },
+  { id: 'logos/aflp.png', n: 'AFLP', src: 'logos/aflp.png', alias: ['los placeres', 'aflp los placeres'], pre: true },
+  { id: 'logos/arfa.png', n: 'ARFA V Región', src: 'logos/arfa.png', alias: ['arfa', 'arfa v region', 'arfa quinta region'], pre: true },
+];
 
 // ---- cuerpo técnico ----
 const STAFF_ROLES = ['DIRECTOR TÉCNICO', 'AYUDANTE TÉCNICO', 'PREPARADOR FÍSICO', 'PREPARADOR DE ARQUEROS', 'KINESIÓLOGO', 'COORDINADOR', 'ASISTENTE TÉCNICO'] as const;

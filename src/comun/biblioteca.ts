@@ -79,9 +79,9 @@ class BibliotecaRecursos {
   /** Dónde se usa un logo de la galería (por su imagen). */
   static usosDeLogo(src: Url, S: Estado, L: Logos, T: Tanda | null): string[] {
     const out: string[] = [];
-    if (L.team1 === src) out.push(S.team1.logo === 'team1' ? 'Equipo local' : 'Equipo visita');
-    if (L.team2 === src) out.push(S.team2.logo === 'team2' ? 'Equipo visita' : 'Equipo local');
-    if (L.league === src) out.push('Logo del torneo');
+    if (teamLogo(S, L, 1) === src) out.push('Equipo local');
+    if (teamLogo(S, L, 2) === src) out.push('Equipo visita');
+    if (leagueLogo(S, L) === src) out.push('Logo del torneo');
     if (T) for (const [p, nombre] of TND_PROFS) (T.profiles[p].blocks || []).forEach((b, i) => {
       const hay = Object.values(b).some(v => v === src || (Array.isArray(v) && v.some(x => x && typeof x === 'object' && Object.values(x).includes(src))));
       if (hay) out.push(`Tanda ${nombre} · bloque ${i + 1}${b.label ? ' (' + b.label + ')' : ''}`);

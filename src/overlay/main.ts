@@ -17,6 +17,8 @@ if (PVW) addEventListener('message', e => {
 // ===== Cortes de conexión: cuando se caen los 3 servidores a la vez (se informa al panel, última hora) =====
 const NETLOG = new MonitorRed();   // cortes de conexión (cuando se caen los 3 servidores a la vez), última hora
 function netNote(ok) { NETLOG.estado(ok); }
+/** Algún logo cambió: se redibuja lo que los muestra. */
+function logosCambiaron() { paintLogos(); if (S && S!.show.lineup) paintLineup(S!.show.lineup); if (S && S!.show.holo && hgTeam) fillHolo(hgTeam); if (S) { try { syncPlayer(); } catch (e) { console.warn(e); } } }
 const conn = room ? connectRoom(room, {
   onState: (s, retained) => {
     try { purgeCheck(s); } catch (e) {}
@@ -25,7 +27,10 @@ const conn = room ? connectRoom(room, {
     s = BibliotecaRecursos.expandirEstado(s);
     LIVE_S = s; S = PVW ? pvwMerge(s) : s; render(!retained); musApply();
   },
-  onLogos: l => { L = l; paintLogos(); if (S && S!.show.lineup) paintLineup(S!.show.lineup); if (S && S!.show.holo && hgTeam) fillHolo(hgTeam); if (S) { try { syncPlayer(); } catch (e) { console.warn(e); } } },
+  onLogos: l => { L = Object.assign(l, { eq: L.eq, tor: L.tor }); logosCambiaron(); },
+  // bibliotecas de logos: los equipos y el torneo heredan de aquí (cada una llega por su propio tema)
+  onLogosEq: items => { L.eq = items; logosCambiaron(); },
+  onLogosTor: items => { L.tor = items; logosCambiaron(); },
   onTanda: t => { try { tandaSet(t); } catch (e) { console.error('tanda:', e); } },
   onStatus: (t, ok) => { netNote(ok); if (new URLSearchParams(location.search).has('debug')) console.log('MQTT:', t); if (ok) musReport(true); },
   onApplied: (k, sentAt) => ackLater(k, sentAt)

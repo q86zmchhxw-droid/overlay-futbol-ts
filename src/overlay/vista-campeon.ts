@@ -106,6 +106,6 @@ function hideChamp() {
 }
 function renderChamp() {
   const n = S!.show.champ || 0; if (!n) { if (!tChampN) hideChamp(); champKey = ''; return; }   // si la tanda muestra el campeón, no se oculta
-  const t = S!['team' + n], key = [n, t.kit, t.logo, t.name, S!.champTitle, S!.champSub, !!S!.lite, L[logoKey(S, n as Lado)] ? L[logoKey(S, n as Lado)]!.length : 0].join('|');
+  const t = S!['team' + n], key = [n, t.kit, t.logo, t.name, S!.champTitle, S!.champSub, !!S!.lite, teamLogo(S, L, n as Lado).length].join('|');
   if (key !== champKey || !champTeam) { champKey = key; paintChamp(n); }
 }

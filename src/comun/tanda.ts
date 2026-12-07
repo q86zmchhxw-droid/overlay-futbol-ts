@@ -76,7 +76,7 @@ function TND_render(b: BloqueTanda, S: Estado | null, L: Logos | null): string {
     }
     case 'bye': return `${img(b.logo, 'blogo')}<div class="ttl2">${e(b.title)}</div><div class="sub">${e(b.sub)}</div>
       <div class="ct">${b.ig ? `<div><img class="ic" src="icons/instagram.png" alt="Instagram">${e(b.ig)}</div>` : ''}${b.wa ? `<div><img class="ic" src="icons/whatsapp.png" alt="WhatsApp">${e(b.wa)}</div>` : ''}</div>`;
-    case 'open': return `<div class="bar b1" style="background:${b.c1}"></div><div class="bar b2" style="background:${b.c2}"></div>${b.logo2 ? `<div class="logos2">${img(b.logo || (L && L.league))}${img(b.logo2)}</div>` : img(b.logo || (L && L.league), 'logo')}
+    case 'open': return `<div class="bar b1" style="background:${b.c1}"></div><div class="bar b2" style="background:${b.c2}"></div>${b.logo2 ? `<div class="logos2">${img(b.logo || (leagueLogo(S, L)))}${img(b.logo2)}</div>` : img(b.logo || (leagueLogo(S, L)), 'logo')}
       <div class="ttl">${[...(b.title || '')].map((c, i) => `<span style="animation-delay:${.6 + i * .05}s">${c === ' ' ? '&nbsp;' : e(c)}</span>`).join('')}</div>
       <div class="sub">${e(b.sub)}</div><div class="shine"></div>`;
     case 'res': {
@@ -110,7 +110,7 @@ function TND_render(b: BloqueTanda, S: Estado | null, L: Logos | null): string {
     case 'promo': return `<div class="q">${e(b.q1)} <em>${e(b.q2)}</em></div>
       <ul>${TND_lines(b.items).map((l, i) => `<li style="animation-delay:${.8 + i * .2}s">${e(l)}</li>`).join('')}</ul>
       ${TND_media(b) === 'video' ? `<div class="mock vid"><video muted playsinline preload="auto"></video><video muted playsinline preload="auto"></video><div class="rec">● EN VIVO</div></div>`
-        : TND_media(b) === 'photo' && b.img ? `<div class="mock photo">${img(b.img)}</div>` : `<div class="mock"><div class="pitch"></div><div class="mb"><i class="y">${L && L.league ? `<img src="${e(L.league)}" alt="" style="height:30px">` : 'LIGA'}</i><i>${e(m[0].abbr)}</i><i class="y">${e(m[0].score)} - ${e(m[1].score)}</i><i>${e(m[1].abbr)}</i><i class="d">45:00</i></div><div class="rec">● EN VIVO</div><div class="pl">⚽</div></div>`}
+        : TND_media(b) === 'photo' && b.img ? `<div class="mock photo">${img(b.img)}</div>` : `<div class="mock"><div class="pitch"></div><div class="mb"><i class="y">${leagueLogo(S, L) ? `<img src="${e(leagueLogo(S, L))}" alt="" style="height:30px">` : 'LIGA'}</i><i>${e(m[0].abbr)}</i><i class="y">${e(m[0].score)} - ${e(m[1].score)}</i><i>${e(m[1].abbr)}</i><i class="d">45:00</i></div><div class="rec">● EN VIVO</div><div class="pl">⚽</div></div>`}
       <div class="ct">${b.ig ? `<div><img class="ic" src="icons/instagram.png" alt="Instagram">${e(b.ig)}</div>` : ''}${b.wa ? `<div><img class="ic" src="icons/whatsapp.png" alt="WhatsApp">${e(b.wa)}</div>` : ''}</div>`;
     case 'tor': return `<div class="lead"><small>${e(b.small)}</small>${e(b.title)}</div>
       <div class="fxs">${(b.items || []).slice(0, 4).map((f: Record<string, string>, i: number) => `<div class="fx" style="animation-delay:${.3 + i * .2}s"><div class="dt">${e(f.date)}<small>${e(f.time)}</small></div><div class="t">${e(f.home)}</div><div class="vs">VS</div><div class="t r">${e(f.away)}</div></div>`).join('')}</div>

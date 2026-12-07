@@ -18,8 +18,11 @@ interface ContextoPanel {
   confirmClick(btn: HTMLElement, accion: () => void): void;
   /** Redibuja el panel (las secciones que aún no están en Svelte). */
   repintar(): void;
-  /** Envía los logos a OBS y redibuja. */
+  /** Envía las imágenes y los logos sin clasificar a OBS y redibuja. */
   commitLogos(): void;
+  /** Envía la biblioteca de logos de equipos / de asociaciones y torneos (cada una por su tema) y redibuja. */
+  commitLogosEq(): void;
+  commitLogosTor(): void;
   /** "Restablecer todo": valores iniciales (conserva logos subidos y paletas propias). */
   reiniciarTodo(): void;
   /** Aplica una paleta (también cambia los colores de la tanda) y la envía. */
@@ -79,6 +82,9 @@ interface RespaldoPanel {
   logos?: Logos;
   rosters?: Planteles;
   tanda?: Tanda | null;
+  /** Bibliotecas de logos (respaldos nuevos; los antiguos traen los logos dentro de "logos"). */
+  logosEquipos?: LogoBib[];
+  logosTorneos?: LogoBib[];
 }
 interface DatosConexion {
   /** Guardado de cada tipo de dato: cuándo se envió (t) y si el servidor lo confirmó (ok). */

@@ -2,12 +2,7 @@
 /** Equipo local (1) o visita (2). */
 export function equipo(S: Estado, n: Lado): Equipo { return n === 1 ? S.team1 : S.team2; }
 export const LADOS: readonly Lado[] = [1, 2];
-/** Logos incluidos (nombre, archivo). */
-export const PRESETS: readonly (readonly [string, Url])[] = [
-  ['ANFA Quillota', 'logos/quillota.png'],
-  ['AFLP', 'logos/aflp.png'],
-  ['ARFA V Región', 'logos/arfa.png'],
-];
+// (logos incluidos: LOGOS_INCLUIDOS en src/comun/constantes.ts)
 /** Lee un dato del estado por su ruta ("team1.name"). */
 export function leerRuta(o: unknown, ruta: string): unknown { return ruta.split('.').reduce<any>((x, k) => x && x[k], o); }
 /** Escribe un dato del estado por su ruta. */

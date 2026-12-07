@@ -28,7 +28,9 @@ interface Gol { min?: number | string; name?: string; [k: string]: unknown }
 
 /** Datos de un equipo que se definen antes del partido y no cambian durante el juego. */
 interface EquipoConfig {
-  logo: 'team1' | 'team2';       // referencia al logo (viaja con el equipo al intercambiar local/visita)
+  logo: 'team1' | 'team2';       // (formato antiguo) referencia al logo; se mantiene para leer datos antiguos
+  /** Logo elegido de la biblioteca de equipos (id). Vacío = automático por el nombre del equipo. Viaja con el equipo. */
+  logoId?: string;
   kit: string;
   name: string;
   abbr: string;
@@ -68,6 +70,8 @@ interface Estado {
   // textos del partido
   subtitle: string; introTitle: string; introSub: string; resultTitle: string; halfTitle: string;
   stadium: string; champTitle: string; champSub: string;
+  /** Logo del torneo / asociación (id en la biblioteca de asociaciones). Vacío = el incluido por omisión. */
+  leagueLogoId?: string;
   // apariencia
   colors: Colores; palette: string; palettes: PaletaGuardada[];
   bugSize: 's' | 'm' | 'l'; bugShape: 'classic' | 'pill' | 'angular';
@@ -88,7 +92,7 @@ interface Estado {
 
 // ---------- Los tres grupos ----------
 /** Claves del estado que son configuración del partido (fijas durante el juego). */
-type ClaveConfig = 'subtitle' | 'introTitle' | 'introSub' | 'resultTitle' | 'halfTitle' | 'stadium' | 'champTitle' | 'champSub'
+type ClaveConfig = 'leagueLogoId' | 'subtitle' | 'introTitle' | 'introSub' | 'resultTitle' | 'halfTitle' | 'stadium' | 'champTitle' | 'champSub'
   | 'colors' | 'palette' | 'palettes' | 'bugSize' | 'bugShape' | 'lite' | 'lineupFans' | 'lineupMode'
   | 'holoPos' | 'holoStyle' | 'holoRows' | 'holoPlayer' | 'pensStyle';
 /** Configuración del partido: solo lectura para todo el código, salvo el Store. */
@@ -104,7 +108,22 @@ type EstadoVivo = Readonly<Omit<Estado, ClaveConfig | 'team1' | 'team2'>> & {
 
 // ---------- Logos (tema /logos) ----------
 interface LogoGaleria { id: string; n: string; src: Url }
-interface Logos { team1: Url; team2: Url; league: Url; lib?: LogoGaleria[]; [k: string]: Url | LogoGaleria[] | undefined }
+/** Un logo de una biblioteca (equipos, o asociaciones y torneos). Los incluidos usan su archivo como id. */
+interface LogoBib { id: string; n: string; src: Url; alias?: string[]; pre?: boolean }
+/** Logos e imágenes. Las bibliotecas de equipos (eq) y de asociaciones/torneos (tor) se guardan aparte
+ *  (temas /logoseq y /logostor); aquí se juntan solo en memoria para dibujar. */
+interface Logos {
+  /** Imágenes de la Biblioteca para la tanda. */
+  bimg?: LogoGaleria[];
+  /** Logos antiguos aún sin clasificar (equipo o asociación). */
+  lib?: LogoGaleria[];
+  /** En memoria: biblioteca de equipos y de asociaciones/torneos. */
+  eq?: LogoBib[];
+  tor?: LogoBib[];
+  /** (Formato antiguo: logo de cada equipo y del torneo; se migra a las bibliotecas.) */
+  team1?: Url; team2?: Url; league?: Url;
+  [k: string]: Url | LogoGaleria[] | LogoBib[] | undefined;
+}
 
 // ---------- Planteles guardados (tema /rosters) ----------
 /** nombreEquipo → plantel en texto; 'xi:'+equipo → once en JSON; 'ct:'+equipo → cuerpo técnico. */

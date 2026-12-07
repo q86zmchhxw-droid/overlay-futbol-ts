@@ -1,8 +1,7 @@
 // Biblioteca de recursos (logos, imágenes y videos propios). La lógica de los datos con {llaves}
 // está en src/comun/biblioteca.ts (BibliotecaRecursos).
 export type ItemGaleria = { id: string; n: string; src: Url };
-export const LOGOS_MAX = 30, IMGS_MAX = 12;
-export const logosBib = (L: Logos): ItemGaleria[] => { if (!Array.isArray(L.lib)) L.lib = []; return L.lib as ItemGaleria[]; };
+export const IMGS_MAX = 12;
 export const imagenesBib = (L: Logos): ItemGaleria[] => { const l = L as Logos & { bimg?: ItemGaleria[] }; if (!Array.isArray(l.bimg)) l.bimg = []; return l.bimg; };
 export const videosBib = (S: Estado): Recurso<'video'>[] => (S.bib && S.bib.videos) || [];
 export const nombreArchivo = (f: File): string => (f.name || 'Archivo').replace(/\.[^.]+$/, '').slice(0, 30);

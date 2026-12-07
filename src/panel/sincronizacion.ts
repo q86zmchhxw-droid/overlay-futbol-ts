@@ -4,7 +4,7 @@
 let S = withDefaults(), L: Logos = Object.assign({}, DEFAULT_LOGOS), ready = false, online = false, LIB: Planteles = {};
 // ---- guardado seguro: cada cambio queda "pendiente" en este equipo hasta que el servidor confirma que lo recibió ----
 // Si se corta internet o se refresca la página, al volver gana la versión más nueva y lo pendiente se reenvía solo.
-const SYNC_KEYS = ['state', 'logos', 'rosters', 'tanda'], SYK = 'pva2_sync_' + room;
+const SYNC_KEYS = ['state', 'logos', 'logoseq', 'logostor', 'rosters', 'tanda'], SYK = 'pva2_sync_' + room;
 let SY = (() => { try { return JSON.parse(localStorage.getItem(SYK)!) || {}; } catch (e) { return {}; } })();
 SYNC_KEYS.forEach(k => { if (!SY[k] || typeof SY[k].t !== 'number') SY[k] = { t: 0, ok: true }; });
 const saveSY = () => { try { localStorage.setItem(SYK, JSON.stringify(SY)); } catch (e) {} };
@@ -18,14 +18,28 @@ function paintSync() {
   if (e.textContent !== txt) e.textContent = txt; if (e.className !== cls) e.className = cls;
 }
 // al abrir, se muestra al tiro lo último guardado en este equipo (después llega lo del servidor)
-let tdSeen = false;
+let tdSeen = false, eqSeen = false, torSeen = false;
 const LOCAL0 = (() => { try { return JSON.parse(localStorage.getItem('pva2_bk_' + room)!); } catch (e) { return null; } })();
 if (LOCAL0 && LOCAL0.state) {
   S = withDefaults(JSON.parse(JSON.stringify(LOCAL0.state))); L = Object.assign({}, DEFAULT_LOGOS, LOCAL0.logos || {}); LIB = LOCAL0.rosters || {};
+  L.eq = LOCAL0.logosEquipos || L.eq; L.tor = LOCAL0.logosTorneos || L.tor;
+}
+// bibliotecas de logos guardadas en este navegador (sirven para cualquier sala: equipos y torneos se repiten)
+const BIB_EQ_K = 'pva2_logos_equipos', BIB_TOR_K = 'pva2_logos_torneos';
+const bibNavegador = (k: string): LogoBib[] | null => { try { const v = JSON.parse(localStorage.getItem(k)!); return Array.isArray(v) ? v : null; } catch (e) { return null; } };
+if (!Array.isArray(L.eq)) L.eq = bibNavegador(BIB_EQ_K) || [];
+if (!Array.isArray(L.tor)) L.tor = bibNavegador(BIB_TOR_K) || [];
+/** Pasa los logos del formato antiguo a las bibliotecas (si hace falta) y lo envía todo. */
+function revisarLogos() {
+  if (!ready || !migrarLogos(S, L)) return;
+  lockSync();   // es una conversión de formato, no un cambio de configuración
+  commit(); commitLogos(); commitLogosEq(); commitLogosTor();
 }
 const conn = connectRoom(room!, {
   onState: (s, retained, at) => { ready = true; if (!remoteWins('state', at)) { resend('state'); paint(); return; } S = s; lockSync(); paint(); },
-  onLogos: (l, at) => { if (!remoteWins('logos', at)) { resend('logos'); return; } L = l; paint(); },
+  onLogos: (l, at) => { if (!remoteWins('logos', at)) { resend('logos'); return; } L = Object.assign(l, { eq: L.eq, tor: L.tor }); revisarLogos(); paint(); },
+  onLogosEq: (items, at) => { eqSeen = true; if (!remoteWins('logoseq', at)) { resend('logoseq'); return; } L.eq = items; saveLocal(); paint(); },
+  onLogosTor: (items, at) => { torSeen = true; if (!remoteWins('logostor', at)) { resend('logostor'); return; } L.tor = items; saveLocal(); paint(); },
   onRosters: (r, at) => { if (!remoteWins('rosters', at)) { resend('rosters'); return; } LIB = r || {}; paint(); },
   onTanda: (t, at) => {
     if (!t) return; tdSeen = true;
@@ -39,13 +53,13 @@ const conn = connectRoom(room!, {
   onAck: (a, from) => cxOnAck(a, from),
   onStatus: (t, ok) => { online = ok; $('status').textContent = t; $('status').className = 'st' + (ok ? ' ok' : ''); paintSync(); }
 });
-if (conn) for (const [k, fn] of [['state', 'publishState'], ['logos', 'publishLogos'], ['rosters', 'publishRosters'], ['tanda', 'publishTanda']]) {
+if (conn) for (const [k, fn] of [['state', 'publishState'], ['logos', 'publishLogos'], ['logoseq', 'publishLogosEq'], ['logostor', 'publishLogosTor'], ['rosters', 'publishRosters'], ['tanda', 'publishTanda']]) {
   const orig = conn[fn];
   conn[fn] = v => { const t = Date.now(); SY[k] = { t, ok: false }; saveSY(); paintSync(); orig(v, err => { if (!err && SY[k].t === t) { SY[k].ok = true; saveSY(); } paintSync(); }); };
 }
 function resend(k) {
   if (!conn) return;
-  if (k === 'state') conn.publishState(S); else if (k === 'logos') conn.publishLogos(L); else if (k === 'rosters') conn.publishRosters(LIB); else if (k === 'tanda' && TT) conn.publishTanda(TT);
+  if (k === 'state') conn.publishState(S); else if (k === 'logos') conn.publishLogos(L); else if (k === 'logoseq') conn.publishLogosEq(L.eq || []); else if (k === 'logostor') conn.publishLogosTor(L.tor || []); else if (k === 'rosters') conn.publishRosters(LIB); else if (k === 'tanda' && TT) conn.publishTanda(TT);
 }
 if (conn) conn.onConnect(() => { pendingKeys().forEach(resend); });   // al reconectar: reenvía lo pendiente
 paintSync();
@@ -58,6 +72,10 @@ if (conn) conn.onConnect(() => setTimeout(() => {
       toast('Se recuperaron los datos guardados en este navegador', true);
     } else { conn.publishState(S); conn.publishLogos(L); }   // sala nueva: valores iniciales
   }
+  // el servidor no tenía las bibliotecas de logos de esta sala: se envían las de este equipo
+  if (!eqSeen) commitLogosEq();
+  if (!torSeen) commitLogosTor();
+  revisarLogos();
   if (!TT) { const local = loadLocal(); TT = TND_useProf(TND_fix(local && local.tanda ? local.tanda : TND_EX()), tdProfActual()); tdPublish(true); tdPaintAll(); }   // tanda: copia local o ejemplo
   else if (!tdSeen) tdPublish(true);   // el servidor no tenía la tanda: se envía la de este equipo
 }, 1500));
@@ -74,4 +92,7 @@ function publish(now?: boolean) {
 // primero se envía al overlay y después se dibuja el panel: un error de dibujo nunca bloquea el envío
 function commit() { publish(true); paint(); }
 function commitLogos() { if (conn) conn.publishLogos(L); saveLocal(); paint(); }
+/** Biblioteca de logos de equipos / de asociaciones y torneos: cada una por su propio tema. */
+function commitLogosEq() { if (conn) conn.publishLogosEq(L.eq || []); saveLocal(); paint(); }
+function commitLogosTor() { if (conn) conn.publishLogosTor(L.tor || []); saveLocal(); paint(); }
 setInterval(() => { if (conn && online && S.clock.running) conn.tick(); }, 10000);

@@ -10,6 +10,8 @@ PVA_UI.conectar({
   commit,
   repintar: paint,
   commitLogos,
+  commitLogosEq,
+  commitLogosTor,
   reiniciarTodo: resetAllData,
   aplicarPaleta: applyPalette,
   publish,

@@ -13,5 +13,5 @@ function toggle(el, on, wasOn) {
 function bump(el, v) { if (el.textContent !== String(v)) { el.textContent = v; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
 
 function paintLogos() {
-  document.querySelectorAll<ElementoUI>('[data-l]').forEach(e => { const k = e.dataset.l, v = k === 'team1' ? teamLogo(S, L, 1) : k === 'team2' ? teamLogo(S, L, 2) : L[k!]; if (v && e.getAttribute('src') !== v) e.src = v as string; });
+  document.querySelectorAll<ElementoUI>('[data-l]').forEach(e => { const k = e.dataset.l, v = k === 'team1' ? teamLogo(S, L, 1) : k === 'team2' ? teamLogo(S, L, 2) : k === 'league' ? leagueLogo(S, L) : L[k!]; if (v && e.getAttribute('src') !== v) e.src = v as string; });
 }

@@ -51,10 +51,10 @@ async def main():
         ok('Colores principal y oscuro', (await ov.evaluate('getComputedStyle(document.documentElement).getPropertyValue("--main").trim()'))=='#123456' and (await ov.evaluate('getComputedStyle(document.documentElement).getPropertyValue("--dark").trim()'))=='#010203')
         # subir logo propio (equipo y torneo)
         await cp.set_input_files('[data-up="team1"]',RAIZ_LOGOS + '/arfa.png'); await w(1200)
-        s1=await ov.get_attribute('#bug .team:nth-child(2) img','src'); ok('Subir logo equipo', (s1 or '').startswith('data:image/png'))
+        s1=await ov.get_attribute('#bug .team:nth-child(2) img','src'); ok('Subir logo equipo', (s1 or '').startswith('data:image/'))
         await cp.set_input_files('[data-up="league"]',RAIZ_LOGOS + '/aflp.png'); await w(1200)
         s2=await ov.get_attribute('#bug .league img','src'); ok('Subir logo torneo', (s2 or '').startswith('data:image/'))
-        ok('Selector muestra "Logo subido"', 'Logo subido' in await cp.inner_text('[data-logo="team1"]'))
+        ok('El logo subido queda en la biblioteca de equipos y el equipo lo hereda', (await cp.eval_on_selector('[data-logo="team1"]','e=>e.value')).startswith('eq') and 'De la biblioteca' in await cp.inner_text('[data-lgorg="1"]') and (await cp.input_value('[data-f="team1.name"]')) in await cp.inner_text('[data-logo="team1"] optgroup'))
         # biblioteca: cargar
         await cp.fill('#ro2','7 JUAN PRUEBA'); await cp.press('#ro2','Tab'); await cp.click('[data-lsave="2"]'); await cp.wait_for_timeout(400)
         await cp.fill('#ro1',''); await cp.press('#ro1','Tab'); await cp.select_option('[data-llib="1"]','LOS PLACERES'); await cp.click('[data-lload="1"]'); await cp.wait_for_timeout(400)
