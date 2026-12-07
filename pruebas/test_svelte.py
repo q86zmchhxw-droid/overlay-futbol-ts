@@ -20,7 +20,7 @@ async def main():
 
         # ---- la página la dibuja Svelte, antes que el código heredado ----
         ok('La página viene de js/ui.js (el HTML solo trae los scripts)', await cp.evaluate("!!window.PVA_UI && document.querySelectorAll('section[data-sec]').length===21 && !!document.querySelector('header + main')"))
-        ok('Cabecera y vistas previas quedan antes de los scripts', await cp.evaluate("document.body.firstElementChild.tagName==='HEADER' && document.querySelector('main').nextElementSibling.tagName==='SCRIPT'"))
+        ok('Cabecera y página quedan justo antes del script de la interfaz (después del código común)', await cp.evaluate("[...document.body.children].find(e=>e.tagName!=='SCRIPT').tagName==='HEADER' && document.querySelector('main').nextElementSibling.src.includes('js/ui.js') && document.querySelector('header').previousElementSibling.src.includes('js/comun/store.js')"))
         ok('El código heredado funciona (marcador y nombres pintados)', await cp.inner_text('#n1') != '' and await cp.inner_text('#roomCode') == 'sv01')
 
         # ---- pestañas ----
@@ -70,6 +70,32 @@ async def main():
         ok('Mostrar la vista previa otra vez la vuelve a cargar', (await cp.get_attribute('#pvf', 'src') or '').startswith('overlay.html?preview&sala=sv01'))
         await cp.click('#temaBtn'); await cp.wait_for_timeout(150)
         ok('Vuelve a modo noche', await cp.evaluate("document.documentElement.dataset.tema===undefined && localStorage.getItem('pva2_tema')==='noche'"))
+
+        # ---- secciones pasadas a Svelte (etapa S3): listas del panel al día ----
+        await cp.click('[data-tab="live"]'); await cp.wait_for_timeout(200)
+        await cp.click('[data-pen="1,g"]'); await cp.click('[data-pen="1,m"]'); await cp.click('[data-pen="2,g"]'); await cp.wait_for_timeout(400)
+        dots = await cp.evaluate("[...document.querySelectorAll('#pdots1 i')].slice(0,2).map(i=>i.className+i.textContent).join('|')")
+        ok('Penales: los círculos del panel se actualizan', dots == 'g✓|m✕' and await cp.inner_text('#pcnt1') == '1' and await cp.inner_text('#pcnt2') == '1', dots)
+        await cp.click('[data-goal="1"]'); await cp.wait_for_timeout(400)
+        ok('Goleadores: el gol aparece en la lista del panel', await cp.locator('#gList1 .gr').count() >= 1)
+        await cp.click('#tIntro'); await cp.wait_for_timeout(300)
+        ok('Mostrar en pantalla: 1er toque prepara (amarillo) y avisa en la pre-visualización', 'pv' in (await cp.get_attribute('#tIntro', 'class')) and 'Mostrar Presentación' in await cp.inner_text('#pvwTag'))
+        await cp.wait_for_timeout(600); await cp.click('#tIntro'); await ov.wait_for_timeout(800)
+        ok('Mostrar en pantalla: 2º toque sale al aire', 'on' in (await cp.get_attribute('#tIntro', 'class')).split() and await ov.is_visible('#intro'))
+        await cp.click('#tIntro'); await cp.wait_for_timeout(300)
+        await cp.click('[data-tab="pre"]'); await cp.wait_for_timeout(200)
+        await cp.fill('#ro1', '1 JUAN PEREZ - ARQUERO\n9 LUIS SOTO - DELANTERO'); await cp.wait_for_timeout(400)
+        ok('Formaciones: el plantel pegado arma la lista de jugadores', await cp.locator('#plst1 .pr').count() == 2 and '2 jugadores' in await cp.inner_text('#rc1'))
+        await cp.select_option('#xi1 [data-slot="gk0"] select', '0'); await cp.wait_for_timeout(400)
+        ok('Formaciones: elegir arquero completa número y nombre', await cp.input_value('#xi1 [data-slot="gk0"] input.nm') == 'JUAN PEREZ')
+        await cp.click('[data-hrmv="staff,-1"]'); await cp.wait_for_timeout(300)
+        orden = await cp.evaluate("[...document.querySelectorAll('#hgCats [data-hgrow]')].map(e=>e.dataset.hgrow).join()")
+        ok('Holograma: mover una fila reordena también las categorías del panel', orden == 'path,staff,scorers', orden)
+        await cp.click('[data-hrmv="staff,1"]'); await cp.wait_for_timeout(200)
+
+        # ---- overlay de OBS en Svelte (etapa S4) ----
+        ids = await ov.evaluate("[...document.body.children].filter(e=>e.tagName!=='SCRIPT').map(e=>e.id).join()")
+        ok('Overlay: los gráficos los dibuja Svelte, en el mismo orden de siempre', ids.startswith('bug,cardNote,goal,intro,result,hg,fans,champ,lineup,pens,nosala,tanda,wipe,np'), ids)
 
         # ---- el panel sigue mandando a OBS ----
         await cp.click('[data-tab="live"]'); await cp.click('[data-goal="2"]'); await ov.wait_for_timeout(700)

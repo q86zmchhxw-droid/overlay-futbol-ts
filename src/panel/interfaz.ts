@@ -1,7 +1,5 @@
 // Resúmenes de cada sección (se ven en el título cuando está cerrada), "Al aire" y estado del jugador 3D.
 // Las secciones del panel se unen en orden en un solo bloque al compilar (ver orden.json).
-// ---- pintar el panel ----
-let warned = false;
 
 // ---- pestañas, secciones plegables, vistas previas y modo noche/día: los maneja la interfaz en Svelte (src/ui/) ----
 // El estado (pestaña abierta, perfil de tanda, "escuchar aquí"…) se comparte por window.PVA_UI y se guarda en este dispositivo.
@@ -34,11 +32,4 @@ function paintSummaries() {
 }
 function paintClockSummary() { const e = $('sum-crono'); if (e) { const v = `${fmtClock(clockMs(S.clock))} ${S.clock.running ? '▶' : '⏸'} ${S.period || ''}`; if (e.textContent !== v) e.textContent = v; } }
 
-// estado del jugador 3D, leído desde la vista previa (misma página que OBS)
-setInterval(() => {
-  const el = $('hpStat'); if (!el) return;
-  let st = '';
-  try { const w = $('pvf').contentWindow; st = w && w.P3D_STATUS || ''; } catch (e) {}
-  const txt = !$('pvf').getAttribute('src') ? 'Estado: abre la vista previa para verlo' : st === 'listo' ? '✔ Jugador 3D listo' : st === 'cargando' ? '⏳ Cargando modelo 3D…' : st.startsWith('error') ? '⚠ ' + st : 'Estado: en espera';
-  if (el.textContent !== txt) { el.textContent = txt; el.className = 'hpstat' + (st.startsWith('error') ? ' err' : st === 'listo' ? ' okk' : ''); }
-}, 1000);
+// (estado del jugador 3D: src/ui/secciones/Holograma.svelte)

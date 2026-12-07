@@ -13,4 +13,8 @@ declare const PVA_UI: {
   guardar: () => void;
   /** Dirección de la vista previa (1 = en vivo, 2 = pre-visualización). */
   ponerVista: (n: 1 | 2, url: string) => void;
+  /** Entrega el contexto a las secciones en Svelte (src/panel/puente.ts). */
+  conectar: (c: ContextoPanel) => void;
+  /** Avisa a Svelte que el panel se redibujó (al final de paint). */
+  avisar: () => void;
 };

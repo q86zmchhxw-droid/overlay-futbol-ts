@@ -37,7 +37,6 @@ const conn = connectRoom(room!, {
   },
   onMusicSt: (st, from) => muOnSt(st, from),
   onAck: (a, from) => cxOnAck(a, from),
-  onBrokers: () => { try { cxPaint(); } catch (e) {} },
   onStatus: (t, ok) => { online = ok; $('status').textContent = t; $('status').className = 'st' + (ok ? ' ok' : ''); paintSync(); }
 });
 if (conn) for (const [k, fn] of [['state', 'publishState'], ['logos', 'publishLogos'], ['rosters', 'publishRosters'], ['tanda', 'publishTanda']]) {

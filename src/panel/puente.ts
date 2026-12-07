@@ -1,0 +1,34 @@
+// Puente con la interfaz en Svelte: al terminar de cargar, el panel entrega su contexto
+// (ver src/contrato-panel.d.ts). Las secciones que ya están en Svelte usan solo esto.
+// Las secciones del panel se unen en orden en un solo bloque al compilar (ver orden.json).
+PVA_UI.conectar({
+  get S() { return S; },
+  get L() { return L; },
+  get LIB() { return LIB; },
+  get TT() { return TT; },
+  publicarListas: () => { if (conn) conn.publishRosters(LIB); paint(); },
+  commit,
+  repintar: paint,
+  commitLogos,
+  reiniciarTodo: resetAllData,
+  aplicarPaleta: applyPalette,
+  publish,
+  toast,
+  confirmClick,
+  ahora: now,
+  bloqueado: lockOn,
+  bloquear: lockSet,
+  sinBloqueo: NOLOCK,
+  sala: room!,
+  fijarConfig: lockSync,
+  conexion: () => ({ sync: SY, ack: CXACK, desde: CX_T0, claves: SYNC_KEYS, red: CXRED.resumen, obs: MST, servidores: conn ? conn.brokers() : [] }),
+  reenviarTodo: resendAll,
+  previsualizar: pvSend,
+  revisionTanda: () => {
+    if (!TD_REV || !TT) return null;
+    const b = TT!.blocks!.find(x => x.id === TD_REV!.id);
+    return b ? `👁 Revisión de tanda: ${TD_REV.i + 1} · ${tdName(b)} — no sale al aire. Para emitir, enciende la tanda.` : null;
+  },
+  respaldoDatos: makeBackup,
+  respaldoAplicar: applyBackup,
+});

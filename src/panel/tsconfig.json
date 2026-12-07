@@ -9,7 +9,8 @@
   },
   "include": [
     "*.ts",
-    "../../js/comun/*.d.ts"
+    "../../js/comun/*.d.ts",
+    "../contrato-panel.d.ts"
   ],
   "references": [
     {

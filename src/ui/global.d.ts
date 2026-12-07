@@ -6,6 +6,8 @@ declare global {
       estado: EstadoUI;
       guardar: () => void;
       ponerVista: (n: 1 | 2, url: string) => void;
+      conectar: (c: ContextoPanel) => void;
+      avisar: () => void;
     };
   }
 }

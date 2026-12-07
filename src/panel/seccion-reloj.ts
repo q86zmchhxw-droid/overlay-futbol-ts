@@ -1,14 +1,8 @@
-// Cronómetro y bloqueo "Partido en curso" (se activa al iniciar el reloj).
+// Hora del panel y bloqueo "Partido en curso" (se activa al iniciar el reloj: src/ui/secciones/Cronometro.svelte).
 // Las secciones del panel se unen en orden en un solo bloque al compilar (ver orden.json).
 // ---- cronómetro ----
 const now = () => Date.now() - clockSkew;
-function startStop() {
-  const c = S.clock;
-  if (c.running) { c.baseMs = clockMs(c); c.running = false; } else { c.startedAt = now(); c.running = true; }
-  // al iniciar el reloj se bloquea la configuración del partido (se puede desbloquear con el candado)
-  if (c.running && !lockOn() && !NOLOCK) { lockSet(true, '🔒 Partido en curso: Pre-partido bloqueado para evitar cambios por error'); return; }
-  commit();
-}
+// (botones del cronómetro, tiempo agregado y periodo: src/ui/secciones/Cronometro.svelte)
 // ---- bloqueo "Partido en curso" ----
 // Con el bloqueo puesto, la configuración del partido (equipos, formaciones, holograma, textos, logos, colores)
 // no cambia: Pre-partido queda deshabilitado y, por seguridad, cualquier cambio que igual se intente se deshace.
@@ -43,19 +37,3 @@ function lockPaint() {
 }
 $('lockBtn').onclick = lockAsk;
 $('lockOpen').onclick = lockAsk;
-$('startStop').onclick = startStop;
-$('resetClk').onclick = e => confirmClick((e.currentTarget as ElementoUI), () => { S.clock = { running: false, startedAt: 0, baseMs: 0 }; commit(); });
-document.querySelectorAll<ElementoUI>('[data-adj]').forEach(b => b.onclick = () => {
-  const c = S.clock; c.baseMs = Math.max(0, clockMs(c) + Number(b.dataset.adj) * 1000); c.startedAt = now(); commit();
-});
-$('setBtn').onclick = () => {
-  const m = $('setTime').value.trim().match(/^(\d{1,3})(?::(\d{1,2}))?$/);
-  if (!m) return toast('Escribe el tiempo como mm:ss, por ejemplo 40:00');
-  S.clock.baseMs = (Number(m[1]) * 60 + Number(m[2] || 0)) * 1000; S.clock.startedAt = now(); $('setTime').value = ''; commit();
-};
-document.querySelectorAll<ElementoUI>('[data-per]').forEach(b => b.onclick = () => { S.period = b.dataset.per!; commit(); });
-$('period').oninput = e => { S.period = (e.target as ElementoUI).value; publish(); };
-document.addEventListener('keydown', e => {
-  if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement!.tagName)) { e.preventDefault(); startStop(); }
-});
-setInterval(() => { $('clk').textContent = fmtClock(clockMs(S.clock)); paintClockSummary(); }, 200);

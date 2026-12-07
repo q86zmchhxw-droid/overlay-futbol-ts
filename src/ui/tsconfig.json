@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "types": ["svelte"]
   },
-  "include": ["**/*.ts", "**/*.svelte"]
+  "include": ["**/*.ts", "**/*.svelte", "../contrato-panel.d.ts", "../../js/comun/*.d.ts"]
 }

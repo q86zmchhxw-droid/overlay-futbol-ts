@@ -1,0 +1,57 @@
+// "Mostrar en pantalla" con pre-visualización:
+// 1er toque: el cambio se ve solo en la ventana "Pre-visualización" y el botón queda amarillo (no sale al aire).
+// 2º toque antes de 10 s: sale al aire. Si no se vuelve a tocar, se cancela solo.
+// Ocultar algo que está al aire es inmediato (un toque).
+import { panel } from './contexto.svelte';
+
+type Clave = keyof EnPantalla;
+/** Qué cambia cada botón: un gráfico, o un gráfico de un equipo. */
+export const BOTONES: Record<string, Clave | [Clave, Lado]> = {
+  tBug: 'bug', tIntro: 'intro', tHalf: 'half', tResult: 'result', tPens: 'pens',
+  tLu1: ['lineup', 1], tLu2: ['lineup', 2], tHg1: ['holo', 1], tHg2: ['holo', 2], tChM1: ['champ', 1], tChM2: ['champ', 2],
+};
+const NOMBRES: Record<string, string> = { bug: 'Marcador', intro: 'Presentación', half: 'Entretiempo', result: 'Resultado', pens: 'Penales', lineup: 'Formación', holo: 'Holograma', champ: 'Campeón' };
+export const ESPERA_MS = 10000;
+
+/** Botón preparado (1er toque) y cuándo. */
+export const pre = $state<{ id: string; at: number } | { id: null; at: 0 }>({ id: null, at: 0 });
+let timer: ReturnType<typeof setTimeout> | undefined;
+let ocultado: { id: string; t: number } | null = null;
+
+/** Cómo quedaría "show" después de tocar ese botón. */
+export function siguiente(id: string, cur: EnPantalla): EnPantalla {
+  const sh: any = Object.assign({}, cur), d = BOTONES[id];
+  if (Array.isArray(d)) { const [k, n] = d; sh[k] = sh[k] === n ? 0 : n; return sh; }
+  sh[d] = !sh[d];
+  if (sh[d] && d === 'half') sh.result = false;   // entretiempo y resultado usan la misma tarjeta
+  if (sh[d] && d === 'result') sh.half = false;
+  return sh;
+}
+export function alAire(S: Estado, id: string): boolean { const d = BOTONES[id]; return Array.isArray(d) ? S.show[d[0]] === d[1] : !!S.show[d]; }
+/** Texto del aviso en la pre-visualización. */
+export function etiqueta(S: Estado, id: string): string {
+  const d = BOTONES[id], k = Array.isArray(d) ? d[0] : d, n = Array.isArray(d) ? d[1] : 0, nx = siguiente(id, S.show);
+  const on = Array.isArray(d) ? nx[k] === n : nx[k];
+  return (on ? 'Mostrar ' : 'Ocultar ') + NOMBRES[k] + (n ? ' · ' + (n === 1 ? S.team1 : S.team2).name : '');
+}
+function soltar(): void { clearTimeout(timer); pre.id = null; pre.at = 0; }
+
+export function presionar(id: string): void {
+  const c = panel(); if (!c) return;
+  const S = c.S, t = Date.now();
+  if (ocultado && ocultado.id === id && t - ocultado.t < 400) return;   // doble clic al ocultar: el 2º clic no lo vuelve a preparar
+  if (alAire(S, id)) {   // ya está al aire: un solo toque lo oculta de inmediato (sin pre-visualización)
+    ocultado = { id, t };
+    if (pre.id === id) soltar();
+    S.show = siguiente(id, S.show); c.commit();
+    c.previsualizar(pre.id ? siguiente(pre.id, S.show) : null); return;
+  }
+  if (pre.id === id) {
+    if (/^tChM/.test(id) && t - pre.at < 500) return;   // campeón: un doble clic muy rápido no lo saca al aire
+    soltar(); S.show = siguiente(id, S.show); c.previsualizar(null); c.commit(); return;
+  }
+  clearTimeout(timer);
+  pre.id = id; pre.at = t;
+  timer = setTimeout(() => { soltar(); panel()?.previsualizar(null); }, ESPERA_MS);
+  c.previsualizar(siguiente(id, S.show));
+}

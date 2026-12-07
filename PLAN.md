@@ -26,12 +26,15 @@ src/comun/     lógica compartida (sin nada visual) — TypeScript estricto salv
   tanda.ts          vista de la tanda (dibujo de cada bloque)
 src/overlay/   un archivo por gráfico (vista-marcador, vista-tanda, vista-holograma, vista-campeon…) + main
 src/panel/     lógica de cada sección (seccion-marcador, seccion-tanda, seccion-biblioteca…)
-src/ui/        interfaz del panel en Svelte 5 (→ js/ui.js): dibuja la página antes que el código de src/panel/
+src/ui/        interfaz del panel en Svelte 5 (→ js/ui.js)
   App.svelte          cabecera + pestañas + vistas previas
   datos.ts            pestañas y sus secciones, en orden
   estado.svelte.ts    estado de la interfaz (pestaña, secciones plegadas, vistas previas, modo noche/día)
-  componentes/        Cabecera, BotonTema, Pestanas, Seccion (plegable), VistasPrevias, AvisoBloqueo
-  secciones/          una por sección (Equipos, Marcador, Tanda, Musica…): por ahora solo el marcado
+  componentes/        Cabecera, BotonTema, Pestanas, Seccion (plegable), VistasPrevias, AvisoBloqueo, Campo, BotonConfirmar
+  panel/              contexto (puente con src/panel/), previsualización, conexión, biblioteca, utilidades
+  secciones/          una por sección, con su lógica (Tanda y Música: aún solo el marcado)
+src/ui-overlay/ overlay de OBS en Svelte 5 (→ js/overlay-ui.js): un componente por gráfico (graficos/)
+src/contrato-panel.d.ts  lo que el panel le entrega a Svelte (ContextoPanel)
 estilos/       CSS separado de la lógica (panel.css, overlay.css, tanda.css)
 ```
 Panel y overlay: sus archivos se unen en orden (`orden.json`) en un solo bloque al compilar, igual que la versión original.
@@ -69,9 +72,23 @@ Ya no queda ningún archivo con `@ts-nocheck`.
 | | Etapa | Estado |
 |---|---|---|
 | S1 | Herramientas: Svelte 5 + Vite → `js/ui.js`; revisión de tipos con svelte-check (`herramientas/revisar-svelte/`, usa TypeScript 6) en cada compilación y en GitHub Actions | ✅ |
-| S2 | Toda la página del panel en componentes; pestañas, secciones plegables, "Expandir/Contraer todo", vistas previas (ocultar y cambiar tamaño) y modo noche/día ya son Svelte (se quitó ese código de `src/panel/`) | ✅ |
-| S3 | Pasar la lógica de cada sección a su componente, de a una, empezando por las simples (Rendimiento, Sala, Respaldo, Conexión) y terminando con Tanda y Música; el Store avisa a Svelte de cada cambio | pendiente |
-| S4 | Overlay de OBS en Svelte (solo si mantiene su liviandad; hoy no hace falta) | por decidir |
+| S2 | Toda la página del panel en componentes; pestañas, secciones plegables, vistas previas y modo noche/día en Svelte | ✅ |
+| S3 | Lógica de cada sección en su componente (ver abajo) | ✅ 19 de 21 · faltan Tanda y Música |
+| S4 | Overlay de OBS: un componente Svelte por gráfico (`src/ui-overlay/` → `js/overlay-ui.js`, 12 KB comprimido, carga igual de rápido). El dibujo en vivo y las animaciones siguen en `src/overlay/` (TypeScript directo, por rendimiento en OBS) | ✅ |
+
+#### S3: cómo está hecho
+- El código del panel (`src/panel/`) le entrega a Svelte un **contexto con tipos** (`src/contrato-panel.d.ts`, armado en
+  `src/panel/puente.ts`): estado del partido, logos, listas, tanda, `commit`, `toast`, bloqueo, respaldo, conexión…
+  Cada sección en Svelte usa **solo** ese contexto: no depende de nombres internos de otras secciones.
+- `src/ui/panel/contexto.svelte.ts`: `estado()` entrega una copia del estado por cada redibujo (reactiva: la pantalla
+  se actualiza sola) y `cambiar(f)` cambia el estado real y lo envía.
+- Ya en Svelte (lógica + marcado): Equipos, Formaciones, Holograma, Textos, Colores · Mostrar en pantalla (con su
+  pre-visualización), Marcador, Cronómetro, Goleadores, Penales, Campeón · Biblioteca (Datos, Logos, Imágenes, Videos) ·
+  Conexión con OBS (+ indicador de la cabecera), Sala y links, Respaldo, Rendimiento.
+- Se eliminó `paintPanel` (la función que redibujaba todo el panel a mano).
+- Quedan en `src/panel/`: Tanda y Música (las más grandes), y la base compartida: sincronización con los servidores,
+  guardado local, bloqueo "Partido en curso", resúmenes de los títulos, canal de la pre-visualización y sugerencias de {llaves}.
+- Orden de carga: código común (`js/comun/`) → interfaz Svelte (`js/ui.js`) → resto del panel (`js/panel.js`).
 
 Corrección: en modo día, el nombre de la pestaña activa salía en blanco sobre blanco.
 

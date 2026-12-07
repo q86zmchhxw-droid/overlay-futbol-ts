@@ -1,7 +1,19 @@
 <!-- Columna derecha: vista previa en vivo (lo que está al aire) y pre-visualización.
      Ocultar una vista le quita la dirección al iframe, así no consume recursos. -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { ui, guardarUI, vistas } from '../estado.svelte';
+  import { panel } from '../panel/contexto.svelte';
+  import { pre, etiqueta, ESPERA_MS } from '../panel/previsualizacion.svelte';
+
+  // aviso sobre la pre-visualización: botón preparado (con cuenta regresiva) o revisión de un bloque de la tanda
+  let ahora = $state(Date.now());
+  onMount(() => { const t = setInterval(() => (ahora = Date.now()), 250); return () => clearInterval(t); });
+  const aviso = $derived.by(() => {
+    void ahora; const c = panel(); if (!c) return { txt: '', cerrar: false };
+    if (pre.id) return { txt: `👁 ${etiqueta(c.S, pre.id)} · toca el botón otra vez para enviarlo (${Math.max(0, Math.ceil((pre.at + ESPERA_MS - Date.now()) / 1000))} s)`, cerrar: false };
+    const r = c.revisionTanda(); return { txt: r || '', cerrar: !!r };
+  });
 
   const oculta1 = $derived(ui.pv === false);
   const oculta2 = $derived(ui.pv2 === false);
@@ -29,7 +41,7 @@
   </div>
   <div class="pvbox pvw" id="pvBox2" class:off={oculta2} style:width={ancho(ui.pvw2)}>
     <div class="pvhead"><b><i class="pvdot pre"></i>Pre-visualización</b><button id="pvTg2" onclick={() => alternar('pv2')}>{oculta2 ? 'Mostrar' : 'Ocultar'}</button></div>
-    <div class="preview" id="pv2"><iframe id="pvf2" title="pre-visualización" src={!oculta2 && vistas[2] ? vistas[2] : undefined}></iframe><div class="pvwtag" id="pvwTag"></div></div>
+    <div class="preview" id="pv2"><iframe id="pvf2" title="pre-visualización" src={!oculta2 && vistas[2] ? vistas[2] : undefined}></iframe><div class="pvwtag" id="pvwTag" class:on={!!aviso.txt}>{aviso.txt}{#if aviso.cerrar} <button id="tdRevX">✕ Cerrar revisión</button>{/if}</div></div>
     <div class="pvoff hint" id="pvOff2">Pre-visualización oculta.</div>
     <div class="hint pvwhelp">Botones de <b>Mostrar en pantalla</b>: 1er toque = se ve aquí (botón amarillo). 2º toque antes de 10 s = sale al aire. Ocultar: un toque.</div>
     <div class="pvgrip" data-grip="2" title="Arrastra para cambiar el tamaño" role="separator" aria-orientation="vertical" onpointerdown={e => arrastrar(e, 2)}>⋮</div>

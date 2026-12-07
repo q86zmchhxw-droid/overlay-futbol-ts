@@ -40,10 +40,14 @@ for (const x of ['panel', 'overlay']) {
 // Interfaz del panel en Svelte (src/ui/ → js/ui.js). Antes se revisan sus tipos con svelte-check
 // (va en herramientas/revisar-svelte/ porque necesita TypeScript 6; el resto del proyecto usa TypeScript 7).
 const chequeo = join(RAIZ, 'herramientas', 'revisar-svelte', 'node_modules', 'svelte-check', 'bin', 'svelte-check');
-if (existsSync(chequeo)) execFileSync(process.execPath, [chequeo, '--workspace', 'src/ui', '--tsconfig', './tsconfig.json', '--fail-on-warnings', '--output', 'human'], { cwd: RAIZ, stdio: ['ignore', 'ignore', 'inherit'] });
-else console.log('Aviso: revisión de tipos de Svelte omitida (falta: npm install --prefix herramientas/revisar-svelte)');
+for (const w of ['src/ui', 'src/ui-overlay']) {
+  if (existsSync(chequeo)) execFileSync(process.execPath, [chequeo, '--workspace', w, '--tsconfig', './tsconfig.json', '--fail-on-warnings', '--output', 'human'], { cwd: RAIZ, stdio: ['ignore', 'inherit', 'inherit'] });
+}
+if (!existsSync(chequeo)) console.log('Aviso: revisión de tipos de Svelte omitida (falta: npm install --prefix herramientas/revisar-svelte)');
 const { build } = await import('vite');
-await build({ configFile: join(RAIZ, 'vite.config.mjs'), root: RAIZ });
+await build({ configFile: join(RAIZ, 'vite.config.mjs'), root: RAIZ });   // panel → js/ui.js
+// overlay de OBS → js/overlay-ui.js (OBS usa un Chrome integrado más antiguo: se compila para Chrome 103)
+await build({ configFile: join(RAIZ, 'vite.config.mjs'), root: RAIZ, build: { target: 'chrome103', lib: { entry: 'src/ui-overlay/main.ts', formats: ['iife'], name: 'OverlayUI', fileName: () => 'overlay-ui.js' } } });
 
 if (process.argv.includes('--dist')) {
   const D = join(RAIZ, 'publicar');

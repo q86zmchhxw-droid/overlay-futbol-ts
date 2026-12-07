@@ -6,7 +6,7 @@
   "scripts": {
     "compilar": "node herramientas/compilar.mjs",
     "publicar": "node herramientas/compilar.mjs --dist",
-    "revisar": "tsc -b --noEmit && node herramientas/revisar-svelte/node_modules/svelte-check/bin/svelte-check --workspace src/ui --tsconfig ./tsconfig.json --fail-on-warnings"
+    "revisar": "tsc -b --noEmit && node herramientas/revisar-svelte/node_modules/svelte-check/bin/svelte-check --workspace src/ui --tsconfig ./tsconfig.json --fail-on-warnings && node herramientas/revisar-svelte/node_modules/svelte-check/bin/svelte-check --workspace src/ui-overlay --tsconfig ./tsconfig.json --fail-on-warnings"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.3.3",

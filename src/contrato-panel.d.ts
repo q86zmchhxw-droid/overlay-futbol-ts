@@ -1,0 +1,80 @@
+// =====================================================================================
+// Contrato entre el código del panel (src/panel/) y la interfaz en Svelte (src/ui/).
+// El panel se lo entrega a Svelte al terminar de cargar (src/panel/puente.ts). Cada sección
+// que pasa a Svelte usa SOLO esto: así no depende de nombres internos de otras secciones.
+// =====================================================================================
+interface ContextoPanel {
+  /** Estado del partido (se cambia directamente y después se llama a commit o publish). */
+  readonly S: Estado;
+  /** Logos actuales. */
+  readonly L: Logos;
+  /** Envía el estado a OBS al tiro y redibuja el panel. */
+  commit(): void;
+  /** Envía el estado a OBS (agrupado, para lo que se escribe tecla a tecla). */
+  publish(alTiro?: boolean): void;
+  /** Aviso flotante. */
+  toast(msg: string, bueno?: boolean): void;
+  /** Botón con confirmación ("¿Seguro? Clic de nuevo"). */
+  confirmClick(btn: HTMLElement, accion: () => void): void;
+  /** Redibuja el panel (las secciones que aún no están en Svelte). */
+  repintar(): void;
+  /** Envía los logos a OBS y redibuja. */
+  commitLogos(): void;
+  /** "Restablecer todo": valores iniciales (conserva logos subidos y paletas propias). */
+  reiniciarTodo(): void;
+  /** Aplica una paleta (también cambia los colores de la tanda) y la envía. */
+  aplicarPaleta(p: Paleta): void;
+  /** Hora corregida con el reloj del servidor (ms). */
+  ahora(): number;
+  /** Bloqueo "Partido en curso". */
+  bloqueado(): boolean;
+  bloquear(on: boolean, msg?: string): void;
+  /** Sin bloqueo automático al iniciar el reloj (?nolock, pruebas). */
+  readonly sinBloqueo: boolean;
+  /** Código de la sala. */
+  readonly sala: string;
+  /** Muestra en la ventana de pre-visualización cómo quedaría la pantalla (null = igual que al aire). */
+  previsualizar(show: EnPantalla | null): void;
+  /** Revisión de un bloque de la tanda en la pre-visualización (texto del aviso), o null. */
+  revisionTanda(): string | null;
+  /** Tanda comercial (bloques de los tres perfiles), o null si aún no llega. */
+  readonly TT: Tanda | null;
+  /** Biblioteca de listas guardadas (planteles, once y suplentes, cuerpo técnico). Se cambia directamente. */
+  readonly LIB: Planteles;
+  /** Envía la biblioteca de listas y redibuja. */
+  publicarListas(): void;
+  /** Datos de la conexión con OBS (para el indicador de la cabecera y Sistema → Conexión con OBS). */
+  conexion(): DatosConexion;
+  /** Vuelve a enviar marcador, logos, planteles y tanda. */
+  reenviarTodo(): void;
+  /** Toma la configuración actual como la vigente para el bloqueo (después de restaurar o importar). */
+  fijarConfig(): void;
+  /** Respaldo: todo lo de la sala (estado, logos, listas, tanda). */
+  respaldoDatos(): RespaldoPanel;
+  /** Aplica un respaldo; mezclarListas: las listas del respaldo ganan a las de este equipo. */
+  respaldoAplicar(datos: RespaldoPanel, mezclarListas: boolean): void;
+}
+interface RespaldoPanel {
+  app?: string;
+  version?: string;
+  savedAt?: number;
+  room?: string | null;
+  state: Estado;
+  logos?: Logos;
+  rosters?: Planteles;
+  tanda?: Tanda | null;
+}
+interface DatosConexion {
+  /** Guardado de cada tipo de dato: cuándo se envió (t) y si el servidor lo confirmó (ok). */
+  sync: Record<string, { t: number; ok: boolean }>;
+  /** Lo último que OBS confirmó haber aplicado (por tipo de dato) y cuándo. */
+  ack: { s: Record<string, number>; at: number };
+  /** Solo se esperan confirmaciones de cambios hechos desde que se abrió el panel. */
+  desde: number;
+  claves: readonly string[];
+  /** Retardo de ida de los avisos a OBS. */
+  red: { ultimo: number; promedio: number; peor: number; n: number } | null;
+  /** Último informe de cada overlay de OBS conectado. */
+  obs: Record<string, { st: any; at: number }>;
+  servidores: InfoServidor[];
+}
