@@ -210,3 +210,12 @@ Revisión completa: https://claude.ai/artifact/M3xC9RV7Xo4WTjBz3djxMY
 - `Almacen` se carga primero (src/comun/orden.json) porque `constantes` y `modelo` lo usan al abrir.
 - Servidores: ya tenían su abstracción (interfaz `Servidor` + clase `Conexion`); no se cambió.
 - Peso: panel −296 B, overlay −42 B.
+
+## Orden del código · etapa 3: páginas selladas (encapsulación) (20261208-18)
+- Cada página es un solo archivo: `js/panel.js` (común + interfaz Svelte + panel) y `js/overlay.js` (común + gráficos Svelte + overlay), dentro de una función en modo estricto. Antes ~470 nombres (funciones y variables) quedaban en `window`: cualquier script o extensión podía leerlos o reemplazarlos. Ahora solo lo publicado a propósito (`PVA_UI`, `MUS`, `SWINFO`, `swAsk`, `P3D_STATUS`, `MUE`). El minificado acorta todos los nombres internos.
+- `js/mqtt.min.js` sigue aparte (interfaz pública con la red; las pruebas lo reemplazan por uno simulado).
+- Pruebas: `js/*.debug.js` (con un puente a `window`, no se publican); `pruebas/rangeserver.py` los entrega salvo con `&prod`. `test_seguridad` verifica las páginas publicadas (`&prod`): funcionan y no exponen su código.
+- La galería de bloques de prueba pasó de `_galeria.html` (se publicaba) a `pruebas/galeria.html` (usa `js/comun.debug.js`).
+- Ya no se publican los mapas de código de la interfaz (`ui.js.map`, `overlay-ui.js.map`).
+- Peso: panel 134,7 → 132,1 KB; overlay 75,9 → 73,9 KB (comprimidos). Arranque del panel igual (medido con CPU ×4 más lenta).
+- Pendiente de decisión: pasar cada archivo a módulo con import/export explícitos (encapsulación también por dentro). Es un cambio grande; ver informe.

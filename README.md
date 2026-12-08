@@ -25,7 +25,9 @@ Estado del refactoring y estructura del código: [PLAN.md](PLAN.md).
 - **Públicos** (gratis, abiertos) y/o **privado** (EMQX, con usuario y clave): se elige en Sistema → Conexión con OBS. Después de cambiar, copiar de nuevo el link del overlay en OBS (lleva los servidores y, con el privado, el usuario de OBS).
 
 ## Desarrollo
-- Código en `src/` (TypeScript) → se compila a `js/`. Interfaz del panel en Svelte: `src/ui/` → `js/ui.js`; gráficos del overlay en Svelte: `src/ui-overlay/` → `js/overlay-ui.js`. Código común → un solo `js/comun.js`; cliente MQTT propio `src/mqtt/` → `js/mqtt.min.js`. Estilos en `estilos/` (se minifican a `css/`).
+- Código en `src/` (TypeScript) → se compila a `js/`. Cada página es **un solo archivo sellado**: `js/panel.js` = código común (`src/comun/`) + interfaz Svelte (`src/ui/`) + panel (`src/panel/`); `js/overlay.js` = común + gráficos Svelte (`src/ui-overlay/`) + overlay (`src/overlay/`). Todo corre dentro de una función: nada queda expuesto en `window` salvo lo publicado a propósito (`PVA_UI`, `MUS`…). Aparte, el cliente MQTT propio `src/mqtt/` → `js/mqtt.min.js`. Estilos en `estilos/` (se minifican a `css/`).
+- Pruebas: la compilación genera también `js/panel.debug.js`, `js/overlay.debug.js` y `js/comun.debug.js` (iguales, más un puente que expone los nombres internos en `window`). No se publican; el servidor de pruebas (`pruebas/rangeserver.py`) los entrega en lugar de los normales, salvo a una página abierta con `&prod`.
+- Tipos de bloque de la tanda: todo lo de cada tipo está en `src/comun/bloques-tanda.ts` (y su resumen en `src/ui/panel/tanda.svelte.ts`). Lo guardado en el navegador pasa siempre por `Almacen` (`src/comun/almacen.ts`).
 - Medir peso y velocidad: `python3 herramientas/medir.py` (necesita un servidor MQTT local: `node herramientas/broker-local.cjs`).
 - Primera vez: `npm install` y `npm install --prefix herramientas/revisar-svelte` (revisión de tipos de Svelte).
 - `npm run compilar` · `npm run publicar` (arma `publicar/`) · `npm run revisar` · pruebas: `bash pruebas/correr.sh [prueba…]`

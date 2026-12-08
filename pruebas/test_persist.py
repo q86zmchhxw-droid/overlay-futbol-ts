@@ -15,6 +15,9 @@ async def main():
         ov=await B.new_page(); ov.on('pageerror',lambda e:ERRS.append('OV '+str(e))); await ov.goto(U+'/overlay.html?sala=lab50')
         cp=await A.new_page(); cp.on('pageerror',lambda e:ERRS.append('CP '+str(e))); await cp.goto(U+'/control.html?sala=lab50'); await cp.wait_for_timeout(3000)
         sy=lambda: cp.evaluate("(document.getElementById('syncSt')||{}).textContent||''")
+        for _ in range(40):   # (con la máquina cargada puede tardar un poco más que los 3 s de espera)
+            if '✓ Guardado' in await sy(): break
+            await cp.wait_for_timeout(200)
         ok('Indicador "✓ Guardado" al estar todo enviado', '✓ Guardado' in await sy(), await sy())
         # A · refrescar justo después de escribir
         await cp.fill('[data-f="team1.name"]','QUILLOTA RÁPIDO'); await cp.reload(); await cp.wait_for_timeout(2500)

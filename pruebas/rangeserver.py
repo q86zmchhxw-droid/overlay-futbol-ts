@@ -2,6 +2,14 @@
 import http.server, os, sys, re
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
+    # Las pruebas usan js/panel.debug.js y js/overlay.debug.js (iguales, más el puente que expone los nombres internos);
+    # una página abierta con &prod recibe el archivo que se publica.
+    def translate_path(self, path):
+        p=super().translate_path(path)
+        if re.search(r'[\\/]js[\\/](panel|overlay)\.js$',p) and not re.search(r'[?&]prod(&|$)',self.headers.get('Referer') or ''):
+            d=p[:-3]+'.debug.js'
+            if os.path.isfile(d): return d
+        return p
     def send_head(self):
         rng=self.headers.get('Range'); path=self.translate_path(self.path)
         if not rng or not os.path.isfile(path): return super().send_head()

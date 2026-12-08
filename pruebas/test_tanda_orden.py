@@ -21,7 +21,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path='/usr/bin/google-chrome'); pg = await b.new_page(viewport={'width': 1920, 'height': 1080})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto('http://localhost:8766/_galeria.html?t=' + str(id(pg))); await pg.wait_for_timeout(300)
+        await pg.goto('http://localhost:8766/pruebas/galeria.html?t=' + str(id(pg))); await pg.wait_for_timeout(300)
         for sw in (False, True):
             if sw: await pg.evaluate('swap()')
             n = await pg.evaluate('ALL.length')

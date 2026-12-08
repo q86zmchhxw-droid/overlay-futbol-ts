@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync, rmSync, cpSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { minifySync } from 'rolldown/experimental';
+import { minifySync, parseSync } from 'rolldown/experimental';
 import { transform as transformarCss } from 'lightningcss';
 import { fileURLToPath } from 'node:url';
 
@@ -26,9 +26,9 @@ for (const p of jsFiles(join(RAIZ, 'js'))) {
   if (s.startsWith('"use strict";\n// @ts-nocheck')) writeFileSync(p, s.replace('"use strict";', ''));
 }
 
-// Panel y overlay: el código está dividido en un archivo por sección (src/panel, src/overlay) pero en el
-// navegador corre como un solo bloque, igual que la versión original (las funciones se pueden usar antes
-// de su declaración). Se unen en el orden de orden.json.
+// Panel y overlay: el código está dividido en un archivo por sección (src/panel, src/overlay); se unen en el
+// orden de orden.json (las funciones se pueden usar antes de su declaración). Ver "Páginas selladas" más abajo.
+const heredado = {};
 for (const x of ['panel', 'overlay']) {
   const orden = JSON.parse(readFileSync(join(RAIZ, 'src', x, 'orden.json'), 'utf8'));
   const partes = orden.map(n => {
@@ -36,12 +36,12 @@ for (const x of ['panel', 'overlay']) {
       .replace(/^\s*"use strict";\s*\n/, '').replace(/\n\/\/# sourceMappingURL=.*\s*$/, '\n');
     return `// ===== ${x}/${n} =====\n` + c;
   });
-  writeFileSync(join(RAIZ, 'js', x + '.js'), '// Generado por herramientas/compilar.mjs a partir de src/' + x + '/ (no editar)\n{\n' + partes.join('\n') + '}\n');
+  heredado[x] = partes.join('\n');
 }
 
 // ---- Optimización: menos archivos y más livianos ----
-// Minificado SIN cambiar nombres globales ni "simplificar" (compress): el código heredado usa funciones y variables
-// globales entre archivos, así que solo se quitan espacios y comentarios y se acortan los nombres locales.
+// Minificado sin "simplificar" (compress): se quitan espacios y comentarios y se acortan los nombres. Dentro de una
+// página sellada todos los nombres son internos, así que se acortan todos.
 const minificar = (nombre, codigo) => {
   const r = minifySync(nombre, codigo, { compress: false, mangle: { toplevel: false } });
   if (r.errors && r.errors.length) throw new Error(nombre + ': ' + JSON.stringify(r.errors[0]));
@@ -51,8 +51,6 @@ const minificar = (nombre, codigo) => {
 const ordenComun = JSON.parse(readFileSync(join(RAIZ, 'src', 'comun', 'orden.json'), 'utf8'));
 const comun = ordenComun.map(n => readFileSync(join(RAIZ, 'js', 'comun', n + '.js'), 'utf8')
   .replace(/^\s*"use strict";\s*\n/, '').replace(/\n\/\/# sourceMappingURL=.*\s*$/, '\n')).join('\n;\n');
-writeFileSync(join(RAIZ, 'js', 'comun.js'), minificar('comun.js', '"use strict";\n' + comun));   // todo el código común es estricto
-for (const x of ['panel', 'overlay']) writeFileSync(join(RAIZ, 'js', x + '.js'), minificar(x + '.js', readFileSync(join(RAIZ, 'js', x + '.js'), 'utf8')));
 // Cliente MQTT propio (src/mqtt) → js/mqtt.min.js
 writeFileSync(join(RAIZ, 'js', 'mqtt.min.js'), minificar('mqtt.js', readFileSync(join(RAIZ, 'js', 'mqtt', 'mqtt.js'), 'utf8')));
 // Estilos: estilos/*.css (fuente) → css/*.css (minificados; OBS usa Chrome 103)
@@ -73,6 +71,31 @@ const { build } = await import('vite');
 await build({ configFile: join(RAIZ, 'vite.config.mjs'), root: RAIZ });   // panel → js/ui.js
 // overlay de OBS → js/overlay-ui.js (OBS usa un Chrome integrado más antiguo: se compila para Chrome 103)
 await build({ configFile: join(RAIZ, 'vite.config.mjs'), root: RAIZ, build: { target: 'chrome103', lib: { entry: 'src/ui-overlay/main.ts', formats: ['iife'], name: 'OverlayUI', fileName: () => 'overlay-ui.js' } } });
+
+// ---- Páginas selladas (encapsulación) ----
+// Cada página es UN archivo: código común + interfaz Svelte + código del panel u overlay, dentro de una función
+// en modo estricto. Así nada queda expuesto en window (salvo lo que el código publica a propósito, como PVA_UI),
+// ningún otro script puede reemplazar sus funciones, y el minificado puede acortar todos los nombres.
+// El cliente MQTT (js/mqtt.min.js) queda aparte: es la interfaz pública con la red (las pruebas lo simulan).
+// Para las pruebas se genera además js/<página>.debug.js: igual, más un puente que expone los nombres internos en
+// window (no se publica; las pruebas lo cargan en vez del normal).
+// (js/comun.debug.js: solo el código común con su puente, para la galería de bloques de las pruebas)
+for (const [pag, ui] of [['panel', 'ui.js'], ['overlay', 'overlay-ui.js'], ['comun', null]]) {
+  const interfaz = ui ? readFileSync(join(RAIZ, 'js', ui), 'utf8').replace(/\n\/\/# sourceMappingURL=.*\s*$/, '\n') : '';
+  const codigo = ui ? comun + '\n;\n' + interfaz + '\n;\n' + heredado[pag] : comun;
+  const ast = parseSync(pag + '.js', codigo, { lang: 'js', sourceType: 'script' });
+  if (ast.errors.length) throw new Error(pag + ': ' + ast.errors[0].message);
+  const nombres = [];   // [nombre, se puede reasignar]
+  for (const n of ast.program.body) {
+    if (n.type === 'VariableDeclaration') { for (const d of n.declarations) if (d.id.type === 'Identifier') nombres.push([d.id.name, n.kind !== 'const']); }
+    else if ((n.type === 'FunctionDeclaration' || n.type === 'ClassDeclaration') && n.id) nombres.push([n.id.name, false]);
+  }
+  const puente = ';(()=>{const D=(n,g,s)=>{try{Object.defineProperty(window,n,{get:g,set:s,configurable:true})}catch(e){}};\n' +
+    nombres.map(([n, re]) => `D(${JSON.stringify(n)},()=>${n}${re ? `,v=>{${n}=v}` : ''});`).join('\n') + '\n})();';
+  if (ui) writeFileSync(join(RAIZ, 'js', pag + '.js'), minificar(pag + '.js', `(()=>{"use strict";\n${codigo}\n})();\n`));
+  writeFileSync(join(RAIZ, 'js', pag + '.debug.js'), minificar(pag + '.debug.js', `(()=>{"use strict";\n${codigo}\n${puente}\n})();\n`));
+  if (ui) for (const f of [ui, ui + '.map']) rmSync(join(RAIZ, 'js', f), { force: true });   // ya van dentro de la página
+}
 
 // Presupuesto de peso (herramientas/presupuesto.json): la compilación falla si una página pesa más de lo permitido.
 {
@@ -96,7 +119,7 @@ if (process.argv.includes('--dist')) {
   }
   // de js/ solo lo que usan las páginas (los archivos sueltos y mapas intermedios quedan fuera)
   mkdirSync(join(D, 'js'));
-  for (const f of ['mqtt.min.js', 'comun.js', 'ui.js', 'ui.js.map', 'panel.js', 'overlay-ui.js', 'overlay-ui.js.map', 'overlay.js']) cpSync(join(RAIZ, 'js', f), join(D, 'js', f));
+  for (const f of ['mqtt.min.js', 'panel.js', 'overlay.js']) cpSync(join(RAIZ, 'js', f), join(D, 'js', f));
   writeFileSync(join(D, '.nojekyll'), '');
   console.log('Listo: publicar/');
 }

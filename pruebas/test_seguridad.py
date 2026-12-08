@@ -114,6 +114,15 @@ async def main():
         await cp.click('[data-goal="2"]'); await W(800)
         ok('El panel sigue funcionando (¡GOL! llega al overlay)', str(g0 + 1) in await ov.inner_text('#bug'))
         ok('Sin código malicioso ejecutado en ninguna página', await ov.evaluate('window.__pwn||0') == 0 and await cp.evaluate('window.__pwn||0') == 0)
+        # ---- 7) páginas selladas: el archivo que se publica funciona y no expone su código en window ----
+        cp3 = await A.new_page(); cp3.on('pageerror', lambda e: ERRS.append('CP3 ' + str(e)))
+        await cp3.goto(U + f'/control.html?sala={SALA}&nolock&prod'); await cp3.wait_for_timeout(3000)
+        ov3 = await B.new_page(); ov3.on('pageerror', lambda e: ERRS.append('OV3 ' + str(e)))
+        await ov3.goto(U + f'/overlay.html?sala={SALA}&prod'); await ov3.wait_for_timeout(2500)
+        fuga = "['Almacen','TND_TYPES','Conexion','withDefaults','teamLogo','BROKERS','S','L'].filter(n => n in window)"
+        ok('Página sellada: el panel publicado funciona (marcador de la sala) y no expone su código', await cp3.evaluate(fuga) == [] and await cp3.evaluate('!!window.PVA_UI') and str(g0 + 1) in await cp3.inner_text('body'), await cp3.evaluate(fuga))
+        ok('Página sellada: el overlay publicado funciona y no expone su código', await ov3.evaluate(fuga) == [] and str(g0 + 1) in await ov3.inner_text('#bug'), await ov3.evaluate(fuga))
+        ok('Página sellada: los scripts son el cliente MQTT y un solo archivo por página', await cp3.evaluate("[...document.scripts].filter(s=>s.src).map(s=>s.src.split('/').pop().split('?')[0])") == ['mqtt.min.js', 'panel.js'] and await ov3.evaluate("[...document.scripts].filter(s=>s.src).map(s=>s.src.split('/').pop().split('?')[0])") == ['mqtt.min.js', 'overlay.js'])
         pe = [e for e in ERRS if not e.startswith('DELIVER') and 'incrustado' not in e and 'falla de prueba en OBS' not in e]
         ok('Sin errores en las páginas', not pe, pe[:3])
         await br.close()

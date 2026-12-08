@@ -20,7 +20,7 @@ async def main():
 
         # ---- la página la dibuja Svelte, antes que el código heredado ----
         ok('La página viene de js/ui.js (el HTML solo trae los scripts)', await cp.evaluate("!!window.PVA_UI && document.querySelectorAll('section[data-sec]').length===24 && !!document.querySelector('header + main')"))
-        ok('Cabecera y página quedan justo antes del script de la interfaz (después del código común)', await cp.evaluate("[...document.body.children].find(e=>e.tagName!=='SCRIPT').tagName==='HEADER' && document.querySelector('main').nextElementSibling.src.includes('js/ui.js') && document.querySelector('header').previousElementSibling.src.includes('js/comun.js')"))
+        ok('Cabecera y página quedan justo antes del script de la página (después del cliente MQTT)', await cp.evaluate("[...document.body.children].find(e=>e.tagName!=='SCRIPT').tagName==='HEADER' && document.querySelector('main').nextElementSibling.src.includes('js/panel.js') && document.querySelector('header').previousElementSibling.src.includes('js/mqtt.min.js')"))
         ok('El código heredado funciona (marcador y nombres pintados)', await cp.inner_text('#n1') != '' and await cp.inner_text('#roomCode') == 'sv01')
 
         # ---- pestañas ----
