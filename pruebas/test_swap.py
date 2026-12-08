@@ -24,7 +24,7 @@ def Q(fr,url=''):
 async def setup(ctx):
     await ctx.add_init_script("try{localStorage.setItem('pva2_ui_v1',JSON.stringify({tab:'all',secs:{}}))}catch(e){}")
     await ctx.add_init_script("window.__mq_v2=true")
-    await ctx.route('**/mqtt.min.js', lambda route: route.fulfill(body=MOCK, content_type='application/javascript'))
+    await ctx.route('**/mqtt.min.js*', lambda route: route.fulfill(body=MOCK, content_type='application/javascript'))
     async def sub(source, topics, url=''):
         ts=json.loads(topics); subs.append((source['frame'],ts,url))
         for t in ts:

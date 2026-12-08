@@ -67,7 +67,6 @@ export function sacarTodo(): void {
 // ---- música ----
 const musicaDe = (S: Estado): Musica => S.music || (S.music = MUS_DEF());
 /** ¿Está sonando la música de fondo? */
-export function musicaSonando(S: Estado, t: number): boolean { const m = S.music; return !!(m && m.on && !musPos(m, t).ended); }
 /** Reproducir / detener el tema elegido. */
 export function musicaReproducirDetener(): void {
   cambiar((S, c) => {

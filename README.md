@@ -21,7 +21,8 @@ Estado del refactoring y estructura del código: [PLAN.md](PLAN.md).
 - 📶 **Redes 3G/4G:** avisos livianos (solo lo que cambió), música y videos listos de antemano, copias en el disco de OBS y medidor en Sistema → Conexión con OBS.
 
 ## Desarrollo
-- Código en `src/` (TypeScript) → se compila a `js/`. Interfaz del panel en Svelte: `src/ui/` → `js/ui.js`; gráficos del overlay en Svelte: `src/ui-overlay/` → `js/overlay-ui.js`. Estilos en `estilos/`.
+- Código en `src/` (TypeScript) → se compila a `js/`. Interfaz del panel en Svelte: `src/ui/` → `js/ui.js`; gráficos del overlay en Svelte: `src/ui-overlay/` → `js/overlay-ui.js`. Código común → un solo `js/comun.js`; cliente MQTT propio `src/mqtt/` → `js/mqtt.min.js`. Estilos en `estilos/` (se minifican a `css/`).
+- Medir peso y velocidad: `python3 herramientas/medir.py` (necesita un servidor MQTT local: `node herramientas/broker-local.cjs`).
 - Primera vez: `npm install` y `npm install --prefix herramientas/revisar-svelte` (revisión de tipos de Svelte).
 - `npm run compilar` · `npm run publicar` (arma `publicar/`) · `npm run revisar` · pruebas: `bash pruebas/correr.sh [prueba…]`
 - Publicación automática con GitHub Actions al subir a `main` (Settings → Pages → Source: **GitHub Actions**).

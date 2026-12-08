@@ -2,7 +2,7 @@
 // Constantes: valores que nunca cambian mientras corre la aplicación.
 // =====================================================================================
 
-const STATE_VERSION = '20261207-10';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261207-11';   // debe coincidir con ?v= en control.html y overlay.html
 
 // Tres servidores públicos a la vez: cada mensaje sale por todos y se usa la primera copia que llega.
 // Si uno se cae, los otros siguen. ?broker=URL usa uno solo; ?brokers=URL1,URL2 permite elegirlos.
@@ -13,7 +13,6 @@ const BROKERS: readonly string[] = (() => {
   if (uno) return [uno];
   return ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 })();
-const BROKER_URL = BROKERS[0];
 const BROKER_NAMES: readonly string[] = BROKERS.map(u => { try { return new URL(u).hostname.replace(/^(broker|test)\./, '').replace(/\.(io|com|org)$/, ''); } catch (e) { return u; } });
 const TOPIC_BASE = 'overlayfutbol/v1/';
 

@@ -64,6 +64,8 @@ interface OpcionesMotor {
   fromStart?: boolean;       // una orden nueva entra desde el comienzo aunque la carga tarde (si llegó con < 5 s)
   now?: () => number;        // reloj corregido
   onChange?: () => void;
+  /** ¿Dejar listo el tema elegido mientras la música está apagada? (el overlay sí; el panel solo si se escucha ahí) */
+  precargar?: () => boolean;
 }
 interface Sonando { t: TemaMusica; s: AudioBufferSourceNode; g: GainNode; when: number; off: number; loop: boolean; seq: number; fadeStart?: number }
 interface EstadoMotor { state: 'idle' | 'loading' | 'playing' | 'blocked' | 'error'; err: string; loadMs?: number }
@@ -213,7 +215,8 @@ class MotorMusica {
     const t = musTrack(cfg.track);
     if (!cfg.on) {   // apagada: deja listo el tema elegido casi al instante (0,3 s)
       if (ctx0) this.stopAll(MUS_FADE); this.want = null; this.status.state = 'idle';
-      clearTimeout(this.preT); this.preT = setTimeout(() => { if (!this.cfg.on && this.cfg.track === t.id) this.load(t).catch(() => {}); }, 300);
+      clearTimeout(this.preT);
+      if (!this.o.precargar || this.o.precargar()) this.preT = setTimeout(() => { if (!this.cfg.on && this.cfg.track === t.id) this.load(t).catch(() => {}); }, 300);
       return;
     }
     const P = musPos(cfg, now);

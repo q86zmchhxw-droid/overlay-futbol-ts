@@ -4,7 +4,7 @@
 // ven y controlan el mismo marcador.
 // =====================================================================================
 
-// ---- tipos mínimos de la librería mqtt.js (se carga desde CDN) ----
+// ---- tipos mínimos del cliente MQTT (src/mqtt/mqtt.ts → js/mqtt.min.js) ----
 interface MqttCliente {
   connected: boolean; reconnecting: boolean;
   on(ev: 'connect' | 'reconnect' | 'offline' | 'close', f: () => void): void;

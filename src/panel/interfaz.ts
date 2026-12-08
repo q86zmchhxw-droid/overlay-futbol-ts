@@ -4,7 +4,6 @@
 // ---- pestañas, secciones plegables, vistas previas y modo noche/día: los maneja la interfaz en Svelte (src/ui/) ----
 // El estado (pestaña abierta, perfil de tanda, "escuchar aquí"…) se comparte por window.PVA_UI y se guarda en este dispositivo.
 const UI = PVA_UI.estado;
-const saveUI = PVA_UI.guardar;
 // resumen que se ve en el título de cada sección cerrada
 function paintSummaries() {
   const t1 = S.team1, t2 = S.team2, set = (k, v) => { const e = $('sum-' + k); if (e && e.textContent !== v) e.textContent = v; };

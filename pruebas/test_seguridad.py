@@ -87,7 +87,7 @@ async def main():
         ok('El panel tiene política de seguridad de contenido (CSP)', "object-src 'none'" in csp and "base-uri 'none'" in csp and 'unsafe-eval' not in csp, csp[:120])
         csp2 = await ov.evaluate("document.querySelector('meta[http-equiv=\"Content-Security-Policy\"]')?.content || ''")
         ok('El overlay tiene CSP', "object-src 'none'" in csp2)
-        ok('La librería MQTT se carga desde el propio sitio', await cp.evaluate("[...document.scripts].some(s => s.src.includes('/vendor/mqtt-5.10.1/mqtt.min.js')) && ![...document.scripts].some(s => /jsdelivr|unpkg/.test(s.src))"))
+        ok('La librería MQTT se carga desde el propio sitio', await cp.evaluate("[...document.scripts].some(s => s.src.includes('/js/mqtt.min.js')) && ![...document.scripts].some(s => /jsdelivr|unpkg/.test(s.src))"))
         ok('La CSP bloquea scripts de otros sitios', await cp.evaluate("""new Promise(r => { const s = document.createElement('script'); s.src = 'https://example.com/x.js'; s.onerror = () => r(true); s.onload = () => r(false); document.head.appendChild(s); setTimeout(() => r(true), 3000); })"""))
 
         # ---- 5) otro sitio (otra dirección) no puede manejar la pre-visualización ni incrustar el panel ----

@@ -363,11 +363,6 @@
   #hg .hg-sc { font-size:32px; font-weight:800; text-align:center; }
   #hg .hg-rs { justify-self:end; font-size:16px; font-weight:800; letter-spacing:1px; padding:5px 12px; border-radius:8px; color:#04131c; background:#3dff9a; box-shadow:0 0 10px #3dff9a; white-space:nowrap; text-shadow:none; }
   #hg .hg-rs.pen { background:var(--accent); box-shadow:0 0 10px var(--accent); }
-  #hg .hg-stats { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; padding:10px 36px 6px; }
-  #hg .hg-st { text-align:center; border:1px solid rgba(95,227,255,.35); border-radius:10px; padding:6px 4px; background:rgba(95,227,255,.06); }
-  #hg .hg-st b { display:block; font-size:38px; font-weight:800; line-height:1.1; }
-  #hg .hg-st span { font-size:15px; font-weight:700; letter-spacing:2px; color:var(--hl); }
-  #hg .hg-two { display:grid; grid-template-columns:1fr 1fr; gap:22px; padding:4px 36px 26px; }
   /* filas del holograma en el orden elegido en el panel */
   #hg .hg-sec { padding:0 0 4px; } #hg .hg-sec:last-child { padding-bottom:24px; }
   #hg .hg-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 26px; padding:0 36px; }

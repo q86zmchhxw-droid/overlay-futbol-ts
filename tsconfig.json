@@ -1,4 +1,4 @@
 {
   "files": [],
-  "references": [{ "path": "src/comun" }, { "path": "src/panel" }, { "path": "src/overlay" }]
+  "references": [{ "path": "src/mqtt" }, { "path": "src/comun" }, { "path": "src/panel" }, { "path": "src/overlay" }]
 }

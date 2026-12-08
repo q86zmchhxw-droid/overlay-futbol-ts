@@ -4,6 +4,8 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync, rmSync, cpSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { minifySync } from 'rolldown/experimental';
+import { transform as transformarCss } from 'lightningcss';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -13,7 +15,7 @@ const tsc = existsSync(local) ? local : 'tsc';
 rmSync(join(RAIZ, 'js'), { recursive: true, force: true });
 rmSync(join(RAIZ, '.build'), { recursive: true, force: true });
 // primero lo común (genera los tipos .d.ts que usan el panel y el overlay), después todo
-execFileSync(tsc, ['-b', 'src/comun'], { cwd: RAIZ, stdio: 'inherit' });
+execFileSync(tsc, ['-b', 'src/mqtt', 'src/comun'], { cwd: RAIZ, stdio: 'inherit' });
 execFileSync(tsc, ['-b'], { cwd: RAIZ, stdio: 'inherit' });
 
 // El código heredado (marcado con @ts-nocheck) se escribió para modo no estricto:
@@ -37,6 +39,29 @@ for (const x of ['panel', 'overlay']) {
   writeFileSync(join(RAIZ, 'js', x + '.js'), '// Generado por herramientas/compilar.mjs a partir de src/' + x + '/ (no editar)\n{\n' + partes.join('\n') + '}\n');
 }
 
+// ---- Optimización: menos archivos y más livianos ----
+// Minificado SIN cambiar nombres globales ni "simplificar" (compress): el código heredado usa funciones y variables
+// globales entre archivos, así que solo se quitan espacios y comentarios y se acortan los nombres locales.
+const minificar = (nombre, codigo) => {
+  const r = minifySync(nombre, codigo, { compress: false, mangle: { toplevel: false } });
+  if (r.errors && r.errors.length) throw new Error(nombre + ': ' + JSON.stringify(r.errors[0]));
+  return r.code;
+};
+// Código común (todo en modo estricto): un solo archivo (js/comun.js) en el orden de src/comun/orden.json; lo comparten panel y overlay (caché).
+const ordenComun = JSON.parse(readFileSync(join(RAIZ, 'src', 'comun', 'orden.json'), 'utf8'));
+const comun = ordenComun.map(n => readFileSync(join(RAIZ, 'js', 'comun', n + '.js'), 'utf8')
+  .replace(/^\s*"use strict";\s*\n/, '').replace(/\n\/\/# sourceMappingURL=.*\s*$/, '\n')).join('\n;\n');
+writeFileSync(join(RAIZ, 'js', 'comun.js'), minificar('comun.js', '"use strict";\n' + comun));   // todo el código común es estricto
+for (const x of ['panel', 'overlay']) writeFileSync(join(RAIZ, 'js', x + '.js'), minificar(x + '.js', readFileSync(join(RAIZ, 'js', x + '.js'), 'utf8')));
+// Cliente MQTT propio (src/mqtt) → js/mqtt.min.js
+writeFileSync(join(RAIZ, 'js', 'mqtt.min.js'), minificar('mqtt.js', readFileSync(join(RAIZ, 'js', 'mqtt', 'mqtt.js'), 'utf8')));
+// Estilos: estilos/*.css (fuente) → css/*.css (minificados; OBS usa Chrome 103)
+rmSync(join(RAIZ, 'css'), { recursive: true, force: true }); mkdirSync(join(RAIZ, 'css'));
+for (const f of readdirSync(join(RAIZ, 'estilos')).filter(f => f.endsWith('.css'))) {
+  const { code } = transformarCss({ filename: f, code: readFileSync(join(RAIZ, 'estilos', f)), minify: true, targets: { chrome: 103 << 16, safari: 15 << 16 } });
+  writeFileSync(join(RAIZ, 'css', f), code);
+}
+
 // Interfaz del panel en Svelte (src/ui/ → js/ui.js). Antes se revisan sus tipos con svelte-check
 // (va en herramientas/revisar-svelte/ porque necesita TypeScript 6; el resto del proyecto usa TypeScript 7).
 const chequeo = join(RAIZ, 'herramientas', 'revisar-svelte', 'node_modules', 'svelte-check', 'bin', 'svelte-check');
@@ -53,8 +78,11 @@ if (process.argv.includes('--dist')) {
   const D = join(RAIZ, 'publicar');
   rmSync(D, { recursive: true, force: true }); mkdirSync(D);
   for (const x of readdirSync(RAIZ)) {
-    if (/\.(html|css)$/.test(x) || ['sw.js', 'js', 'estilos', 'icons', 'logos', 'musica', 'videos', 'lib3d', 'vendor'].includes(x)) cpSync(join(RAIZ, x), join(D, x), { recursive: true });
+    if (/\.(html|css)$/.test(x) || ['sw.js', 'css', 'icons', 'logos', 'musica', 'videos', 'lib3d'].includes(x)) cpSync(join(RAIZ, x), join(D, x), { recursive: true });
   }
+  // de js/ solo lo que usan las páginas (los archivos sueltos y mapas intermedios quedan fuera)
+  mkdirSync(join(D, 'js'));
+  for (const f of ['mqtt.min.js', 'comun.js', 'ui.js', 'ui.js.map', 'panel.js', 'overlay-ui.js', 'overlay-ui.js.map', 'overlay.js']) cpSync(join(RAIZ, 'js', f), join(D, 'js', f));
   writeFileSync(join(D, '.nojekyll'), '');
   console.log('Listo: publicar/');
 }

@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "outDir": "../../js/mqtt",
+    "rootDir": ".",
+    "sourceMap": false,
+    "tsBuildInfoFile": "../../.build/mqtt.tsbuildinfo"
+  },
+  "include": ["*.ts"]
+}

@@ -7,6 +7,7 @@ hasta que se decida el cambio. Cada etapa termina con todas las pruebas en verde
 - Misma apariencia y mismas funciones (refactoring: cambia el orden interno, no lo que se ve).
 - Datos del navegador con prefijo propio `pva2_` y cachés `pva2-*`: nunca se tocan los datos de la versión original (`ofb_`).
 - Mensajes MQTT con el mismo formato (compatible); para probar se usa una sala distinta.
+- **Todo cambio debe quedar optimizado** (pedido del usuario, 20261207): reemplazar en vez de sumar, quitar lo que queda sin uso, no agregar librerías pesadas, y medir con `herramientas/medir.py` cuando el cambio afecte la carga o la memoria.
 
 ## Estructura
 ```
@@ -142,3 +143,19 @@ Corrección: en modo día, el nombre de la pestaña activa salía en blanco sobr
 - Biblioteca de equipos (`L.eq`, tema /logoseq v2): solo equipos. Ya no incluye los logos incluidos y nunca sirve como logo del torneo.
 - Biblioteca de asociaciones (`L.tor` + incluidos): el torneo hereda de aquí. Las asociaciones también pueden ser equipo (`candidatosEquipo` = eq + asociaciones sin `solo`), salvo `solo: 'torneo'` (ARFA fijo; las propias con la casilla "Solo campeonato").
 - Se vaciaron los logos de equipos en todas las salas: al abrir una sala con /logoseq sin `v: 2`, el panel la vacía, publica la nueva y guarda lo borrado en este navegador (`pva2_logos_equipos_borrados`, por sala). El overlay ignora la biblioteca antigua. Copia del navegador en `pva2_logos_equipos2` (la clave antigua queda como respaldo). Los respaldos sin `logosEqV: 2` no traen logos de equipos.
+
+## Optimización (20261207-11)
+- Medido con `herramientas/medir.py` (celular de gama media simulado: CPU 4× más lenta, 4G lenta 150 ms / 1,6 Mbps; servidor MQTT real local).
+  | | Antes | Después |
+  |---|---|---|
+  | Panel listo (celular) | 9,6 s | 4,0 s |
+  | Overlay listo | 9,7 s | 3,4 s |
+  | Memoria JS panel / overlay | 13,7 / 11,2 MB | 4,9 / 2,1 MB |
+  | Peso comprimido (JS+CSS) panel / overlay | ~246 / ~193 KB | ~130 / ~75 KB |
+  | Archivos JS por página | 16 | 4 |
+- Cliente MQTT propio `src/mqtt/mqtt.ts` → `js/mqtt.min.js` (5 KB; reemplaza mqtt.js de 320 KB). MQTT 3.1.1 por WebSocket: cola sin conexión, QoS 1 con reenvío, latido, reconexión. Probado contra un servidor real (aedes) en `pruebas/test_mqtt_real.py` (mensajes de 2,5 MB, paquetes partidos/juntos, caída y vuelta del servidor).
+- Código común en un solo archivo `js/comun.js` (orden en `src/comun/orden.json`), panel/overlay/comun minificados sin renombrar globales ni `compress` (el código heredado comparte globales). CSS fuente en `estilos/`, minificado a `css/`.
+- Logos incluidos y PNG de iconos reducidos (mismos nombres de archivo): 400 KB → 78 KB y 116 KB → 42 KB.
+- Panel en computador: con la música apagada ya no descarga el tema (3,5 MB + ~60 MB de memoria) salvo con "Escuchar aquí".
+- Se quitó código y CSS sin uso (BROKER_URL, idSeguro, musicaSonando, saveUI, estilos hg-stats).
+- No hecho (no conviene ahora): dividir `js/ui.js` por secciones (requiere módulos ES; el código heredado depende de globales) y pasar la lógica de `src/panel` a Svelte.

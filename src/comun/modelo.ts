@@ -18,7 +18,6 @@ function urlSegura(v: unknown): string {
   return '';
 }
 /** Identificador seguro para atributos (letras, números, - y _). */
-function idSeguro(v: unknown): string { return String(v ?? '').replace(/[^\w-]/g, '').slice(0, 64); }
 function randomRoom(): string {
   const a = 'abcdefghjkmnpqrstuvwxyz23456789';
   let s = '';
