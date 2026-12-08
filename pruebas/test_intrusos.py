@@ -94,7 +94,7 @@ async def main():
         # ---- ?broker solo hacia servidores conocidos o locales; CSP; direcciones de imágenes ----
         q = await A.new_page(); await q.goto(U + '/overlay.html?sala=brk001&preview&broker=wss://malo.example.com/mqtt'); await q.wait_for_timeout(500)
         conocidos = await q.evaluate('BROKERS_CONOCIDOS')
-        ok('?broker= hacia un servidor ajeno se ignora (usa los conocidos)', await q.evaluate('BROKERS') == conocidos)
+        ok('?broker= hacia un servidor ajeno se ignora (usa los públicos de siempre)', await q.evaluate('BROKERS') == await q.evaluate('SERVIDORES_PUBLICOS'))
         await q.goto(U + '/overlay.html?sala=brk001&preview&broker=ws://localhost:8890/mqtt'); await q.wait_for_timeout(300)
         ok('?broker= local (pruebas) sí se acepta', await q.evaluate('BROKERS') == ['ws://localhost:8890/mqtt'])
         await q.goto(U + '/overlay.html?sala=brk001&preview&brokers=' + conocidos[1] + ',wss://malo.example.com/mqtt'); await q.wait_for_timeout(300)

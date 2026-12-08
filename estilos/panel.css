@@ -529,6 +529,10 @@ body.locked [data-panel="pre"] section { opacity:.5; pointer-events:none; user-s
   :root[data-diseno="tactil"] .deshacer { top:calc(8px + env(safe-area-inset-top)); bottom:auto; left:8px; right:8px; }   /* abajo taparía la tanda y la barra */
   .intruso { position:sticky; top:calc(6px + env(safe-area-inset-top)); z-index:60; margin:0 0 10px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 8px 8px 14px; border-radius:12px; background:#7a1f16; color:#fff; border:2px solid #e74c3c; box-shadow:0 8px 24px rgba(0,0,0,.4); font-size:14px; }
   .warnbox { color:#e67e22; font-weight:600; }
+  .srvsel { display:flex; flex-direction:column; gap:6px; padding:8px 0 10px; border-bottom:1px solid var(--line); margin-bottom:8px; }
+  .srvsel .chk { display:flex; gap:6px; align-items:baseline; } .srvsel .chk input { width:auto; }
+  .srvcred { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:6px 10px; } .srvcred label { display:flex; flex-direction:column; gap:2px; font-size:12px; }
+  .srvsel button { align-self:flex-start; }
   /* aviso de intrusos: en el flujo de la página (no tapa la cabecera) y pegado arriba al bajar */
   .intruso span { flex:1 1 260px; } .intruso button { min-height:44px; } .intruso .dsx { background:transparent; color:#fff; padding:0 10px; }
   :root[data-tema="dia"] .deshacer { background:#ffffff; color:#111; border:2px solid #111; } :root[data-tema="dia"] .deshacer .dsx { color:#111; border:0; }

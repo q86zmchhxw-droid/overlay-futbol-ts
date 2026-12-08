@@ -3,6 +3,12 @@ import asyncio, json
 from playwright.async_api import async_playwright
 RAIZ_LOGOS = __import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', 'logos')
 MOCK=open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'test2.py')).read().split('MOCK = r"""')[1].split('"""')[0]
+def coincide(f, t):
+    a, b = f.split('/'), t.split('/')
+    for i, x in enumerate(a):
+        if x == '#': return True
+        if i >= len(b) or (x != '+' and x != b[i]): return False
+    return len(a) == len(b)
 retained={}; subs=[]; LAT=0.4; queues={}; RES=[]; ERRS=[]
 # dos servidores con latencias distintas (el de respaldo es MÁS rápido, el caso más exigente para el orden)
 LATS={'wss://broker.emqx.io:8084/mqtt':0.4,'wss://broker.hivemq.com:8884/mqtt':0.25}
@@ -27,12 +33,16 @@ async def setup(ctx):
     await ctx.route('**/mqtt.min.js*', lambda route: route.fulfill(body=MOCK, content_type='application/javascript'))
     async def sub(source, topics, url=''):
         ts=json.loads(topics); subs.append((source['frame'],ts,url))
-        for t in ts:
-            if url+'|'+t in retained: Q(source['frame'],url).put_nowait((source['frame'],t,retained[url+'|'+t],True,url))
+        for f in ts:
+            for k, v in list(retained.items()):
+                u2, t2 = k.split('|', 1)
+                if u2 == url and coincide(f, t2): Q(source['frame'],url).put_nowait((source['frame'],t2,v,True,url))
     async def pub(source,t,p,r,url=''):
-        if r: retained[url+'|'+t]=p
+        if r:
+            if p == '': retained.pop(url+'|'+t, None)
+            else: retained[url+'|'+t]=p
         for fr,ts,u in list(subs):
-            if u==url and t in ts: Q(fr,url).put_nowait((fr,t,p,False,url))
+            if u==url and any(coincide(f, t) for f in ts): Q(fr,url).put_nowait((fr,t,p,False,url))
     await ctx.expose_binding('__mq_sub',sub); await ctx.expose_binding('__mq_pub',pub)
 U='http://localhost:8766'
 LOGO={'ANFA QUILLOTA':'logos/quillota.png','LOS PLACERES':'logos/aflp.png'}

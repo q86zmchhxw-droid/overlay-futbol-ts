@@ -25,6 +25,15 @@ function randomRoom(): string {
   for (const b of crypto.getRandomValues(new Uint8Array(8))) s += a[b % a.length];
   return s;
 }
+/** Lo que un link del panel necesita para usar los mismos servidores: ?red= (y los servidores de prueba, si hay)
+ *  y, si va el privado, #u=…&p=… (después de #: el navegador no lo envía a ningún servidor web). */
+function paramsRed(cred: { u: string; p: string } | null): { q: string; h: string } {
+  const qs = new URLSearchParams(location.search);
+  let q = RED !== 'publico' ? '&red=' + RED : '';
+  for (const k of ['broker', 'brokers', 'privado', 'publicos']) { const v = qs.get(k); if (v) q += '&' + k + '=' + encodeURIComponent(v); }
+  const h = RED !== 'publico' && cred && cred.u ? '#u=' + encodeURIComponent(cred.u) + '&p=' + encodeURIComponent(cred.p) : '';
+  return { q, h };
+}
 /** Identificador de este navegador (se mantiene entre visitas): cada cambio dice qué dispositivo lo hizo (OWASP A09). */
 const DISPOSITIVO: string = (() => {
   try {

@@ -182,3 +182,11 @@ Revisión completa: https://claude.ai/artifact/M3xC9RV7Xo4WTjBz3djxMY
 - Presupuesto de peso en la compilación (`herramientas/presupuesto.json`): panel 140 000 B, overlay 82 000 B comprimidos (hoy ~95 % y ~92 %).
 - `src/panel` con `noImplicitAny`: todo el código revisa tipos de forma estricta. Se quitó `confirmClick` (sin uso: lo reemplazó `BotonConfirmar`).
 - README: lista de control "Agregar una función".
+
+## Servidores públicos y/o privado (20261208-14)
+- Sistema → Conexión con OBS: interruptores "Públicos" y "Privado" (al menos uno) y, para el privado, usuario y clave del panel y de OBS. Se guarda en este navegador (`pva2_red`, `pva2_priv_panel`, `pva2_priv_obs`) y se aplica recargando.
+- Privado: EMQX Serverless `wss://d6461e9b.aka.us-east-1.emqxsl.com:8084/mqtt` (`SERVIDOR_PRIVADO`, en la CSP). Usuarios `panel` y `obs` creados en EMQX.
+- El link de OBS lleva `?red=publico|privado|ambos` y, con el privado, `#u=obs&p=…` (después de #: no viaja a servidores web). Las vistas previas usan los mismos servidores y el usuario del panel. Sin `?red=`, OBS usa los públicos (los links antiguos siguen igual).
+- Cliente MQTT: usuario y clave; si el servidor responde "usuario o clave incorrectos" (4/5) deja de reintentar y el panel lo muestra.
+- EMQX Serverless acepta hasta 1 MB por mensaje: los mensajes de más de 250 000 caracteres salen en partes (`…/tema/parte/k`, "id\nk\nn\n" + pedazo) y un aviso corto en el tema; quien recibe los arma. Las partes sobrantes de una versión anterior más larga se borran.
+- Pruebas: `herramientas/broker-local.cjs` imita al EMQX (USUARIOS, MAX_MENSAJE); `pruebas/test_privado.py` (20 comprobaciones). Para probar: `?publicos=` y `?privado=` aceptan servidores locales.

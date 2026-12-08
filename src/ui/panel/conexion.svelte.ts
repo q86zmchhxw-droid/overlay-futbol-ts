@@ -46,7 +46,7 @@ export function vistaConexion(): VistaConexion | null {
   return {
     boton: { txt, cls: 'obs ' + cls, title: fl ? `El overlay de OBS tuvo un error hace ${Math.round((ahora - fl.at) / 1000)} s: ${fl.msg}. Si algo no se ve bien, recarga la fuente de navegador en OBS.` : title },
     fallo: fl ? `⚠ Hace ${Math.round((ahora - fl.at) / 1000)} s: ${fl.msg} — si algo no se ve bien, recarga la fuente de navegador en OBS` : '',
-    servidores: br.map((b, i) => `${b.connected ? '🟢' : '🔴'} Servidor ${i + 1} (${b.name})${b.connected && b.rtt >= 0 ? ' · ' + b.rtt + ' ms' : b.connected ? '' : ' · caído'}`).join('   ') + (brOk >= 1 && brOk < br.length ? '   → respaldo activo' : ''),
+    servidores: br.map((b, i) => `${b.connected ? '🟢' : '🔴'} Servidor ${i + 1} (${b.name})${b.connected && b.rtt >= 0 ? ' · ' + b.rtt + ' ms' : b.connected ? '' : b.error ? ' · ' + b.error : ' · caído'}`).join('   ') + (brOk >= 1 && brOk < br.length ? '   → respaldo activo' : ''),
     obs: obs === 'none' ? '⚪ Sin datos todavía (ábrelo en OBS)' : obs === 'off' ? `🔴 Sin conexión desde hace ${Math.round(edad)} s` : obs === 'slow' ? `🟡 Sin noticias hace ${Math.round(edad)} s` : '🟢 En línea',
     ack: espera > 3 ? `⚠ OBS no ha confirmado el último cambio (hace ${Math.round(espera)} s). Prueba "Reenviar todo a OBS".` : espera > 0 ? '⏳ Enviado, esperando confirmación de OBS…' : d.ack.at ? `✔ OBS al día · última confirmación hace ${Math.max(0, Math.round((ahora - d.ack.at) / 1000))} s` : '—',
     ackError: espera > 3,

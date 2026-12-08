@@ -26,6 +26,12 @@ if(startOff){window.__mq_off=true;setTimeout(()=>(h.offline||[]).forEach(f=>f())
 window.__mq_deliver=(t,p,r,url)=>{if(window.__mq_off)return;window.__mq_clients.forEach(c=>{if(!c.down&&(!url||c.url===url))(c.h.message||[]).forEach(f=>f(t,{toString:()=>p},{retain:r}))})};
 window.__mq_setOff=v=>{window.__mq_off=v;window.__mq_clients.forEach(c=>{if(v){c.connected=false;(c.h.offline||[]).forEach(f=>f())}else if(!c.down)c.__up()})};
 window.__mq_down=(url,v)=>{window.__mq_clients.forEach(c=>{if(c.url!==url)return;c.down=v;if(v){c.connected=false;(c.h.offline||[]).forEach(f=>f())}else if(!window.__mq_off)c.__up()})};"""
+def coincide(f, t):
+    a, b = f.split('/'), t.split('/')
+    for i, x in enumerate(a):
+        if x == '#': return True
+        if i >= len(b) or (x != '+' and x != b[i]): return False
+    return len(a) == len(b)
 retained={}; subs=[]; DOWN=set()
 async def _entregar(frame,t,p,r,url):
     # una página que se está cerrando o cambiando de dirección no recibe: eso no es un error de la aplicación
@@ -45,13 +51,17 @@ async def setup(ctx, ui_open=True):
     async def sub(source, topics, url=''):   # cada servidor (url) tiene sus propios suscriptores y retenidos
         if url in DOWN: return
         ts=json.loads(topics); subs.append((source['frame'],ts,url))
-        for t in ts:
-            if url+'|'+t in retained: await deliver(source['frame'],t,retained[url+'|'+t],True,url)
+        for f in ts:   # en el orden de la suscripción
+            for k, v in list(retained.items()):
+                u2, t2 = k.split('|', 1)
+                if u2 == url and coincide(f, t2): await deliver(source['frame'],t2,v,True,url)
     async def pub(source,t,p,r,url=''):
         if url in DOWN: return
-        if r: retained[url+'|'+t]=p
+        if r:
+            if p == '': retained.pop(url+'|'+t, None)   # mensaje vacío retenido: borra lo guardado (como un servidor real)
+            else: retained[url+'|'+t]=p
         for fr,ts,u in list(subs):
-            if u==url and t in ts: await deliver(fr,t,p,False,url)
+            if u==url and any(coincide(f, t) for f in ts): await deliver(fr,t,p,False,url)
     await ctx.expose_binding('__mq_sub',sub); await ctx.expose_binding('__mq_pub',pub)
 async def main():
     async with async_playwright() as p:

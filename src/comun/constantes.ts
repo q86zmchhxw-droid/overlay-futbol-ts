@@ -2,20 +2,50 @@
 // Constantes: valores que nunca cambian mientras corre la aplicación.
 // =====================================================================================
 
-const STATE_VERSION = '20261208-13';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261208-14';   // debe coincidir con ?v= en control.html y overlay.html
 
-// Tres servidores públicos a la vez: cada mensaje sale por todos y se usa la primera copia que llega.
-// Si uno se cae, los otros siguen. ?broker=URL usa uno solo; ?brokers=URL1,URL2 permite elegirlos, pero SOLO entre
-// los conocidos o uno local (pruebas): un enlace no puede llevar el panel a un servidor ajeno (OWASP A02).
-// Al agregar un servidor (p. ej. el EMQX privado), sumarlo aquí y en connect-src de la CSP (control.html y overlay.html).
-const BROKERS_CONOCIDOS: readonly string[] = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+// ---- Servidores MQTT ----
+// Públicos (gratis, abiertos: cualquiera puede escuchar) y uno privado (EMQX Serverless, con usuario y clave).
+// Se puede usar cualquiera de los dos grupos o ambos (RED): el panel lo elige en Sistema → Conexión con OBS
+// y el link de OBS lo lleva (?red=). Cada mensaje sale por todos los servidores activos; se usa la primera copia.
+// ?broker=URL / ?brokers=URL1,URL2 (pruebas) eligen servidores sueltos, SOLO entre los conocidos o uno local (OWASP A02);
+// ?privado=ws://localhost:…/mqtt y ?publicos=ws://localhost:…/mqtt reemplazan a esos servidores por locales (pruebas).
+// Al agregar un servidor: sumarlo aquí y en connect-src de la CSP (control.html y overlay.html).
+type Red = 'publico' | 'privado' | 'ambos';
+const LOCAL_MQTT = /^wss?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/mqtt$/;
+const SERVIDORES_PUBLICOS: readonly string[] = (() => {
+  const q = (new URLSearchParams(location.search).get('publicos') || '').split(',').filter(u => LOCAL_MQTT.test(u));
+  return q.length ? q : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+})();
+const SERVIDOR_PRIVADO: string = (() => {
+  const q = new URLSearchParams(location.search).get('privado') || '';
+  return LOCAL_MQTT.test(q) ? q : 'wss://d6461e9b.aka.us-east-1.emqxsl.com:8084/mqtt';
+})();
+const BROKERS_CONOCIDOS: readonly string[] = [...SERVIDORES_PUBLICOS, SERVIDOR_PRIVADO];
+/** Qué servidores usa esta página: el link (?red=) manda; el panel, si no lo trae, usa lo elegido en este navegador. */
+const RED: Red = (() => {
+  const ok = (v: unknown): v is Red => v === 'publico' || v === 'privado' || v === 'ambos';
+  const q = new URLSearchParams(location.search).get('red');
+  if (ok(q)) return q;
+  if (!/overlay\.html$/.test(location.pathname)) { try { const v = localStorage.getItem('pva2_red'); if (ok(v)) return v; } catch (e) { /* sin acceso */ } }
+  return 'publico';
+})();
 const BROKERS: readonly string[] = (() => {
   const q = new URLSearchParams(location.search);
   const pedidos = (q.get('brokers') || q.get('broker') || '').split(',').map(x => x.trim())
-    .filter(u => BROKERS_CONOCIDOS.includes(u) || /^wss?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/mqtt$/.test(u));
-  return pedidos.length ? pedidos : BROKERS_CONOCIDOS;
+    .filter(u => BROKERS_CONOCIDOS.includes(u) || LOCAL_MQTT.test(u));
+  if (pedidos.length) return pedidos;
+  return RED === 'privado' ? [SERVIDOR_PRIVADO] : RED === 'ambos' ? [SERVIDOR_PRIVADO, ...SERVIDORES_PUBLICOS] : SERVIDORES_PUBLICOS;
 })();
-const BROKER_NAMES: readonly string[] = BROKERS.map(u => { try { return new URL(u).hostname.replace(/^(broker|test)\./, '').replace(/\.(io|com|org)$/, ''); } catch (e) { return u; } });
+/** Usuario y clave del servidor privado: el link de OBS los trae después de # (no viajan a ningún servidor web);
+ *  el panel los guarda en este navegador (Sistema → Conexión con OBS). */
+const CREDENCIALES_PRIVADO: { u: string; p: string } | null = (() => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('u')) return { u: h.get('u')!, p: h.get('p') || '' };
+  try { const c = JSON.parse(localStorage.getItem('pva2_priv_panel') || 'null'); if (c && typeof c.u === 'string' && c.u) return { u: c.u, p: String(c.p || '') }; } catch (e) { /* sin acceso */ }
+  return null;
+})();
+const BROKER_NAMES: readonly string[] = BROKERS.map(u => u === SERVIDOR_PRIVADO ? 'privado' : (() => { try { return new URL(u).hostname.replace(/^(broker|test)\./, '').replace(/\.(io|com|org)$/, ''); } catch (e) { return u; } })());
 const TOPIC_BASE = 'overlayfutbol/v1/';
 
 const ruta3 = (): RondaCamino[] => ['OCTAVOS', 'CUARTOS', 'SEMIFINAL'].map(round => ({ round, rival: '', gf: '', gc: '', pen: '' }));

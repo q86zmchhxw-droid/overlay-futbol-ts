@@ -24,7 +24,7 @@ interface Delta { base: string; d: Record<string, unknown> }
 type TemaGuardado = '/state' | '/logos' | '/logoseq' | '/logostor' | '/rosters' | '/tanda';
 type Confirmacion = Partial<Record<'state' | 'logos' | 'rosters' | 'tanda', number>>;
 
-interface InfoServidor { name: string; url: string; connected: boolean; rtt: number }
+interface InfoServidor { name: string; url: string; connected: boolean; rtt: number; error?: string }
 interface EventosConexion {
   onState?(s: Estado, retained: boolean, sentAt: number): void;
   onLogos?(l: Logos, sentAt: number): void;
@@ -46,8 +46,10 @@ interface EventosConexion {
 }
 interface Servidor {
   i: number; url: string; name: string; client: MqttCliente | null;
-  connected: boolean; lastPong: number; rtt: number; got: Partial<Record<TemaGuardado, number>>;
+  connected: boolean; lastPong: number; rtt: number; got: Partial<Record<TemaGuardado, number>>; error?: string;
 }
+/** Mensaje grande que llega en partes (ver Conexion.PARTE). */
+interface Armado { n: number; partes: (string | undefined)[]; listas: number; aviso?: { b: Servidor; topic: string; retain: boolean }; t: number }
 interface Mensaje { sentAt?: number; from?: string; mid?: string; dev?: string; [k: string]: unknown }
 
 /** ¿Es un objeto simple (no lista, no null)? */
@@ -73,6 +75,9 @@ function logosValidos(v: unknown): LogoBib[] {
 class Conexion {
   /** Tamaño máximo aceptado de un mensaje (las bibliotecas de logos son lo más pesado). */
   static readonly MAX_MENSAJE = 8 * 1024 * 1024;
+  /** Los mensajes más largos que esto salen en partes (el servidor privado acepta hasta 1 MB por mensaje).
+   *  250 000 caracteres son a lo más 750 KB aunque todo fueran letras con tilde. */
+  static readonly PARTE = 250000;
   /** Temas que cambian lo que se ve (para el aviso de intrusos). */
   static readonly CAMBIOS: ReadonlySet<string> = new Set(['/state', '/delta', '/logos', '/logoseq', '/logostor', '/rosters', '/tanda']);
   /** Al leer JSON de la red: descarta claves que podrían alterar prototipos (__proto__, constructor, prototype). */
@@ -91,6 +96,8 @@ class Conexion {
   private readonly held = new Map<string, number>();                                  // copias del respaldo esperando a la del principal
   private readonly onCon: ((i: number) => void)[] = [];
   private lastSt = '';
+  private readonly armando = new Map<string, Armado>();                                // mensajes en partes, por id
+  private readonly maxPartes: Record<string, number> = {};                             // partes guardadas conocidas por tema (para borrar las que sobran)
   // ---- avisos livianos (redes 3G/4G) ----
   private enviadoPrevio: Estado | null = null;   // último estado que este equipo envió (para calcular el cambio)
   private baseEnvio = '';                         // id del último mensaje de estado enviado (la cadena de cambios)
@@ -133,23 +140,28 @@ class Conexion {
   }
 
   private conectar(b: Servidor) {
+    const priv = b.url === SERVIDOR_PRIVADO && CREDENCIALES_PRIVADO;   // el privado pide usuario y clave
     const c = b.client = mqtt!.connect(b.url, {
       clientId: this.me + '_' + b.i,
-      keepalive: 10, reconnectPeriod: 1000, connectTimeout: 6000, clean: true   // detecta cortes en ~10 s y reintenta cada 1 s
+      keepalive: 10, reconnectPeriod: 1000, connectTimeout: 6000, clean: true,   // detecta cortes en ~10 s y reintenta cada 1 s
+      ...(priv ? { username: priv.u, password: priv.p } : {})
     });
     c.on('connect', () => {
-      b.connected = true; b.lastPong = Date.now(); this.subscribeAll(b); this.report(); this.catchUp(b);
+      b.connected = true; b.error = undefined; b.lastPong = Date.now(); this.subscribeAll(b); this.report(); this.catchUp(b);
       this.onCon.forEach(f => { try { f(b.i); } catch (e) { console.error(e); } });
     });
     c.on('reconnect', () => { b.connected = false; this.report(); });
     c.on('offline', () => { b.connected = false; this.report(); });
     c.on('close', () => { b.connected = false; this.report(); });
-    c.on('error', () => { if (!this.any()) this.status('Error de conexión', false); });
+    c.on('error', (e: Error & { codigo?: number }) => {
+      if (e && (e.codigo === 4 || e.codigo === 5)) { b.error = b.url === SERVIDOR_PRIVADO && !CREDENCIALES_PRIVADO ? 'Falta el usuario y la clave' : 'Usuario o clave incorrectos'; this.report(); }
+      if (!this.any()) this.status(b.error ? 'Servidor ' + b.name + ': ' + b.error : 'Error de conexión', false);
+    });
     c.on('message', (topic, payload, packet) => this.handle(b, topic, payload, packet));
   }
   private subscribeAll(b: Servidor) {
     b.got = {};
-    b.client!.subscribe(Conexion.TEMAS.map(t => this.base + t).concat(this.base + '/ping/' + this.me), { qos: 1 });
+    b.client!.subscribe(Conexion.TEMAS.map(t => this.base + t).concat(this.base + '/ping/' + this.me, this.base + '/+/parte/+'), { qos: 1 });
   }
   private vigilar() {
     this.B.forEach(b => {
@@ -164,10 +176,46 @@ class Conexion {
     });
   }
 
+  /** Una parte de un mensaje grande: "id\nk\nn\n" + el pedazo. Cuando están todas y el aviso, se procesa entero. */
+  private parte(b: Servidor, topic: string, txt: string) {
+    const m = /^([^\n]{1,80})\n(\d{1,2})\n(\d{1,2})\n/.exec(txt); if (!m) return;
+    const id = m[1], k = +m[2], n = +m[3], t = topic.slice(this.base.length, topic.lastIndexOf('/parte/'));
+    this.maxPartes[t] = Math.max(this.maxPartes[t] || 0, n);
+    if (n < 2 || n > 40 || k >= n || this.seen.has(id) || id.startsWith(this.me + ':')) return;   // (las propias no se arman)
+    const a = this.armar(id, n); if (!a || a.partes[k] !== undefined) return;
+    a.partes[k] = txt.slice(m[0].length); a.listas++;
+    this.completar(id, a);
+  }
+  private armar(id: string, n: number): Armado | null {
+    let a = this.armando.get(id);
+    if (!a) {
+      const cut = Date.now() - 60000; for (const [k, x] of this.armando) if (x.t < cut) this.armando.delete(k);   // partes huérfanas
+      if (this.armando.size > 20) return null;
+      a = { n, partes: new Array(n).fill(undefined), listas: 0, t: Date.now() }; this.armando.set(id, a);
+    }
+    return a.n === n ? a : null;
+  }
+  private completar(id: string, a: Armado) {
+    if (!a.aviso || a.listas < a.n) return;
+    this.armando.delete(id);
+    const raw = a.partes.join('');
+    this.handle(a.aviso.b, a.aviso.topic, { toString: () => raw }, { retain: a.aviso.retain });
+  }
+
   private handle(b: Servidor, topic: string, payload: { toString(): string }, packet: { retain?: boolean }) {
     let data: Mensaje; const raw = payload.toString();
     if (raw.length > Conexion.MAX_MENSAJE) return;   // seguridad: un mensaje enorme podría colgar la página
+    if (topic.includes('/parte/')) { this.parte(b, topic, raw); return; }
     try { data = JSON.parse(raw, Conexion.sinClavesPeligrosas); } catch (e) { return; }
+    // aviso de un mensaje en partes: se espera a que lleguen todas
+    if (data && typeof data.partes === 'number' && typeof data.mid === 'string') {
+      const sub = topic.slice(this.base.length);
+      if ((Conexion.GUARDADOS as readonly string[]).includes(sub)) b.got[sub as TemaGuardado] = Math.max(b.got[sub as TemaGuardado] || 0, data.sentAt || 0);
+      if (this.seen.has(data.mid) || data.from === this.me) return;   // ya procesado, o eco propio
+      const a = this.armar(data.mid, data.partes);
+      if (a && !a.aviso) { a.aviso = { b, topic, retain: !!(packet && packet.retain) }; this.completar(data.mid, a); }
+      return;
+    }
     if (!data || typeof data !== 'object' || Array.isArray(data)) return;
     data = limitarDatos(data) as Mensaje;   // textos, listas y niveles dentro de límites razonables
     const sub = topic.slice(this.base.length);
@@ -240,7 +288,7 @@ class Conexion {
       if (!b.connected) return;
       for (const sub of Conexion.GUARDADOS) {
         const nw = this.newest[sub];
-        if (nw && (b.got[sub] || 0) < nw.sentAt) { try { b.client!.publish(this.base + sub, nw.raw, { qos: 1, retain: true }); } catch (e) { /* se reintenta en la próxima */ } }
+        if (nw && (b.got[sub] || 0) < nw.sentAt) { try { this.enviar(b, sub, nw.raw, true); } catch (e) { /* se reintenta en la próxima */ } }
       }
     }, 2500);
   }
@@ -252,18 +300,31 @@ class Conexion {
     let fin = false, errs = 0; const B = this.B;
     B.forEach(b => {
       try {
-        b.client!.publish(this.base + sub, raw, { qos: 1, retain }, err => {
+        this.enviar(b, sub, raw, retain, err => {
           if (fin) return;
           if (!err) { fin = true; done && done(); } else if (++errs === B.length) { fin = true; done && done(err); }
         });
       } catch (e) { if (++errs === B.length && !fin) { fin = true; done && done(e); } }
     });
+    if (retain) this.maxPartes[sub] = raw.length <= Conexion.PARTE ? 0 : Math.ceil(raw.length / Conexion.PARTE);
     return mid;
+  }
+  /** Publica en un servidor. Si es largo, primero las partes (temas …/parte/k) y al final un aviso corto en el tema. */
+  private enviar(b: Servidor, sub: string, raw: string, retain: boolean, listo?: (err?: unknown) => void) {
+    const P = Conexion.PARTE, n = raw.length <= P ? 0 : Math.ceil(raw.length / P);
+    // partes guardadas de una versión anterior más larga: se borran (mensaje vacío retenido)
+    if (retain) for (let k = n; k < (this.maxPartes[sub] || 0); k++) b.client!.publish(this.base + sub + '/parte/' + k, '', { qos: 1, retain: true });
+    if (!n) { b.client!.publish(this.base + sub, raw, { qos: 1, retain }, listo); return; }
+    const d = JSON.parse(raw) as Mensaje;
+    for (let k = 0; k < n; k++) b.client!.publish(this.base + sub + '/parte/' + k, d.mid + '\n' + k + '\n' + n + '\n' + raw.slice(k * P, (k + 1) * P), { qos: 1, retain });
+    const aviso: Mensaje = { sentAt: d.sentAt, from: d.from, mid: d.mid, dev: d.dev, partes: n };
+    if (d.cambio) aviso.cambio = d.cambio;
+    b.client!.publish(this.base + sub, JSON.stringify(aviso), { qos: 1, retain }, listo);
   }
 
   // ---- API pública (misma que la versión original) ----
   onConnect(f: (i: number) => void) { this.onCon.push(f); }
-  brokers(): InfoServidor[] { return this.B.map(b => ({ name: b.name, url: b.url, connected: b.connected, rtt: b.rtt })); }
+  brokers(): InfoServidor[] { return this.B.map(b => ({ name: b.name, url: b.url, connected: b.connected, rtt: b.rtt, error: b.error })); }
   /** El servidor más rápido (ms); -1 si aún no se mide. */
   rtt(): number { const r = this.B.filter(b => b.connected && b.rtt >= 0).map(b => b.rtt); return r.length ? Math.min(...r) : -1; }
   /** Vuelve a pedir a los servidores todo lo guardado (corrige cualquier cambio que se haya perdido). */

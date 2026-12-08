@@ -4,6 +4,7 @@
   import { vistaConexion } from '../panel/conexion.svelte';
   import { confirmar } from '../panel/confirmacion.svelte';
   import { intrusos, olvidarDispositivos, nombreDispositivo } from '../panel/intrusos.svelte';
+  import Servidores from '../componentes/Servidores.svelte';
   const hora = (t: number) => new Date(t).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const v = $derived(vistaConexion());
   // resumen en el título de la sección
@@ -15,6 +16,7 @@
 </script>
 
 <div id="cxk">
+  <Servidores />
   <div class="cxrow"><b>Servidores</b><span id="cxBr">{v?.servidores ?? ''}</span></div>
   <div class="cxrow"><b>Overlay de OBS</b><span id="cxObs">{v?.obs ?? '⚪ sin datos todavía'}</span></div>
   {#if v?.fallo}<div class="cxrow"><b>Error en OBS</b><span id="cxFallo" class="e">{v.fallo}</span></div>{/if}
@@ -33,5 +35,5 @@
   </details>
   <div class="row" style="margin-top:8px"><button id="cxResend" onclick={() => panel()?.reenviarTodo()}>🔄 Reenviar todo a OBS</button>
   <span class="hint" style="margin:0">Vuelve a enviar marcador, logos, planteles y tanda. Úsalo si en OBS ves algo distinto a lo que muestra este panel.</span></div>
-  <div class="hint">Cada cambio sale por tres servidores a la vez; si uno se cae, los otros siguen funcionando. El overlay de OBS deja la música y los videos descargados de antemano (y guardados en el disco de ese computador), así al salir al aire no depende de la red. El overlay de OBS confirma cada cambio que aplica y, cada 3 minutos, vuelve a pedir todos los datos por seguridad.</div>
+  <div class="hint">Cada cambio sale por todos los servidores en uso a la vez; si uno se cae, los otros siguen funcionando. El overlay de OBS deja la música y los videos descargados de antemano (y guardados en el disco de ese computador), así al salir al aire no depende de la red. El overlay de OBS confirma cada cambio que aplica y, cada 3 minutos, vuelve a pedir todos los datos por seguridad.</div>
 </div>

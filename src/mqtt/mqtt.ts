@@ -1,14 +1,14 @@
 // =====================================================================================
 // Cliente MQTT 3.1.1 liviano por WebSocket (reemplaza a la librería mqtt.js: ~8 KB en vez de ~320 KB).
 // Implementa solo lo que usa la conexión del marcador (src/comun/conexion.ts), con la misma forma:
-//   mqtt.connect(url, { clientId, keepalive, reconnectPeriod, connectTimeout, clean })
+//   mqtt.connect(url, { clientId, keepalive, reconnectPeriod, connectTimeout, clean, username, password })
 //   eventos 'connect' · 'reconnect' · 'offline' · 'close' · 'error' · 'message'(tema, contenido, paquete)
 //   subscribe(temas, { qos }) · publish(tema, texto, { qos, retain }, listo) · end(forzar, listo) · reconnect()
 // Lo publicado sin conexión queda en cola y sale al reconectar; lo de QoS 1 se reenvía hasta que el servidor lo confirma.
 // Las pruebas lo reemplazan por un servidor simulado (pruebas/test2.py: ruta **/mqtt.min.js).
 // =====================================================================================
 
-interface OpcionesMqtt { clientId: string; keepalive?: number; reconnectPeriod?: number; connectTimeout?: number; clean?: boolean }
+interface OpcionesMqtt { clientId: string; keepalive?: number; reconnectPeriod?: number; connectTimeout?: number; clean?: boolean; username?: string; password?: string }
 interface PaqueteMqtt { topic: string; retain: boolean; qos: number }
 type Listo = (err?: Error) => void;
 interface Envio { tema: string; datos: Uint8Array; qos: 0 | 1; retain: boolean; listo?: Listo; id?: number }
@@ -64,7 +64,7 @@ var mqtt: { connect(url: string, o: OpcionesMqtt): ClienteMqtt } = (() => {
     private o: Required<OpcionesMqtt>;
 
     constructor(private url: string, o: OpcionesMqtt) {
-      this.o = { keepalive: 60, reconnectPeriod: 1000, connectTimeout: 30000, clean: true, ...o };
+      this.o = { keepalive: 60, reconnectPeriod: 1000, connectTimeout: 30000, clean: true, username: '', password: '', ...o };
       this.abrir();
     }
     on(ev: string, f: (...a: any[]) => void): ClienteMqtt { (this.h[ev] = this.h[ev] || []).push(f); return this; }   // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -80,8 +80,11 @@ var mqtt: { connect(url: string, o: OpcionesMqtt): ClienteMqtt } = (() => {
       this.ws = ws;
       this.tEspera = setTimeout(() => { if (this.ws === ws && !this.connected) this.cortar(); }, this.o.connectTimeout) as unknown as number;
       ws.onopen = () => {
-        const ka = this.o.keepalive;
-        this.escribir(paquete(0x10, [texto('MQTT'), [4, this.o.clean ? 2 : 0, ka >> 8, ka & 255], texto(this.o.clientId)]));
+        const ka = this.o.keepalive, u = this.o.username, p = this.o.password;
+        const banderas = (this.o.clean ? 2 : 0) | (u ? 0x80 : 0) | (u && p ? 0x40 : 0);   // usuario y clave (servidor privado)
+        const partes: (Uint8Array | number[])[] = [texto('MQTT'), [4, banderas, ka >> 8, ka & 255], texto(this.o.clientId)];
+        if (u) partes.push(texto(u)); if (u && p) partes.push(texto(p));
+        this.escribir(paquete(0x10, partes));
       };
       ws.onmessage = e => { if (this.ws === ws) this.recibir(new Uint8Array(e.data as ArrayBuffer)); };
       ws.onerror = () => { if (this.ws === ws) this.emitir('error', new Error('Error de WebSocket')); };
@@ -138,7 +141,12 @@ var mqtt: { connect(url: string, o: OpcionesMqtt): ClienteMqtt } = (() => {
       switch (cab >> 4) {
         case 2: {   // CONNACK
           clearTimeout(this.tEspera);
-          if (c[1] !== 0) { this.emitir('error', new Error('Conexión rechazada (' + c[1] + ')')); this.cortar(); return; }
+          if (c[1] !== 0) {
+            // 4 = usuario o clave incorrectos, 5 = sin permiso: reintentar no sirve (y el servidor podría bloquear por insistir)
+            if (c[1] === 4 || c[1] === 5) { this.terminado = true; clearTimeout(this.tReconectar); }
+            this.emitir('error', Object.assign(new Error(c[1] === 4 || c[1] === 5 ? 'Usuario o clave incorrectos' : 'Conexión rechazada (' + c[1] + ')'), { codigo: c[1] }));
+            this.cortar(); return;
+          }
           this.connected = true; this.reconnecting = false;
           this.vigilar();
           this.emitir('connect', { returnCode: 0, sessionPresent: !!(c[0] & 1) });
