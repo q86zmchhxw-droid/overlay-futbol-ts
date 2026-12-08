@@ -50,7 +50,7 @@ async def main():
         ok('Overlay: filas en el orden elegido', await OV("[...document.querySelectorAll('#hgRows .hg-sec')].map(e=>e.dataset.row).join()") == 'staff,path,scorers')
         ok('Overlay: muestra los 5 goleadores', await OV("document.querySelectorAll('#hgScorers .hg-li').length") == 5)
         ok('Overlay: sin la fila de cuadros GF/GC/Vallas', await OV("document.querySelectorAll('#hg .hg-st').length") == 0)
-        await ov.screenshot(path='/home/claude/ov/pp_holo.png')
+        await ov.screenshot(path='/tmp/ov/pp_holo.png')
         await cp.click('[data-hron="scorers"]'); await ov.wait_for_timeout(1200)
         ok('Ocultar una fila (goleadores) la saca del holograma', await OV("[...document.querySelectorAll('#hgRows .hg-sec')].map(e=>e.dataset.row).join()") == 'staff,path')
         ok('Panel: la categoría oculta se ve atenuada', await cp.evaluate("document.querySelector('[data-hgrow=scorers]').classList.contains('off')"))
@@ -89,7 +89,7 @@ async def main():
         await cp.click('[data-tab="tanda"]'); await cp.click('[data-tdprof="ent"]'); await cp.click('#tdList .bl:nth-child(2) .nm'); await ov.wait_for_timeout(3000)
         tv = await OV("['--main','--tb1','--a35'].map(k=>getComputedStyle(document.getElementById('tanda')).getPropertyValue(k).trim())")
         ok('La tanda en OBS usa la paleta (incluye fondos y transparencias derivadas)', tv[0].upper() == '#B3141C' and tv[1] != '#0a3a19' and '255,210,63' in tv[2].replace(' ', ''), tv)
-        await ov.screenshot(path='/home/claude/ov/pp_tanda_rojo.png')
+        await ov.screenshot(path='/tmp/ov/pp_tanda_rojo.png')
         await cp.click('#tdPw'); await W(800)
         await cp.click('[data-tab="pre"]'); await W(300)
         ok('La paleta activa queda marcada', 'Rojo fuego' in await cp.inner_text('#palGrid .pal.on'))
@@ -136,7 +136,7 @@ async def main():
         ok('Se puede agrandar la pre-visualización sin cambiar la otra', n2 > w2 + 100 and n1 == w1, (w1, w2, n1, n2))
         sc = await cp.evaluate("(()=>{const f=document.getElementById('pvf2'), p=document.getElementById('pv2'); return [f.getBoundingClientRect().width, p.clientWidth]})()")
         ok('La imagen se ajusta al nuevo tamaño', abs(sc[0] - sc[1]) < 2, sc)
-        await cp.screenshot(path='/home/claude/ov/pp_live.png')
+        await cp.screenshot(path='/tmp/ov/pp_live.png')
 
         # ── Tanda: controles, créditos, IG/WA, logos centrados ──
         await cp.click('[data-tab="tanda"]'); await W(400)

@@ -25,4 +25,19 @@ Estado del refactoring y estructura del código: [PLAN.md](PLAN.md).
 - Medir peso y velocidad: `python3 herramientas/medir.py` (necesita un servidor MQTT local: `node herramientas/broker-local.cjs`).
 - Primera vez: `npm install` y `npm install --prefix herramientas/revisar-svelte` (revisión de tipos de Svelte).
 - `npm run compilar` · `npm run publicar` (arma `publicar/`) · `npm run revisar` · pruebas: `bash pruebas/correr.sh [prueba…]`
-- Publicación automática con GitHub Actions al subir a `main` (Settings → Pages → Source: **GitHub Actions**).
+- Publicación automática con GitHub Actions al subir a `main` (Settings → Pages → Source: **GitHub Actions**), **solo si pasan todas las pruebas** (`.github/workflows/publicar.yml`: primero el trabajo `pruebas`, después `publicar`). Si una falla, queda publicada la versión anterior y el detalle está en la pestaña Actions (archivo `resultados-pruebas`).
+- La compilación falla si una página pesa más que su presupuesto (`herramientas/presupuesto.json`, peso comprimido de JS + CSS).
+
+## Agregar una función (lista de control)
+Las tres compuertas automáticas son **tipos** (todo el código con revisión estricta), **peso** (presupuesto) y **pruebas** (toda la batería antes de publicar). Además:
+1. **Dónde va el código**
+   - Lo que se ve o se toca en el panel → componente Svelte en `src/ui/secciones/` (o `src/ui/componentes/` si se reutiliza). Las acciones que comparten varios diseños (Clásico, Consola, Táctil) van en `src/ui/panel/acciones.ts`.
+   - Datos del partido o reglas que usan panel y overlay → `src/comun/` (modelo, tipos en `tipos.ts`). Todo lo de `src/comun` es global: nombres nuevos con prefijo claro para no chocar.
+   - Lo que el overlay dibuja → `src/ui-overlay/` (Svelte) o la vista que corresponda en `src/overlay/`.
+   - `src/panel/` (sincronización, respaldos, bloqueo) es el código más antiguo: tocarlo solo si la función cambia cómo se guardan o envían los datos.
+2. **Datos nuevos**: agregarlos a `Estado` en `src/comun/tipos.ts` con valor por omisión en `withDefaults` (las salas antiguas no lo traen). Si el panel Svelte necesita algo de `src/panel`, pasa por el contrato `src/contrato-panel.d.ts` (`ContextoPanel`).
+3. **Red**: no inventar temas MQTT nuevos si alcanza con `/state` o `/delta`. Si hace falta uno, agregarlo en `src/comun/conexion.ts` (validación de forma y tamaño incluida) y, si cambia lo que se ve, en `Conexion.CAMBIOS` (aviso de intrusos).
+4. **Seguridad**: todo texto que llega a HTML pasa por `escHtml`, todo color por `colorSeguro` y toda imagen o video por `urlSegura`; nada de `{@html}` ni de servidores o sitios nuevos sin sumarlos a la CSP.
+5. **Optimizado**: reemplazar en vez de sumar, borrar lo que quede sin uso, sin librerías pesadas. Si afecta carga o memoria, medir con `herramientas/medir.py` antes y después. Subir el presupuesto de peso solo a conciencia y anotarlo en `PLAN.md`.
+6. **Pruebas**: una prueba nueva en `pruebas/` (copiar la forma de `test_intrusos.py`), sumarla a la lista de `pruebas/correr.sh` y correr toda la batería: `bash pruebas/correr.sh`.
+7. **Versión**: subir `STATE_VERSION` (`src/comun/constantes.ts`), `?v=` en `control.html` y `overlay.html`, `sw.js` y `src/panel/base.ts`; anotar el cambio en `PLAN.md`.

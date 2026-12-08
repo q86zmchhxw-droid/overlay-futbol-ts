@@ -73,14 +73,14 @@ async def main():
         ok('Cancha: solo número y nombre', all(x['t'] and 'DEFENSA' not in x['t'] for x in pk))
         col=await ov.eval_on_selector('#luPks .pk:not(.gk) .sh','e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e).color]')
         ok('Cancha Quillota: círculos azules con número amarillo', col==['rgb(30, 79, 184)','rgb(242, 218, 69)'], col)
-        await ov.screenshot(path='/home/claude/ov/xi_433.png')
+        await ov.screenshot(path='/tmp/ov/xi_433.png')
         # cambio de esquema: 3er delantero -> 4to medio
         await cp.click('[data-form="1,4-4-2"]'); await ov.wait_for_timeout(1800)
         mids=[await cp.locator('#xi1 .xr .nm').nth(i).input_value() for i in range(5,9)]
         ok('4-3-3 → 4-4-2: el 3.er delantero pasa a 4.º medio', mids[3]=='MARTÍN SILVA' and await cp.locator('#xi1 .xr').count()==11, mids)
         pk=await ov.eval_on_selector_all('#luPks .pk','es=>es.map(e=>({n:e.querySelector(".sh").textContent,y:parseFloat(e.style.top)}))')
         ok('Cancha 4-4-2: 2 arriba y 4 al medio', len([x for x in pk if x['y']<25])==2 and len([x for x in pk if 30<x['y']<50])==4 and await ov.inner_text('#luForm')=='4-4-2')
-        await ov.screenshot(path='/home/claude/ov/xi_442.png')
+        await ov.screenshot(path='/tmp/ov/xi_442.png')
         await cp.click('[data-form="1,4-3-3"]'); await cp.wait_for_timeout(600)
         ok('4-4-2 → 4-3-3: vuelve a delantero', await cp.locator('#xi1 .xr .nm').nth(10).input_value()=='MARTÍN SILVA')
         # vaciar un puesto
@@ -98,7 +98,7 @@ async def main():
         await cp.click('#swap'); await cp.wait_for_timeout(600)
         ok('Intercambiar mueve el once con su equipo', await cp.locator('#xi1 .xr .nm').nth(0).input_value()=='' and await cp.locator('#xi2 .xr .nm').nth(0).input_value()=='CRISTÓBAL MUÑOZ')
         await cp.click('#swap'); await cp.wait_for_timeout(400)
-        await cp.locator('#xi1').screenshot(path='/home/claude/ov/xi_panel.png')
+        await cp.locator('#xi1').screenshot(path='/tmp/ov/xi_panel.png')
         # hinchas
         await cp.click('[data-lumode="list"]'); await ov.wait_for_timeout(1500)
         ok('Hinchas: 6 junto a la formación', await ov.eval_on_selector_all('#fans .fan','es=>es.length')==6)

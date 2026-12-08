@@ -40,7 +40,7 @@ async def main():
         M=await b.new_context(viewport={'width':390,'height':844}); await setup(M)
         ph=await M.new_page(); await ph.goto(U+'/control.html?sala=lab1'); await ph.wait_for_timeout(2000)
         ok('Celular sin desbordar', await ph.evaluate('document.documentElement.scrollWidth')<=392)
-        await cp.locator('section[data-sec="mostrar"]').screenshot(path='/home/claude/ov/labels.png')
+        await cp.locator('section[data-sec="mostrar"]').screenshot(path='/tmp/ov/labels.png')
         ok('Sin errores de JavaScript', not ERRS, ERRS[:3])
         await b.close()
     print(f'\n{sum(RES)}/{len(RES)} pruebas OK')

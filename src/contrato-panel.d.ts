@@ -15,7 +15,6 @@ interface ContextoPanel {
   /** Aviso flotante. */
   toast(msg: string, bueno?: boolean): void;
   /** Botón con confirmación ("¿Seguro? Clic de nuevo"). */
-  confirmClick(btn: HTMLElement, accion: () => void): void;
   /** Redibuja el panel (las secciones que aún no están en Svelte). */
   repintar(): void;
   /** Envía las imágenes y los logos sin clasificar a OBS y redibuja. */

@@ -39,7 +39,7 @@ async def main():
         ok('Holograma: muestra las 7 rondas', await ov.evaluate("document.querySelectorAll('#hgPath .hg-rw').length") == 7)
         top = await ov.evaluate("document.querySelector('#hg .hg-panel').getBoundingClientRect().top")
         ok('Holograma con 7 rondas + 5 goleadores + cuerpo técnico cabe en pantalla', top >= 0, top)
-        await ov.screenshot(path='/home/claude/ov/aj_holo7.png')
+        await ov.screenshot(path='/tmp/ov/aj_holo7.png')
         await cp.click(c1 + ' .hgpath .gr:nth-child(7) button'); await W(500)
         ok('Quitar una ronda', len(await cp.evaluate("__S().team1.holo.path")) == 6 and not await cp.is_disabled(c1 + ' [data-hgadd="path"]'))
         await cp.click(c1 + ' [data-hgadd="path"]'); await W(300)
@@ -50,7 +50,7 @@ async def main():
         await cp.click(f'#tdList .bl:nth-child({pi+1}) .nm'); await ov.wait_for_timeout(3500)
         bot = await ov.evaluate("Math.max(...[...document.querySelectorAll('#tblocks .blk.on .pc')].map(e=>e.getBoundingClientRect().bottom))")
         ok('Tanda "Camino a la final" con 7 rondas cabe sin tapar la franja', bot < 975, bot)
-        await ov.screenshot(path='/home/claude/ov/aj_tanda_path7.png')
+        await ov.screenshot(path='/tmp/ov/aj_tanda_path7.png')
         await cp.click('#tdPw'); await W(600)
 
         # ── 2. arrastrar bloques ──
@@ -89,7 +89,7 @@ async def main():
         L1 = await lay()
         ok('Vistas previas grandes: Equipos pasa a vertical (uno sobre otro)', L1['stack'] and not L1['over'], L1)
         ok('…y Formación/Holograma pasan a una columna si no hay espacio', L1['catStack'] or L1['w'] > 700, L1)
-        await cp.screenshot(path='/home/claude/ov/aj_equipos_vertical.png')
+        await cp.screenshot(path='/tmp/ov/aj_equipos_vertical.png')
         ok('Nada se sale del ancho del panel', await cp.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
         for k in ['1', '2']:
             g = await cp.locator(f'[data-grip="{k}"]').bounding_box()

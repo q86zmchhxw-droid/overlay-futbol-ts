@@ -74,6 +74,20 @@ await build({ configFile: join(RAIZ, 'vite.config.mjs'), root: RAIZ });   // pan
 // overlay de OBS → js/overlay-ui.js (OBS usa un Chrome integrado más antiguo: se compila para Chrome 103)
 await build({ configFile: join(RAIZ, 'vite.config.mjs'), root: RAIZ, build: { target: 'chrome103', lib: { entry: 'src/ui-overlay/main.ts', formats: ['iife'], name: 'OverlayUI', fileName: () => 'overlay-ui.js' } } });
 
+// Presupuesto de peso (herramientas/presupuesto.json): la compilación falla si una página pesa más de lo permitido.
+{
+  const { gzipSync } = await import('node:zlib');
+  const P = JSON.parse(readFileSync(join(RAIZ, 'herramientas', 'presupuesto.json'), 'utf8'));
+  let pasado = false;
+  for (const pag of ['panel', 'overlay']) {
+    const b = P[pag].archivos.reduce((n, f) => n + gzipSync(readFileSync(join(RAIZ, f)), { level: 9 }).length, 0);
+    const pct = Math.round(b / P[pag].max * 100);
+    console.log(`Peso ${pag}: ${(b / 1024).toFixed(1)} KB comprimido (${pct}% del máximo ${(P[pag].max / 1024).toFixed(0)} KB)`);
+    if (b > P[pag].max) { pasado = true; console.error(`✖ ${pag} supera su presupuesto de peso: optimiza el cambio o ajusta herramientas/presupuesto.json`); }
+  }
+  if (pasado) process.exit(1);
+}
+
 if (process.argv.includes('--dist')) {
   const D = join(RAIZ, 'publicar');
   rmSync(D, { recursive: true, force: true }); mkdirSync(D);

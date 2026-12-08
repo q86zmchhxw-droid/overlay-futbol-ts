@@ -20,9 +20,18 @@ PAR=""; SER=""
 for t in $T; do case "$SOLAS" in *" $t "*) SER="$SER $t";; *) PAR="$PAR $t";; esac; done
 [ -n "$PAR" ] && printf '%s\n' $PAR | xargs -P "$P" -I{} bash -c 'correr1 {}'
 for t in $SER; do correr1 "$t"; done
+# REINTENTAR=1 (en GitHub): una prueba que falla se corre una vez más, sola, para descartar un tropiezo de tiempos
+if [ -n "$REINTENTAR" ]; then
+  for t in $T; do
+    [ -f $t.py ] || continue
+    if grep -qE "^(FALLA|❌)|Traceback" /tmp/ts_$t.txt; then echo "Reintento: $t"; cp /tmp/ts_$t.txt /tmp/ts_$t.primera.txt; correr1 "$t"; fi
+  done
+fi
 for t in $T; do
   [ -f $t.py ] || continue
   ok=$(grep -cE "^(OK|✅)" /tmp/ts_$t.txt); bad=$(grep -cE "^(FALLA|❌)" /tmp/ts_$t.txt); tb=$(grep -c Traceback /tmp/ts_$t.txt)
+  [ "$ok" -eq 0 ] && ! grep -q "^AVISO" /tmp/ts_$t.txt && bad=$((bad+1))   # no llegó a probar nada (se cortó o no corrió): cuenta como falla
   tot=$((tot+ok)); fal=$((fal+bad+tb)); echo "$t ok=$ok falla=$bad tb=$tb"
 done
 echo "TOTAL ok=$tot fallas=$fal · $(( ($(date +%s) - t0) / 60 )) min"
+[ "$fal" -eq 0 ] || { for t in $T; do [ -f /tmp/ts_$t.txt ] && grep -HE "^(FALLA|❌)|Traceback" /tmp/ts_$t.txt; done | head -30; exit 1; }

@@ -1,4 +1,5 @@
-# Cada cambio en main: compila el TypeScript y publica en GitHub Pages.
+# Cada cambio en main: corre TODAS las pruebas y, solo si pasan, compila y publica en GitHub Pages.
+# Si una prueba falla, no se publica (queda la versión anterior) y el detalle se ve en la pestaña Actions.
 name: Publicar
 on:
   push:
@@ -12,7 +13,29 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund --prefix herramientas/revisar-svelte
+      - run: pip install playwright==1.63.0   # usa el Chrome que ya trae el servidor de GitHub (/usr/bin/google-chrome)
+      - run: npm install --no-save --no-audit --no-fund --prefix /tmp/broker aedes@0.51.3 websocket-stream@5.5.2 ws@8.23.1   # servidor MQTT real para test_mqtt_real
+      - run: PARALELO=3 REINTENTAR=1 bash pruebas/correr.sh
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: resultados-pruebas
+          path: /tmp/ts_*.txt
   publicar:
+    needs: pruebas
     runs-on: ubuntu-latest
     environment:
       name: github-pages

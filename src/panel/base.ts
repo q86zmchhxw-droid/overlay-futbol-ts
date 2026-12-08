@@ -2,7 +2,7 @@
 // Las secciones del panel se unen en orden en un solo bloque al compilar (ver orden.json).
 /** Elemento de la página por id (existe en el HTML). Tipo amplio: campos, imágenes, videos e iframes. */
 const $ = (id: string): ElementoUI => document.getElementById(id) as ElementoUI;
-if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261207-12') {
+if (typeof STATE_VERSION === 'undefined' || STATE_VERSION !== '20261208-13') {
   const w = document.createElement('div');
   w.style.cssText = 'position:sticky;top:0;z-index:20;background:#c0392b;color:#fff;font-weight:700;padding:10px 16px;text-align:center';
   w.textContent = '⚠ Versión antigua en caché. Recarga la página con Ctrl+F5 (o Cmd+Shift+R en Mac).';
@@ -24,12 +24,8 @@ function avisarFallo(m: unknown) {
   if (Date.now() - ultimoFallo < 60000) return; ultimoFallo = Date.now();
   toast('Error en el panel: ' + (txt || 'desconocido').slice(0, 80) + '. Si algo no responde, recarga la página.');
 }
+const eqS = (n: number): Equipo => (n === 2 ? S.team2 : S.team1);   // equipo 1 o 2
 addEventListener('error', e => avisarFallo(e.error || e.message));
 addEventListener('unhandledrejection', e => avisarFallo(e.reason));
-function confirmClick(btn, action) {
-  if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; action(); return; }
-  btn.dataset.label = btn.textContent; btn.dataset.armed = 1; btn.textContent = '¿Seguro? Clic de nuevo';
-  setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = btn.dataset.label; } }, 3000);
-}
 
 // (modo noche / día: ahora en la interfaz Svelte, src/ui/componentes/BotonTema.svelte)

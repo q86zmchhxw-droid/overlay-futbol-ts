@@ -1,0 +1,5 @@
+{
+  "nota": "Peso máximo (bytes comprimidos con gzip) de lo que descarga cada página: JS + CSS propios. Si un cambio lo supera, la compilación falla: optimizar o, si se justifica, subir el límite aquí a conciencia (ver README, 'Agregar una función').",
+  "panel": { "max": 140000, "archivos": ["js/mqtt.min.js", "js/comun.js", "js/ui.js", "js/panel.js", "css/panel.css", "css/disenos.css"] },
+  "overlay": { "max": 82000, "archivos": ["js/mqtt.min.js", "js/comun.js", "js/overlay-ui.js", "js/overlay.js", "css/overlay.css", "css/tanda.css"] }
+}

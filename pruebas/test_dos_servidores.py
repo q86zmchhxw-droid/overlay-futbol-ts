@@ -116,7 +116,7 @@ async def main():
         E = await br.new_context(); await setup(E)
         cp2 = watch(await E.new_page(), 'CP2'); await cp2.goto(U + '/control.html?nolock&sala=dos02&broker=' + S1); await cp2.wait_for_timeout(3000)
         ok('Con ?broker= usa un solo servidor como antes', (await cp2.inner_text('#status')) == 'Conectado' and (await cp2.inner_text('#cxBr')).count('Servidor') == 1, await cp2.inner_text('#cxBr'))
-        await cp.screenshot(path='/home/claude/ov/dos_panel.png', clip={'x': 0, 'y': 0, 'width': 1400, 'height': 70})
+        await cp.screenshot(path='/tmp/ov/dos_panel.png', clip={'x': 0, 'y': 0, 'width': 1400, 'height': 70})
         E2 = [e for e in ERRS if not e.startswith('DELIVER')]
         ok('Sin errores de JavaScript', not E2, E2[:3])
         await br.close()

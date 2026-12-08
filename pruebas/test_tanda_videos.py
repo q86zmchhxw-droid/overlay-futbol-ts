@@ -43,7 +43,7 @@ async def main():
         ok('El video se reproduce', info and not info['paused'] and info['t'] > 0.3, info)
         ok('Ocupa toda la pantalla 1920×1080', info and round(info['w']) == 1920 and round(info['h']) == 1080 and info['x'] == 0 and info['y'] == 0, info)
         ok('Sin fondo de la tanda ni franja inferior encima del video', info and not info['tbg'] and not info['strip'], info)
-        await ov.screenshot(path='/home/claude/ov/vid_pva.png')
+        await ov.screenshot(path='/tmp/ov/vid_pva.png')
         # volver a ponerlo al aire: parte desde el inicio
         await ov.wait_for_timeout(2000); t1 = await ov.evaluate("document.querySelector('#tblocks .blk.on video.clipv').currentTime")
         await cp.click('#tdView'); await ov.wait_for_timeout(500); t2 = await ov.evaluate("document.querySelector('#tblocks .blk.on video.clipv').currentTime")
@@ -57,7 +57,7 @@ async def main():
         ok('El video ARFA Verde sale al aire', a and a['src'].endswith('arfa-verde.mp4') and not a['paused'], a)
         pv = await ov.evaluate("[...document.querySelectorAll('#tblocks .blk:not(.on) video.clipv')].every(v=>v.paused)")
         ok('Los otros videos quedan en pausa', pv)
-        await ov.screenshot(path='/home/claude/ov/vid_arfa.png')
+        await ov.screenshot(path='/tmp/ov/vid_arfa.png')
         # modo automático: duración 5 s y reparto
         tot = await cp.evaluate("TND_total(__TT())")
         r = await cp.evaluate("(()=>{const T=__TT(); const before=T.blocks.filter(b=>b.type==='vPva'||b.type==='vArfa').map(b=>TND_secs(b)); const d=TND_distribute(T, 240); const v=T.blocks.filter(b=>b.type==='vPva'||b.type==='vArfa').map(b=>d.durs?d.durs[b.id]:'x'); return {before, ok:d.ok, v}})()")

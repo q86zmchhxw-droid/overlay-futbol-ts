@@ -78,7 +78,7 @@ async def main():
         await cp.click('[data-lsave="1"]'); await cp.wait_for_timeout(500)
         async with cp.expect_download() as dl:
             await cp.click('#bkDown')
-        d = await dl.value; path = '/home/claude/ov/respaldo_test.json'; await d.save_as(path)
+        d = await dl.value; path = '/tmp/ov/respaldo_test.json'; await d.save_as(path)
         import json; bk = json.load(open(path))
         ok('Descargar respaldo', bk.get('app')=='overlay-futbol' and bk['state']['team1']['score']==1 and bk['state']['stadium']=='ESTADIO RESPALDO' and 'ANFA QUILLOTA' in bk['rosters'], d.suggested_filename)
         # cambiar todo y restaurar
@@ -113,7 +113,7 @@ async def main():
         ph=await M.new_page(); ph.on('pageerror',lambda e:ERRS.append('PH '+str(e)))
         await ph.goto(U+'/control.html?nolock&sala=extra01'); await ph.wait_for_timeout(2500)
         wide=await ph.evaluate('document.documentElement.scrollWidth'); ok('Panel en celular sin desbordar', wide<=392, wide)
-        await ph.screenshot(path='/home/claude/ov/x_phone.png')
+        await ph.screenshot(path='/tmp/ov/x_phone.png')
         ok('Sin errores de JavaScript', not ERRS, ERRS[:3])
         await b.close()
     print(f'\n{sum(RES)}/{len(RES)} pruebas OK')

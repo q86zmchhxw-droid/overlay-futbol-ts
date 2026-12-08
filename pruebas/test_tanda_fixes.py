@@ -68,7 +68,7 @@ async def main():
         await cp.fill('#tdFields input[data-tdp="title"]', 'PRUEBA RESUMEN'); await W(500)
         await cp.click('[data-tds="ctl"]'); await W(300)
         ok('Al editar un campo, el resumen de la lista se actualiza', 'PRUEBA RESUMEN' in await cp.inner_text(f'#tdList .bl:nth-child({i+1}) em.sum'))
-        await cp.screenshot(path='/home/claude/ov/fx_lista.png', clip={'x': 0, 'y': 0, 'width': 1400, 'height': 1400})
+        await cp.screenshot(path='/tmp/ov/fx_lista.png', clip={'x': 0, 'y': 0, 'width': 1400, 'height': 1400})
 
         # ── 2. campeón automático ──
         await cp.click('[data-tdprof="fin"]'); await W(300)
@@ -85,7 +85,7 @@ async def main():
         ok('Empate 1-1 y penales 3-1: el panel dice quién es el campeón', n1 in h and 'PENALES 3 - 1' in h and not await cp.evaluate("document.querySelector('#tdChampHint').classList.contains('warn')"), h)
         ci_ = await OV("(()=>{const b=document.querySelector('#champ .cinfo b'), s=document.querySelector('#champ .cinfo small'); return b&&[b.textContent, s?s.textContent:'']})()")
         ok('OBS muestra la cinta de campeón con el nombre del ganador por penales', ci_ and ci_[0] == n1 and 'PENALES 3 - 1' in ci_[1], ci_)
-        await ov.wait_for_timeout(1500); await ov.screenshot(path='/home/claude/ov/fx_champ.png')
+        await ov.wait_for_timeout(1500); await ov.screenshot(path='/tmp/ov/fx_champ.png')
         await cp.evaluate(SET + "({p1:['g','m','m','m'],p2:['g','g','g']})"); await ov.wait_for_timeout(2500)
         ci_ = await OV("(()=>{const b=document.querySelector('#champ .cinfo b'); return b&&b.textContent})()")
         ok('Si cambian los penales con el bloque al aire, el campeón se actualiza solo', ci_ == n2, ci_)
@@ -108,7 +108,7 @@ async def main():
         await cp.evaluate(SET + "({s1:2,s2:2,p1:['g','g','g','g','g'],p2:['g','g','g','g','m'],show:{result:true,half:false}})"); await ov.wait_for_timeout(1500)
         rp = await OV("(()=>{const e=document.querySelector('#resPen'); return [e.textContent, getComputedStyle(e).display]})()")
         ok('Resultado final con empate y penales: muestra "PENALES 5 - 4" junto al marcador', rp[0] == 'PENALES 5 - 4' and rp[1] != 'none', rp)
-        await ov.wait_for_timeout(1200); await ov.screenshot(path='/home/claude/ov/fx_result.png')
+        await ov.wait_for_timeout(1200); await ov.screenshot(path='/tmp/ov/fx_result.png')
         await cp.evaluate(SET + "({s1:3})"); await ov.wait_for_timeout(1000)
         rp = await OV("getComputedStyle(document.querySelector('#resPen')).display")
         ok('Si no es empate, no aparecen los penales', rp == 'none', rp)

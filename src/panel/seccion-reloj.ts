@@ -7,7 +7,7 @@ const now = () => Date.now() - clockSkew;
 // Con el bloqueo puesto, la configuración del partido (equipos, formaciones, holograma, textos, logos, colores)
 // no cambia: Pre-partido queda deshabilitado y, por seguridad, cualquier cambio que igual se intente se deshace.
 var NOLOCK = new URLSearchParams(location.search).has('nolock');   // solo para pruebas antiguas: no bloquea al iniciar el reloj
-var LOCK_PERMISO = false, CFG_OK, CFG_SNAP;   // var: se usan antes de llegar aquí (el estado se publica al cargar)
+var LOCK_PERMISO = false, CFG_OK: string | undefined, CFG_SNAP: Estado | undefined;   // var: se usan antes de llegar aquí (el estado se publica al cargar)
 function lockOn() { return !!(S.lock && S.lock.on); }
 /** Toma la configuración actual como la vigente (después de un cambio aceptado o de recibir datos de otro equipo). */
 function lockSync() { CFG_OK = Store.firma(S); CFG_SNAP = structuredClone(S); }
@@ -15,12 +15,12 @@ function lockSync() { CFG_OK = Store.firma(S); CFG_SNAP = structuredClone(S); }
 function lockGuard() {
   if (CFG_OK === undefined) lockSync();
   if (Store.firma(S) !== CFG_OK && lockOn() && !LOCK_PERMISO) {
-    Store.restaurarConfig(S, CFG_SNAP);
+    Store.restaurarConfig(S, CFG_SNAP!);
     toast('🔒 Partido en curso: la configuración está bloqueada. Toca el candado para cambiarla.');
   }
   lockSync();
 }
-function lockSet(on, msg) {
+function lockSet(on: boolean, msg?: string) {
   S.lock = { on: !!on, at: Date.now() };
   LOCK_PERMISO = true; try { commit(); } finally { LOCK_PERMISO = false; }
   if (msg) toast(msg, true);

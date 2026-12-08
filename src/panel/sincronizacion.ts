@@ -9,8 +9,8 @@ let SY = (() => { try { return JSON.parse(localStorage.getItem(SYK)!) || {}; } c
 SYNC_KEYS.forEach(k => { if (!SY[k] || typeof SY[k].t !== 'number') SY[k] = { t: 0, ok: true }; });
 const saveSY = () => { try { localStorage.setItem(SYK, JSON.stringify(SY)); } catch (e) {} };
 const pendingKeys = () => SYNC_KEYS.filter(k => !SY[k].ok);
-const markDirty = k => { SY[k] = { t: Date.now(), ok: false }; saveSY(); paintSync(); };
-const remoteWins = (k, sentAt) => SY[k].ok || !(SY[k].t > (sentAt || 0));   // lo del servidor solo gana si es más nuevo que lo pendiente
+const markDirty = (k: string) => { SY[k] = { t: Date.now(), ok: false }; saveSY(); paintSync(); };
+const remoteWins = (k: string, sentAt: number) => SY[k].ok || !(SY[k].t > (sentAt || 0));   // lo del servidor solo gana si es más nuevo que lo pendiente
 function paintSync() {
   const e = document.getElementById('syncSt'); if (!e) return;
   const n = pendingKeys().length;
@@ -69,11 +69,12 @@ const conn = connectRoom(room!, {
   onAck: (a, from) => cxOnAck(a, from),
   onStatus: (t, ok) => { online = ok; $('status').textContent = t; $('status').className = 'st' + (ok ? ' ok' : ''); paintSync(); }
 });
-if (conn) for (const [k, fn] of [['state', 'publishState'], ['logos', 'publishLogos'], ['logoseq', 'publishLogosEq'], ['logostor', 'publishLogosTor'], ['rosters', 'publishRosters'], ['tanda', 'publishTanda']]) {
-  const orig = conn[fn];
-  conn[fn] = v => { const t = Date.now(); SY[k] = { t, ok: false }; saveSY(); paintSync(); orig(v, err => { if (!err && SY[k].t === t) { SY[k].ok = true; saveSY(); } paintSync(); }); };
+type Publicador = 'publishState' | 'publishLogos' | 'publishLogosEq' | 'publishLogosTor' | 'publishRosters' | 'publishTanda';
+if (conn) for (const [k, fn] of [['state', 'publishState'], ['logos', 'publishLogos'], ['logoseq', 'publishLogosEq'], ['logostor', 'publishLogosTor'], ['rosters', 'publishRosters'], ['tanda', 'publishTanda']] as [string, Publicador][]) {
+  const orig = conn[fn] as unknown as (v: unknown, done?: (err?: unknown) => void) => void;
+  (conn as unknown as Record<Publicador, (v: unknown) => void>)[fn] = (v: unknown) => { const t = Date.now(); SY[k] = { t, ok: false }; saveSY(); paintSync(); orig(v, (err?: unknown) => { if (!err && SY[k].t === t) { SY[k].ok = true; saveSY(); } paintSync(); }); };
 }
-function resend(k) {
+function resend(k: string) {
   if (!conn) return;
   if (k === 'state') conn.publishState(S); else if (k === 'logos') conn.publishLogos(L); else if (k === 'logoseq') conn.publishLogosEq(L.eq || []); else if (k === 'logostor') conn.publishLogosTor(L.tor || []); else if (k === 'rosters') conn.publishRosters(LIB); else if (k === 'tanda' && TT) conn.publishTanda(TT);
 }
@@ -109,7 +110,7 @@ if (conn) conn.onConnect(() => setTimeout(() => {
   else if (!tdSeen) tdPublish(true);   // el servidor no tenía la tanda: se envía la de este equipo
 }, 1500));
 
-let pubTimer;
+let pubTimer: ReturnType<typeof setTimeout> | 0 | undefined;
 function publish(now?: boolean) {
   lockGuard();   // bloqueo "Partido en curso": la configuración no cambia sin quitar el candado
   if (!conn) return;

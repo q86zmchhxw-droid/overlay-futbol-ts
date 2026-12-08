@@ -6,9 +6,9 @@
 // (botones, 1er/2º toque y aviso con cuenta regresiva: src/ui/panel/previsualizacion.svelte.ts)
 // Aquí queda el canal hacia la ventana de pre-visualización (también lo usa la revisión de bloques de la tanda).
 let PVW_SHOW: Record<string, unknown> | null = null, PVW_TANDA: TandaAlAire | null = null;   // lo que la pre-visualización muestra además de lo que está al aire
-function pvSend(show) {
+function pvSend(show: Partial<EnPantalla> | null) {
   PVW_SHOW = null;
-  if (show) { PVW_SHOW = {}; for (const k in show) if (show[k] !== S.show[k]) PVW_SHOW![k] = show[k]; }
+  if (show) { PVW_SHOW = {}; for (const [k, val] of Object.entries(show)) if (val !== S.show[k as keyof EnPantalla]) PVW_SHOW![k] = val; }
   pvwPush();
 }
 function pvwPush() {

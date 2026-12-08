@@ -5,7 +5,7 @@
 const muM = () => { if (!S.music) S.music = MUS_DEF(); return S.music; };
 var MST: Record<string, { st: any; at: number }> = {};   // último informe de cada overlay de OBS conectado (var: el panel puede pintarse antes de llegar aquí)
 var MUP: Record<number, number> = {}, MUSHIFT: Record<number, number> = {}, MUORD = '';   // hora en que se presionó cada orden · corrimientos ya aplicados · última confirmación
-function muOnSt(st, from) {
+function muOnSt(st: any, from: string) {   // (el estado de música lo arma el overlay: forma libre)
   if (!st) return;
   if (st.state === 'gone') delete MST[from || '?']; else MST[from || '?'] = { st, at: Date.now() };
   const m = muM();

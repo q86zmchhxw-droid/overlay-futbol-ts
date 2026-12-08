@@ -2,22 +2,22 @@
 // Las secciones del panel se unen en orden en un solo bloque al compilar (ver orden.json).
 // ======================= CONEXIÓN CON OBS: indicador, confirmaciones y reenvío =======================
 var CXRED = new MonitorRed();   // retardo de ida de los avisos a OBS (últimos 20)
-var CXACK = { s: {}, at: 0 };   // lo último que OBS confirmó haber aplicado (por tipo de dato) y cuándo
+var CXACK: { s: Record<string, number>; at: number } = { s: {}, at: 0 };   // lo último que OBS confirmó haber aplicado (por tipo de dato) y cuándo
 const CX_T0 = Date.now();   // solo se esperan confirmaciones de cambios hechos desde que se abrió este panel
-function cxOnAck(a, from) {
+function cxOnAck(a: Confirmacion | null, from: string) {
   if (!a) return;
-  for (const k in a) CXACK.s[k] = Math.max(CXACK.s[k] || 0, a[k] || 0);
+  for (const [k, v] of Object.entries(a)) CXACK.s[k] = Math.max(CXACK.s[k] || 0, v || 0);
   // retardo de ida = (ida y vuelta − 120 ms que OBS agrupa confirmaciones) ÷ 2. Solo con el reloj de este panel.
   for (const k in a) {
     const t0 = SY[k] && SY[k].t;
-    if (t0 && t0 >= CX_T0 && a[k] === t0) CXRED.confirmacion(k, t0);
+    if (t0 && t0 >= CX_T0 && a[k as keyof Confirmacion] === t0) CXRED.confirmacion(k, t0);
   }
   CXACK.at = Date.now();
 }
 // (indicador de la cabecera y Sistema → Conexión con OBS: src/ui/panel/conexion.svelte.ts y src/ui/secciones/Conexion.svelte)
 function obsMed() { const o = Object.values(MST || {}).filter(x => x.st && x.st.med).sort((a, b) => b.at - a.at)[0]; return o && Date.now() - o.at < 15000 ? o : null; }
 // aviso preventivo (no bloquea): lo que se pone al aire y OBS todavía no tiene descargado
-function obsWarn(track, blocks?) {
+function obsWarn(track: string | null | undefined, blocks?: (BloqueTanda | null | undefined)[]) {
   const o = obsMed(), md = o && o.st.med; if (!md) return;
   const miss: string[] = [];
   if (track && !(md.musOk || []).includes(track)) miss.push('este tema de música');

@@ -5,7 +5,7 @@
     "outDir": "../../js/panel",
     "rootDir": ".",
     "tsBuildInfoFile": "../../.build/panel.tsbuildinfo",
-    "noImplicitAny": false
+    "noImplicitAny": true
   },
   "include": [
     "*.ts",

@@ -31,7 +31,7 @@ async def main():
                 ok(f'{n}: tarjetas, LED, adición y franja visibles', g['c1']==2 and g['led']!='none' and g['addedVis'] and g['sub'][2]>g['sub'][0])
                 ok(f'{n}: adición alineada bajo el crono', abs(g['added'][2]-g['clock'][2])<2 and abs(g['added'][1]-g['bug'][3])<2, (g['added'],g['clock']))
                 ok(f'{n}: dentro de la pantalla', g['bug'][2]<1920 and g['bug'][0]>=40)
-                await ov.screenshot(path=f'/home/claude/ov/bug_{z}_{f}.png', clip={'x':0,'y':0,'width':1400,'height':300})
+                await ov.screenshot(path=f'/tmp/ov/bug_{z}_{f}.png', clip={'x':0,'y':0,'width':1400,'height':300})
         h=lambda z: W[(z,'classic')]['bug'][3]-W[(z,'classic')]['bug'][1]
         ok('Tres tamaños distintos (chico < mediano < grande)', h('s')<h('m')<h('l'), (h('s'),h('m'),h('l')))
         ok('Mediano mantiene el tamaño original (84 px)', abs(h('m')-84)<1)
@@ -50,7 +50,7 @@ async def main():
         vg=await V.new_page(); await vg.goto(U+'/overlay.html?sala=lab7&fondo=verde'); await vg.wait_for_timeout(2000)
         await cp.click('[data-bsize="l"]'); await cp.click('[data-bshape="angular"]'); await vg.wait_for_timeout(1000)
         ok('Modo verde + angular grande sin sombras', 'bug-l' in await vg.evaluate('document.body.className') and await vg.evaluate("getComputedStyle(document.querySelector('#bug')).filter")=='none')
-        await vg.screenshot(path='/home/claude/ov/bug_verde.png', clip={'x':0,'y':0,'width':1400,'height':300})
+        await vg.screenshot(path='/tmp/ov/bug_verde.png', clip={'x':0,'y':0,'width':1400,'height':300})
         await cp.reload(); await cp.wait_for_timeout(2000)
         ok('Al recargar el panel conserva la elección', await cp.get_attribute('[data-bsize="l"]','class')=='on' and await cp.get_attribute('[data-bshape="angular"]','class')=='on')
         await cp.click('[data-bsize="m"]'); await cp.click('[data-bshape="classic"]'); await cp.wait_for_timeout(500)

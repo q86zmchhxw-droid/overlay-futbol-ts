@@ -36,7 +36,7 @@ async def main():
         ok('Tarjetas equipo 1: amarillas antes que rojas', c1.startswith('2 amarillas') and '0 rojas' in c1, c1)
         ok('Tarjetas equipo 2: 1 amarilla, 1 roja', '1 amarilla' in c2 and '1 roja' in c2 and c2.index('amarilla')<c2.index('roja'), c2)
         ok('Sin abreviaturas en el resumen', 'QUI' not in res.replace('QUILLOTA','') and 'AFLP' not in res, res)
-        await ov.screenshot(path='/home/claude/ov/tanda_res.png')
+        await ov.screenshot(path='/tmp/ov/tanda_res.png')
         # cambios en vivo
         await cp.click('[data-sc="2,1"]'); await cp.fill('[data-f="team1.name"]','QUILLOTA SUB 17'); await ov.wait_for_timeout(1500)
         ok('Cambio de marcador y nombre se ven al instante en el resumen', await ov.inner_text('#tb-1 .num')=='1 - 1' and 'QUILLOTA SUB 17' in await ov.inner_text('#tb-1'))
@@ -117,16 +117,16 @@ async def main():
         # recarga del overlay en plena tanda
         await ov.reload(); await ov.wait_for_timeout(2500); s=await ov.evaluate(OVS)
         ok('Recargar OBS en plena tanda vuelve al mismo bloque', s['on']==after, (s['on'],after))
-        await ov.screenshot(path='/home/claude/ov/tanda_live.png')
+        await ov.screenshot(path='/tmp/ov/tanda_live.png')
         await cp.click('#tdPw'); await cp.wait_for_timeout(1200)
         ok('Apagar', (await ov.evaluate(OVS))['off'])
         ok('"Durante el partido" sigue funcionando (marcador visible)', await ov.is_visible('#bug'))
         await cp.click('.tabs [data-tab="tanda"]'); await cp.wait_for_timeout(300)
-        await cp.screenshot(path='/home/claude/ov/tanda_panel.png', full_page=False)
+        await cp.screenshot(path='/tmp/ov/tanda_panel.png', full_page=False)
         M=await b.new_context(viewport={'width':390,'height':844}); await setup(M, ui_open=False)
         ph=await M.new_page(); await ph.goto(U+'/control.html?sala=lab20&tdlegacy'); await ph.wait_for_timeout(2000); await ph.click('.tabs [data-tab="tanda"]'); await ph.wait_for_timeout(500)
         ok('Celular: pestaña Tanda sin desbordar', await ph.evaluate('document.documentElement.scrollWidth')<=392, await ph.evaluate('document.documentElement.scrollWidth'))
-        await ph.screenshot(path='/home/claude/ov/tanda_phone.png')
+        await ph.screenshot(path='/tmp/ov/tanda_phone.png')
         ERRS[:]=[e for e in ERRS if 'detached' not in e and not (e.startswith('DELIVER') and 'context was destroyed' in e)]   # recargas a propósito: el simulador de MQTT pierde la página vieja
         ok('Sin errores de JavaScript ni ventanas emergentes', not ERRS, ERRS[:3])
         await b.close()

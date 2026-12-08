@@ -16,7 +16,6 @@ PVA_UI.conectar({
   aplicarPaleta: applyPalette,
   publish,
   toast,
-  confirmClick,
   ahora: now,
   bloqueado: lockOn,
   bloquear: lockSet,

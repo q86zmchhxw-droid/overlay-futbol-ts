@@ -2,7 +2,7 @@
 // Las secciones del panel se unen en orden en un solo bloque al compilar (ver orden.json).
 // ---- respaldo ----
 const LKEY = () => 'pva2_bk_' + room;
-let saveT;
+let saveT: ReturnType<typeof setTimeout> | undefined;
 function saveLocal() {
   clearTimeout(saveT);
   saveT = setTimeout(saveLocalNow, 400);
@@ -62,7 +62,7 @@ function makeBackup() {
   const { eq, tor, ...logos } = L;
   return { app: 'overlay-futbol', version: STATE_VERSION, savedAt: Date.now(), room, state: S, logos, logosEquipos: eq || [], logosEqV: VERSION_LOGOS_EQ, logosTorneos: tor || [], rosters: LIB, tanda: TT };
 }
-function applyBackup(data, mergeLib) {
+function applyBackup(data: RespaldoPanel, mergeLib?: boolean) {
   const st = withDefaults(JSON.parse(JSON.stringify(data.state)));
   // el cronómetro se restaura detenido en el tiempo que marcaba al respaldar
   if (st.clock.running) st.clock = { running: false, startedAt: 0, baseMs: st.clock.baseMs + Math.max(0, (data.savedAt || Date.now()) - st.clock.startedAt) };

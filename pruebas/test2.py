@@ -1,3 +1,4 @@
+import re
 import asyncio, json
 from playwright.async_api import async_playwright
 # La CSP del sitio prohíbe "eval", que Playwright usa para wait_for_function con texto: las pruebas normales la omiten.
@@ -26,8 +27,15 @@ window.__mq_deliver=(t,p,r,url)=>{if(window.__mq_off)return;window.__mq_clients.
 window.__mq_setOff=v=>{window.__mq_off=v;window.__mq_clients.forEach(c=>{if(v){c.connected=false;(c.h.offline||[]).forEach(f=>f())}else if(!c.down)c.__up()})};
 window.__mq_down=(url,v)=>{window.__mq_clients.forEach(c=>{if(c.url!==url)return;c.down=v;if(v){c.connected=false;(c.h.offline||[]).forEach(f=>f())}else if(!window.__mq_off)c.__up()})};"""
 retained={}; subs=[]; DOWN=set()
+async def _entregar(frame,t,p,r,url):
+    # una página que se está cerrando o cambiando de dirección no recibe: eso no es un error de la aplicación
+    try: await frame.evaluate("([t,p,r,u])=>window.__mq_deliver&&window.__mq_deliver(t,p,r,u)",[t,p,r,url])
+    except Exception as e:
+        if not re.search(r'detached|has been closed|Execution context was destroyed', str(e)): return e
 async def deliver(frame,t,p,r,url=None):
-    try: await frame.evaluate("([t,p,r,u])=>window.__mq_deliver(t,p,r,u)",[t,p,r,url])
+    try:
+        e = await _entregar(frame,t,p,r,url)
+        if e: raise e
     except Exception as e: print("DELIVER ERR", str(e)[:300])
 async def setup(ctx, ui_open=True):
     if ui_open:   # el panel guarda qué secciones están abiertas; las pruebas parten con todo abierto
@@ -59,7 +67,7 @@ async def main():
         await cp.click('#startStop'); await cp.click('[data-adj="60"]'); await cp.fill('[data-f="team1.abbr"]','QLL')
         await cp.wait_for_timeout(1500)
         await cp.click('[data-goal="1"]'); await ov.wait_for_timeout(1800)
-        await ov.screenshot(path='/home/claude/ov/m_goal.png')
+        await ov.screenshot(path='/tmp/ov/m_goal.png')
         print('overlay A:',await ov.inner_text('#clock'),await ov.inner_text('#s1'),await ov.inner_text('#s2'), await ov.inner_text('#bug .abbr'), 'goal visible:', await ov.is_visible('#goal'))
         # tercer navegador abre el overlay después: debe tener el estado, sin repetir el gol
         C=await b.new_context(viewport={'width':1920,'height':1080}); await setup(C)
@@ -72,13 +80,13 @@ async def main():
         await cp2.goto('http://localhost:8765/control.html?sala=prueba123'); await cp2.wait_for_timeout(2500)
         print('panel 2 ve:',await cp2.inner_text('#s1'),await cp2.input_value('[data-f="team1.abbr"]'))
         await cp2.click('#tIntro'); await cp2.click('#tBug'); await ov.wait_for_timeout(2500)
-        await ov.screenshot(path='/home/claude/ov/m_intro.png')
+        await ov.screenshot(path='/tmp/ov/m_intro.png')
         print('overlay tras panel 2: intro visible',await ov.is_visible('#intro'),'| panel 1 ve intro on:', 'on' in (await cp.get_attribute('#tIntro','class')))
         sel=await cp.select_option('[data-logo="team2"]','logos/quillota.png'); await ov.wait_for_timeout(500)
         print('logo team2 en overlay:', await ov.get_attribute('#intro .t2 img','src'))
         await cp.click('#tIntro'); await cp.click('#tBug'); await cp.wait_for_timeout(1200)
-        await cp.screenshot(path='/home/claude/ov/m_panel.png')
-        await cp2.screenshot(path='/home/claude/ov/m_phone.png', full_page=False)
+        await cp.screenshot(path='/tmp/ov/m_panel.png')
+        await cp2.screenshot(path='/tmp/ov/m_phone.png', full_page=False)
         nosala=await (await B.new_page()).goto('http://localhost:8765/overlay.html')
         print('errors',errs)
         await b.close()

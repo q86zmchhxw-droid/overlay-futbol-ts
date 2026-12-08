@@ -65,7 +65,7 @@ async def main():
         px = await cp.evaluate("""(()=>{const cv=document.querySelector('#muCv'),g=cv.getContext('2d'),d=window.devicePixelRatio||1,W=cv.offsetWidth;
           const at=(db,row)=>{const x=Math.round(((db+60)/60)*W*d)-3, y=Math.round((row?2+12+4:2+4)*d); return [...g.getImageData(Math.max(0,x),y,1,1).data].slice(0,3)}; return {g:at(-45,0), r:at(-1,1), txt:document.querySelector('#muDb').textContent}})()""")
         ok('Medidor', 'Colores tipo OBS: verde encendido en el nivel bajo, rojo apagado arriba si no satura', px['g'][1] > 200 and px['g'][0] < 120 and px['r'][0] < 160, px)
-        await cp.screenshot(path='/home/claude/ov/mus_meter.png', clip=await cp.evaluate("(()=>{const r=document.querySelector('#muMeter').getBoundingClientRect();return {x:r.left-10,y:r.top-90,width:r.width+20,height:r.height+170}})()"))
+        await cp.screenshot(path='/tmp/ov/mus_meter.png', clip=await cp.evaluate("(()=>{const r=document.querySelector('#muMeter').getBoundingClientRect();return {x:r.left-10,y:r.top-90,width:r.width+20,height:r.height+170}})()"))
         # --- progreso sincronizado
         d = await cp.evaluate("(()=>{const m=__S().music;return musPos(m,Date.now()-clockSkew).p})()"); o = await OV('MUS.position()')
         ok('Sincronía', 'La barra del panel coincide con lo que suena en OBS', abs(d - o) < 0.6, f'panel {d:.2f}s, OBS {o:.2f}s')
@@ -108,7 +108,7 @@ async def main():
         await cp.evaluate("(()=>{const S=__S(); S.tanda.on=true; S.tanda.mode='auto'; S.tanda.at=Date.now()-clockSkew; __commit();})()"); await W(2500)
         top = await OV("(()=>{const r=document.querySelector('#np').getBoundingClientRect();const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!(e&&e.closest('#np'))})()")
         ok('Con la tanda', 'Con la tanda al aire, la música sigue y el aviso queda por encima', top and await OV('MUS.playing'), f'encima {top}')
-        await ov.screenshot(path='/home/claude/ov/mus_tanda.png')
+        await ov.screenshot(path='/tmp/ov/mus_tanda.png')
         await cp.evaluate("(()=>{const S=__S(); S.tanda.on=false; __commit();})()"); await W(800)
         # --- overlay que se abre tarde / se recarga
         C = await br.new_context(viewport={'width': 1920, 'height': 1080}); await setup(C)
@@ -240,11 +240,11 @@ async def main():
         await cp.click('[data-mut="fin1"]'); await cp.click('#muPlay'); await ov.wait_for_function('MUS.playing && MUS.trackId=="fin1"', timeout=20000)
         ok('Con la tanda', 'Música puesta a mano no queda ligada a la tanda', (await cp.evaluate('__S().music.byTanda')) == 0)
         await cp.click('#muPlay'); await W(1800)
-        await cp.screenshot(path='/home/claude/ov/mus_tanda_ui.png', clip=await cp.evaluate("(()=>{const r=document.querySelector('.mutd').getBoundingClientRect();return {x:r.left-10,y:r.top-10,width:r.width+20,height:r.height+20}})()"))
-        await cp.screenshot(path='/home/claude/ov/mus_panel.png', full_page=False)
+        await cp.screenshot(path='/tmp/ov/mus_tanda_ui.png', clip=await cp.evaluate("(()=>{const r=document.querySelector('.mutd').getBoundingClientRect();return {x:r.left-10,y:r.top-10,width:r.width+20,height:r.height+20}})()"))
+        await cp.screenshot(path='/tmp/ov/mus_panel.png', full_page=False)
         E = [e for e in ERRS if not e.startswith('DELIVER')]   # mensajes a pestañas de prueba ya cerradas
         ok('General', 'Sin errores de JavaScript', not E, '; '.join(E)[:300])
         await br.close()
-    json.dump(RES, open('/home/claude/ov/mus_int.json', 'w'), ensure_ascii=False, indent=1)
+    json.dump(RES, open('/tmp/ov/mus_int.json', 'w'), ensure_ascii=False, indent=1)
     print('TOTAL', sum(r['ok'] for r in RES), '/', len(RES))
 asyncio.run(main())

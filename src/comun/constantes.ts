@@ -2,7 +2,7 @@
 // Constantes: valores que nunca cambian mientras corre la aplicación.
 // =====================================================================================
 
-const STATE_VERSION = '20261207-12';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261208-13';   // debe coincidir con ?v= en control.html y overlay.html
 
 // Tres servidores públicos a la vez: cada mensaje sale por todos y se usa la primera copia que llega.
 // Si uno se cae, los otros siguen. ?broker=URL usa uno solo; ?brokers=URL1,URL2 permite elegirlos, pero SOLO entre

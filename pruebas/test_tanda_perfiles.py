@@ -19,7 +19,7 @@ async def main():
         B=await b.new_context(viewport={'width':1920,'height':1080}); await setup(B)
         ov=await B.new_page(); ov.on('pageerror',lambda e:ERRS.append('OV '+str(e))); await ov.goto(U+'/overlay.html?sala=lab80')
         cp=await A.new_page(); cp.on('pageerror',lambda e:ERRS.append('CP '+str(e))); await cp.goto(U+'/control.html?sala=lab80&tdlegacy'); await cp.wait_for_timeout(3000)
-        shot=lambda n: ov.screenshot(path=f'/home/claude/ov/pf_{n}.png')
+        shot=lambda n: ov.screenshot(path=f'/tmp/ov/pf_{n}.png')
         # datos del partido
         await cp.fill('[data-f="team2.name"]','LOS PLACERES')
         await cp.fill('#ro1',PLANTEL); await cp.press('#ro1','Tab'); await cp.wait_for_timeout(300)

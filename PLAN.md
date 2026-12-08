@@ -175,3 +175,10 @@ Revisión completa: https://claude.ai/artifact/M3xC9RV7Xo4WTjBz3djxMY
 - A04 · Llave de GitHub: por omisión solo en memoria de la página; "Recordar" y "Olvidar llave".
 - A03 · Workflows con `npm ci` y acciones fijadas por commit; `lib3d/ORIGEN.md` con las sumas de three.js r160 verificadas (la prueba las comprueba).
 - Al agregar el servidor EMQX privado: sumarlo a `BROKERS_CONOCIDOS` y a `connect-src` en control.html y overlay.html.
+
+## Base lista para funciones nuevas (20261208-13)
+- Publicación con compuerta: `publicar.yml` corre toda la batería en GitHub (Chrome del servidor, Playwright 1.63.0, aedes para `test_mqtt_real`, `PARALELO=3`, `REINTENTAR=1`: una prueba que falla se repite una vez sola). Solo si todo pasa se publica.
+- `pruebas/correr.sh` termina con error si algo falla, y una prueba que no llega a probar nada cuenta como falla. Capturas de pantalla en `/tmp/ov/`.
+- Presupuesto de peso en la compilación (`herramientas/presupuesto.json`): panel 140 000 B, overlay 82 000 B comprimidos (hoy ~95 % y ~92 %).
+- `src/panel` con `noImplicitAny`: todo el código revisa tipos de forma estricta. Se quitó `confirmClick` (sin uso: lo reemplazó `BotonConfirmar`).
+- README: lista de control "Agregar una función".

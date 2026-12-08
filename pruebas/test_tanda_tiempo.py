@@ -110,7 +110,7 @@ async def main():
         dur=time.time()-t0+0.9
         ok('Cortina de salida: cuenta desde 4 y dura 4 s', first=='4' and 3.6<=dur<=5.4, (first,round(dur,2)))
         await cp.click('.tabs [data-tab="tanda"]'); await cp.click('#tdk [data-tds="ctl"]'); await cp.click('#tdDistBtn'); await cp.click('#tdDist [data-tdt="120"]'); await cp.click('#tdDist [data-tdc="10"]')
-        await cp.locator('#tdk').screenshot(path='/home/claude/ov/tanda_tiempo.png')
+        await cp.locator('#tdk').screenshot(path='/tmp/ov/tanda_tiempo.png')
         ERRS[:]=[e for e in ERRS if 'detached' not in e]
         ok('Sin errores', not ERRS, ERRS[:3])
         await b.close()
