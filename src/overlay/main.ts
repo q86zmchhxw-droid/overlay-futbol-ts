@@ -75,9 +75,9 @@ let pgFirst = true;   // el primer estado recibido al abrir solo se anota (una o
 function purgeCheck(s: Partial<Estado> | null | undefined) {
   const first = pgFirst; pgFirst = false;
   const pg = s && s.sys && s.sys.purge; if (!pg || PREVIEW) return;
-  let seen = 0; try { seen = +(localStorage.getItem('pva2_purge') || 0) || 0; } catch (e) {}
+  const seen = +(Almacen.leerTexto('purge') || 0) || 0;
   if (pg === seen) return;
-  try { localStorage.setItem('pva2_purge', String(pg)); } catch (e) {}
+  Almacen.guardar('purge', String(pg));
   if (first || Date.now() - clockSkew - pg > 60000) return;   // orden anterior a abrir el overlay, o antigua: solo se anota
   if (SWOK && navigator.serviceWorker.controller) swAsk('clear'); else location.reload();
 }

@@ -20,12 +20,11 @@ export interface EstadoUI {
   [otro: string]: unknown;
 }
 
-const CLAVE_UI = 'pva2_ui_v1';
-const CLAVE_TEMA = 'pva2_tema';
+const CLAVE_UI = 'ui_v1';   // (en este navegador: Almacen, prefijo pva2_)
+const CLAVE_TEMA = 'tema';
 
 function cargarUI(): EstadoUI {
-  let u: Partial<EstadoUI> | null = null;
-  try { u = JSON.parse(localStorage.getItem(CLAVE_UI) ?? 'null'); } catch { /* dato dañado: se parte de cero */ }
+  let u = Almacen.leer<Partial<EstadoUI>>(CLAVE_UI);   // (dato dañado: se parte de cero)
   if (!u || typeof u !== 'object') u = {};
   return { ...u, tab: typeof u.tab === 'string' && u.tab ? u.tab : 'pre', secs: u.secs && typeof u.secs === 'object' ? u.secs : {} };
 }
@@ -33,19 +32,19 @@ function cargarUI(): EstadoUI {
 export const ui: EstadoUI = $state(cargarUI());
 
 export function guardarUI(): void {
-  try { localStorage.setItem(CLAVE_UI, JSON.stringify($state.snapshot(ui))); } catch { /* sin espacio o bloqueado */ }
+  Almacen.guardar(CLAVE_UI, $state.snapshot(ui));
 }
 
 // ---- modo noche / día ----
 export type Tema = 'noche' | 'dia';
 function temaGuardado(): Tema {
-  try { return localStorage.getItem(CLAVE_TEMA) === 'dia' ? 'dia' : 'noche'; } catch { return 'noche'; }
+  return Almacen.leerTexto(CLAVE_TEMA) === 'dia' ? 'dia' : 'noche';
 }
 export const apariencia: { tema: Tema } = $state({ tema: temaGuardado() });
 
 export function cambiarTema(): void {
   apariencia.tema = apariencia.tema === 'dia' ? 'noche' : 'dia';
-  try { localStorage.setItem(CLAVE_TEMA, apariencia.tema); } catch { /* sin acceso */ }
+  Almacen.guardar(CLAVE_TEMA, apariencia.tema);
 }
 
 /** Aplica el tema a la página (las variables de color están en estilos/panel.css). */
@@ -61,13 +60,12 @@ export const vistas: { 1: string; 2: string } = $state({ 1: '', 2: '' });
 export type Diseno = 'clasico' | 'consola' | 'tactil';
 /** (El diseño Compacto se eliminó: si quedó guardado, se vuelve al Clásico.) */
 export const DISENOS: readonly Diseno[] = ['clasico', 'consola', 'tactil'];
-const CLAVE_DISENO = 'pva2_diseno';
+const CLAVE_DISENO = 'diseno';
 /** Ancho de pantalla desde el que "elegir según la pantalla" usa el diseño Táctil. */
 export const ANCHO_CELULAR = 760;
 function disenoGuardado(): { d: Diseno; auto: boolean } {
-  let v: any = null;
-  try { v = JSON.parse(localStorage.getItem(CLAVE_DISENO) ?? 'null'); } catch { /* dato dañado */ }
-  const d = v && DISENOS.includes(v.d) ? v.d as Diseno : 'clasico';
+  const v = Almacen.leer<{ d?: Diseno; auto?: boolean }>(CLAVE_DISENO);
+  const d = v && v.d && DISENOS.includes(v.d) ? v.d : 'clasico';
   return { d, auto: !!(v && v.auto) };
 }
 /** d: el elegido; auto: en celular (pantalla angosta) usa Táctil; ancho: ancho actual de la ventana. */
@@ -75,7 +73,7 @@ export const diseno: { d: Diseno; auto: boolean; ancho: number } = $state({ ...d
 if (typeof window !== 'undefined') addEventListener('resize', () => { diseno.ancho = innerWidth; });
 /** Diseño que se ve ahora. */
 export function disenoActivo(): Diseno { return diseno.auto && diseno.ancho < ANCHO_CELULAR ? 'tactil' : diseno.d; }
-function guardarDiseno(): void { try { localStorage.setItem(CLAVE_DISENO, JSON.stringify({ d: diseno.d, auto: diseno.auto })); } catch { /* sin acceso */ } }
+function guardarDiseno(): void { Almacen.guardar(CLAVE_DISENO, { d: diseno.d, auto: diseno.auto }); }
 export function elegirDiseno(d: Diseno): void {
   diseno.d = d; guardarDiseno();
   // en los diseños nuevos se parte en la pantalla "en vivo"

@@ -22,11 +22,20 @@ class Almacen {
   static borrar(clave: string): void {
     try { localStorage.removeItem(Almacen.PREFIJO + clave); } catch (e) { /* sin acceso */ }
   }
-  /** Claves guardadas por la versión original (para "Importar datos de la versión actual"). */
-  static clavesOriginales(): string[] {
+  /** Claves guardadas que empiezan con `inicio` (completas, con su prefijo). */
+  static claves(inicio: string): string[] {
     const out: string[] = [];
-    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(Almacen.PREFIJO_ORIGINAL)) out.push(k); } } catch (e) { /* sin acceso */ }
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(inicio)) out.push(k); } } catch (e) { /* sin acceso */ }
     return out;
+  }
+  /** Claves de esta versión que empiezan con `inicio` (sin el prefijo pva2_). */
+  static propias(inicio: string): string[] { return Almacen.claves(Almacen.PREFIJO + inicio).map(k => k.slice(Almacen.PREFIJO.length)); }
+  /** Claves guardadas por la versión original (para "Importar datos de la versión actual"). */
+  static clavesOriginales(): string[] { return Almacen.claves(Almacen.PREFIJO_ORIGINAL); }
+  /** Usuario y clave guardados (servidor privado); null si no hay o están dañados. */
+  static credencial(clave: string): { u: string; p: string } | null {
+    const c = Almacen.leer<{ u?: unknown; p?: unknown }>(clave);
+    return c && typeof c.u === 'string' && c.u ? { u: c.u, p: String(c.p || '') } : null;
   }
   static leerOriginal<T = unknown>(claveCompleta: string): T | null {
     if (!claveCompleta.startsWith(Almacen.PREFIJO_ORIGINAL)) return null;

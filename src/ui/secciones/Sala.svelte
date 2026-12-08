@@ -18,7 +18,7 @@
       .catch(() => { try { document.execCommand('copy'); listo(); } catch (er) { /* sin portapapeles */ } });
   }
   function nueva(): void {
-    const r = randomRoom(); try { localStorage.setItem('pva2_room', r); } catch (er) { /* sin acceso */ }
+    const r = randomRoom(); Almacen.guardar('room', r);
     const q = new URLSearchParams(location.search); q.set('sala', r); location.search = '?' + q.toString();
   }
 </script>

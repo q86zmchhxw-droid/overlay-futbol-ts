@@ -4,10 +4,10 @@
 let S = withDefaults(), L: Logos = Object.assign({}, DEFAULT_LOGOS), ready = false, online = false, LIB: Planteles = {};
 // ---- guardado seguro: cada cambio queda "pendiente" en este equipo hasta que el servidor confirma que lo recibió ----
 // Si se corta internet o se refresca la página, al volver gana la versión más nueva y lo pendiente se reenvía solo.
-const SYNC_KEYS = ['state', 'logos', 'logoseq', 'logostor', 'rosters', 'tanda'], SYK = 'pva2_sync_' + room;
-let SY = (() => { try { return JSON.parse(localStorage.getItem(SYK)!) || {}; } catch (e) { return {}; } })();
+const SYNC_KEYS = ['state', 'logos', 'logoseq', 'logostor', 'rosters', 'tanda'], SYK = 'sync_' + room;
+let SY = Almacen.leer<Record<string, { t: number; ok: boolean }>>(SYK) || {};
 SYNC_KEYS.forEach(k => { if (!SY[k] || typeof SY[k].t !== 'number') SY[k] = { t: 0, ok: true }; });
-const saveSY = () => { try { localStorage.setItem(SYK, JSON.stringify(SY)); } catch (e) {} };
+const saveSY = () => { Almacen.guardar(SYK, SY); };
 const pendingKeys = () => SYNC_KEYS.filter(k => !SY[k].ok);
 const markDirty = (k: string) => { SY[k] = { t: Date.now(), ok: false }; saveSY(); paintSync(); };
 const remoteWins = (k: string, sentAt: number) => SY[k].ok || !(SY[k].t > (sentAt || 0));   // lo del servidor solo gana si es más nuevo que lo pendiente
@@ -19,23 +19,22 @@ function paintSync() {
 }
 // al abrir, se muestra al tiro lo último guardado en este equipo (después llega lo del servidor)
 let tdSeen = false, eqSeen = false, torSeen = false;
-const LOCAL0 = (() => { try { return JSON.parse(localStorage.getItem('pva2_bk_' + room)!); } catch (e) { return null; } })();
+const LOCAL0 = Almacen.leer<RespaldoPanel>('bk_' + room);   // (como loadLocal, que aún no está lista aquí)
 if (LOCAL0 && LOCAL0.state) {
   S = withDefaults(JSON.parse(JSON.stringify(LOCAL0.state))); L = Object.assign({}, DEFAULT_LOGOS, LOCAL0.logos || {}); LIB = LOCAL0.rosters || {};
   L.tor = LOCAL0.logosTorneos || L.tor;   // (los logos de equipos de copias antiguas no se usan: se subieron de nuevo)
 }
 // bibliotecas de logos guardadas en este navegador (sirven para cualquier sala: equipos y torneos se repiten)
-const BIB_EQ_K = BIB_EQ_LOCAL, BIB_TOR_K = 'pva2_logos_torneos';
-const bibNavegador = (k: string): LogoBib[] | null => { try { const v = JSON.parse(localStorage.getItem(k)!); return Array.isArray(v) ? v : null; } catch (e) { return null; } };
-if (!Array.isArray(L.eq)) L.eq = bibNavegador(BIB_EQ_K) || [];
-if (!Array.isArray(L.tor)) L.tor = bibNavegador(BIB_TOR_K) || [];
+const bibNavegador = (k: string): LogoBib[] | null => { const v = Almacen.leer(k); return Array.isArray(v) ? v : null; };
+if (!Array.isArray(L.eq)) L.eq = bibNavegador(BIB_EQ_LOCAL) || [];
+if (!Array.isArray(L.tor)) L.tor = bibNavegador('logos_torneos') || [];
 /** Separación de logos (v2): la biblioteca de equipos anterior se vacía en la sala (se suben de nuevo).
  *  Por precaución, lo borrado queda guardado en este navegador (pva2_logos_equipos_borrados, por sala). */
 function borrarLogosEquiposAntiguos(items: LogoBib[]) {
-  if (items.length) try {
-    const K = 'pva2_logos_equipos_borrados', o = JSON.parse(localStorage.getItem(K) || '{}') || {};
-    o[room!] = { at: Date.now(), items }; localStorage.setItem(K, JSON.stringify(o));
-  } catch (e) {}
+  if (items.length) {
+    const K = 'logos_equipos_borrados', o = Almacen.leer<Record<string, unknown>>(K) || {};
+    o[room!] = { at: Date.now(), items }; Almacen.guardar(K, o);
+  }
   L.eq = [];
   commitLogosEq();   // se publica la biblioteca nueva (vacía) para todos
   if (items.length) toast('Biblioteca de equipos vaciada: sube de nuevo los logos de los equipos', true);

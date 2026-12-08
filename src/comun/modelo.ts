@@ -36,11 +36,9 @@ function paramsRed(cred: { u: string; p: string } | null): { q: string; h: strin
 }
 /** Identificador de este navegador (se mantiene entre visitas): cada cambio dice qué dispositivo lo hizo (OWASP A09). */
 const DISPOSITIVO: string = (() => {
-  try {
-    let d = localStorage.getItem('pva2_dispositivo');
-    if (!d || !/^[a-z0-9]{8}$/.test(d)) { d = randomRoom(); localStorage.setItem('pva2_dispositivo', d); }
-    return d;
-  } catch (e) { return randomRoom(); }
+  let d = Almacen.leerTexto('dispositivo');
+  if (!d || !/^[a-z0-9]{8}$/.test(d)) { d = randomRoom(); Almacen.guardar('dispositivo', d); }
+  return d;
 })();
 function roomFromUrl(): string | null {
   const r = new URLSearchParams(location.search).get('sala');

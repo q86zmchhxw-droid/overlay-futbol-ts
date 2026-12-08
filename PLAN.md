@@ -204,3 +204,9 @@ Revisión completa: https://claude.ai/artifact/M3xC9RV7Xo4WTjBz3djxMY
 - `src/comun/bloques-tanda.ts`: registro `TND_TYPES` con todo lo de cada tipo de bloque (campos, muestra, ícono, mínimo, prioridad, franja, ajuste de textos, firma, duración y dibujo). Reemplaza la lista de casos de `TND_render`, la cadena de `TND_sig`, `TND_secs` y las tablas sueltas `TND_BASE`, `TND_OIC`, `TND_NOSTRIP`, `TND_MIN`, `TND_PRIO`, `TND_FIT` y la lista `TND_OTHER` (ahora sale del registro).
 - `TND_def(tipo)` da la definición de un tipo; `TipoTanda` = los tipos que existen. El resumen del panel (`resumen` en `src/ui/panel/tanda.svelte.ts`) es un `Record<TipoTanda, …>`: si se agrega un tipo y falta su resumen, la compilación falla.
 - Verificado: el dibujo, la duración, la firma, el mínimo y el peso de los 23 tipos son idénticos a la versión anterior. Peso: panel −44 B, overlay −34 B.
+
+## Orden del código · etapa 2: abstracción del guardado (20261208-17)
+- Todo lo que se guarda en este navegador pasa por `Almacen` (src/comun/almacen.ts): leer, leerTexto, guardar, borrar, `propias(inicio)` (claves de esta versión) y `credencial(clave)` (usuario y clave del servidor privado, antes repetido en dos archivos). Se quitaron ~30 accesos directos a `localStorage` con su propio try/catch y JSON.parse (panel, overlay, interfaz). Las claves físicas no cambian (`pva2_…`): nada guardado se pierde.
+- `Almacen` se carga primero (src/comun/orden.json) porque `constantes` y `modelo` lo usan al abrir.
+- Servidores: ya tenían su abstracción (interfaz `Servidor` + clase `Conexion`); no se cambió.
+- Peso: panel −296 B, overlay −42 B.

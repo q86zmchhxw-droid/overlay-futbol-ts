@@ -1,7 +1,7 @@
 // Respaldo: guardado en el navegador, descarga y carga de archivos.
 // Las secciones del panel se unen en orden en un solo bloque al compilar (ver orden.json).
 // ---- respaldo ----
-const LKEY = () => 'pva2_bk_' + room;
+const LKEY = () => 'bk_' + room;   // (Almacen: prefijo pva2_)
 let saveT: ReturnType<typeof setTimeout> | undefined;
 function saveLocal() {
   clearTimeout(saveT);
@@ -11,35 +11,27 @@ function saveLocalNow() {
   clearTimeout(saveT);
   // la copia de la sala no repite las bibliotecas de logos: esas se guardan una sola vez para todo el navegador (abajo)
   const { logosEquipos: _e, logosEqV: _v, logosTorneos: _t, ...copia } = makeBackup();
-  const ok1 = guardarLocal(LKEY(), JSON.stringify(copia));
-  const ok2 = guardarLocal(BIB_EQ_LOCAL, JSON.stringify(L.eq || [])) && guardarLocal('pva2_logos_torneos', JSON.stringify(L.tor || []));
+  const ok1 = guardarLocal(LKEY(), copia);
+  const ok2 = guardarLocal(BIB_EQ_LOCAL, L.eq || []) && guardarLocal('logos_torneos', L.tor || []);
   if (!(ok1 && ok2)) avisoSinEspacio();
 }
 /** Guarda en este navegador; si no hay espacio, borra copias de salas antiguas y reintenta. */
-function guardarLocal(k: string, v: string): boolean {
-  for (let i = 0; i < 20; i++) {
-    try { localStorage.setItem(k, v); return true; } catch (e) { if (!borrarSalaMasAntigua()) return false; }
-  }
+function guardarLocal(k: string, v: unknown): boolean {
+  const txt = JSON.stringify(v);
+  for (let i = 0; i < 20; i++) if (Almacen.guardar(k, txt)) return true; else if (!borrarSalaMasAntigua()) return false;
   return false;
 }
 /** Copias de otras salas guardadas en este navegador, de la más antigua a la más nueva. */
 function salasGuardadas(): { k: string; t: number }[] {
-  const out: { k: string; t: number }[] = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k || !k.startsWith('pva2_bk_') || k === LKEY()) continue;
-      let t = 0; try { t = +(JSON.parse(localStorage.getItem(k)!) || {}).savedAt || 0; } catch (e) { /* dañada: se borra primero */ }
-      out.push({ k, t });
-    }
-  } catch (e) { /* sin acceso */ }
-  return out.sort((a, b) => a.t - b.t);
+  return Almacen.propias('bk_').filter(k => k !== LKEY())
+    .map(k => ({ k, t: +(Almacen.leer<{ savedAt?: number }>(k) || {}).savedAt! || 0 }))   // (dañada: t = 0, se borra primero)
+    .sort((a, b) => a.t - b.t);
 }
-function borrarSalaMasAntigua(): boolean { const v = salasGuardadas()[0]; if (!v) return false; try { localStorage.removeItem(v.k); } catch (e) { return false; } return true; }
+function borrarSalaMasAntigua(): boolean { const v = salasGuardadas()[0]; if (!v) return false; Almacen.borrar(v.k); return Almacen.leerTexto(v.k) == null; }
 /** Al abrir: se borran las copias de salas sin uso hace más de 60 días (se conservan siempre las 5 más recientes). */
 function limpiarSalasAntiguas(): void {
   const v = salasGuardadas(), limite = Date.now() - 60 * 864e5;
-  v.slice(0, Math.max(0, v.length - 5)).forEach(x => { if (x.t < limite) try { localStorage.removeItem(x.k); } catch (e) { /* */ } });
+  v.slice(0, Math.max(0, v.length - 5)).forEach(x => { if (x.t < limite) Almacen.borrar(x.k); });
 }
 limpiarSalasAntiguas();
 let avisoEspacioAt = 0;
@@ -57,7 +49,7 @@ function flushAll() {
 addEventListener('pagehide', flushAll);
 addEventListener('beforeunload', flushAll);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushAll(); });
-function loadLocal() { try { return JSON.parse(localStorage.getItem(LKEY())!); } catch (e) { return null; } }
+function loadLocal() { return Almacen.leer<RespaldoPanel>(LKEY()); }
 function makeBackup() {
   const { eq, tor, ...logos } = L;
   return { app: 'overlay-futbol', version: STATE_VERSION, savedAt: Date.now(), room, state: S, logos, logosEquipos: eq || [], logosEqV: VERSION_LOGOS_EQ, logosTorneos: tor || [], rosters: LIB, tanda: TT };

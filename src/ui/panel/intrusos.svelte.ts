@@ -15,9 +15,9 @@ const MAX = 50;
 export const intrusos = $state<{ alerta: CambioAjeno | null; registro: CambioAjeno[] }>({ alerta: null, registro: [] });
 
 const sala = (): string => panel()?.sala ?? '';
-const clave = (k: string) => 'pva2_' + k + '_' + sala();
-function leer<T>(k: string, def: T): T { try { const v = JSON.parse(localStorage.getItem(clave(k)) || 'null'); return v ?? def; } catch { return def; } }
-function guardar(k: string, v: unknown): void { try { localStorage.setItem(clave(k), JSON.stringify(v)); } catch { /* sin espacio: solo en memoria */ } }
+const clave = (k: string) => k + '_' + sala();
+const leer = <T>(k: string, def: T): T => Almacen.leer<T>(clave(k)) ?? def;
+const guardar = (k: string, v: unknown): void => { Almacen.guardar(clave(k), v); };   // (sin espacio: solo en memoria)
 let cargado = '';
 function cargar(): void { if (cargado === sala()) return; cargado = sala(); intrusos.registro = leer<CambioAjeno[]>('registro', []); }
 const conocidos = (): string[] => leer<string[]>('conocidos', []);
@@ -44,7 +44,7 @@ export function esMio(): void {
 export function cerrarAlerta(): void { intrusos.alerta = null; }
 /** Olvida los dispositivos conocidos y el registro de esta sala. */
 export function olvidarDispositivos(): void {
-  try { localStorage.removeItem(clave('conocidos')); localStorage.removeItem(clave('registro')); } catch { /* sin acceso */ }
+  Almacen.borrar(clave('conocidos')); Almacen.borrar(clave('registro'));
   intrusos.registro = []; intrusos.alerta = null;
 }
 /** Nombre corto para mostrar un dispositivo. */

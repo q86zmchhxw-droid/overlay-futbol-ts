@@ -2,7 +2,7 @@
 // Constantes: valores que nunca cambian mientras corre la aplicación.
 // =====================================================================================
 
-const STATE_VERSION = '20261208-16';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261208-17';   // debe coincidir con ?v= en control.html y overlay.html
 
 // ---- Servidores MQTT ----
 // Públicos (gratis, abiertos: cualquiera puede escuchar) y uno privado (EMQX Serverless, con usuario y clave).
@@ -27,7 +27,7 @@ const RED: Red = (() => {
   const ok = (v: unknown): v is Red => v === 'publico' || v === 'privado' || v === 'ambos';
   const q = new URLSearchParams(location.search).get('red');
   if (ok(q)) return q;
-  if (!/overlay\.html$/.test(location.pathname)) { try { const v = localStorage.getItem('pva2_red'); if (ok(v)) return v; } catch (e) { /* sin acceso */ } }
+  if (!/overlay\.html$/.test(location.pathname)) { const v = Almacen.leerTexto('red'); if (ok(v)) return v; }
   return 'publico';
 })();
 const BROKERS: readonly string[] = (() => {
@@ -42,8 +42,7 @@ const BROKERS: readonly string[] = (() => {
 const CREDENCIALES_PRIVADO: { u: string; p: string } | null = (() => {
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get('u')) return { u: h.get('u')!, p: h.get('p') || '' };
-  try { const c = JSON.parse(localStorage.getItem('pva2_priv_panel') || 'null'); if (c && typeof c.u === 'string' && c.u) return { u: c.u, p: String(c.p || '') }; } catch (e) { /* sin acceso */ }
-  return null;
+  return Almacen.credencial('priv_panel');
 })();
 const BROKER_NAMES: readonly string[] = BROKERS.map(u => u === SERVIDOR_PRIVADO ? 'privado' : (() => { try { return new URL(u).hostname.replace(/^(broker|test)\./, '').replace(/\.(io|com|org)$/, ''); } catch (e) { return u; } })());
 const TOPIC_BASE = 'overlayfutbol/v1/';
@@ -98,7 +97,7 @@ const DEFAULT_LOGOS: Logos = {};
 /** Versión de la biblioteca de logos de equipos (tema /logoseq). Las de antes de la separación se descartan. */
 const VERSION_LOGOS_EQ = 2;
 /** Copia en el navegador de la biblioteca de equipos (la clave anterior, pva2_logos_equipos, queda como respaldo). */
-const BIB_EQ_LOCAL = 'pva2_logos_equipos2';
+const BIB_EQ_LOCAL = 'logos_equipos2';   // (en este navegador: Almacen, prefijo pva2_)
 const LOGOS_INCLUIDOS: readonly LogoBib[] = [
   { id: 'logos/quillota.png', n: 'ANFA Quillota', src: 'logos/quillota.png', alias: ['quillota'], pre: true },
   { id: 'logos/aflp.png', n: 'AFLP', src: 'logos/aflp.png', alias: ['los placeres', 'aflp los placeres'], pre: true },
