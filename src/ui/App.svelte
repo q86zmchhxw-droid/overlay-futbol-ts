@@ -10,6 +10,7 @@
   import AvisoBloqueo from './componentes/AvisoBloqueo.svelte';
   import Confirmacion from './componentes/Confirmacion.svelte';
   import Deshacer from './componentes/Deshacer.svelte';
+  import Intrusos from './componentes/Intrusos.svelte';
   import VistasPrevias from './componentes/VistasPrevias.svelte';
   import VivoConsola from './disenos/VivoConsola.svelte';
   import VivoTactil from './disenos/VivoTactil.svelte';
@@ -28,6 +29,7 @@
 <main class="dz-modo-{activo}">
   <div class="layout">
     <div class="colmain">
+      <Intrusos />
       <Pestanas />
       {#each PESTANAS as p (p.clave)}
         <div class="tabpanel" class:on={ui.tab === 'all' || ui.tab === p.clave} data-panel={p.clave} role="tabpanel">

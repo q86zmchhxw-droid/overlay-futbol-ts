@@ -21,4 +21,6 @@ declare const PVA_UI: {
   avisarTanda: () => void;
   /** Confirmación propia del panel (en lugar de confirm()). */
   confirmar: (texto: string, op?: { si?: string; no?: string; peligro?: boolean }) => Promise<boolean>;
+  /** Aviso de intrusos: un cambio llegó de otro dispositivo. */
+  cambioAjeno: (sub: string, dev: string, sentAt: number, guardado: boolean) => void;
 };

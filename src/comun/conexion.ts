@@ -38,6 +38,8 @@ interface EventosConexion {
   onMusicSt?(st: any, from: string, sentAt: number): void;
   onAck?(a: Confirmacion | null, from: string, sentAt: number): void;
   onApplied?(k: string, sentAt: number, retained: boolean): void;
+  /** Llegó un cambio de otro dispositivo (dev: su identificador persistente; guardado: venía retenido). */
+  onAjeno?(sub: string, dev: string, sentAt: number, guardado: boolean): void;
   onStatus?(texto: string, ok: boolean): void;
   onBrokers?(b: InfoServidor[]): void;
   onRtt?(ms: number, i: number): void;
@@ -46,7 +48,7 @@ interface Servidor {
   i: number; url: string; name: string; client: MqttCliente | null;
   connected: boolean; lastPong: number; rtt: number; got: Partial<Record<TemaGuardado, number>>;
 }
-interface Mensaje { sentAt?: number; from?: string; mid?: string; [k: string]: unknown }
+interface Mensaje { sentAt?: number; from?: string; mid?: string; dev?: string; [k: string]: unknown }
 
 /** ¿Es un objeto simple (no lista, no null)? */
 function esObjeto(v: unknown): v is Record<string, any> { return !!v && typeof v === 'object' && !Array.isArray(v); }   // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -71,6 +73,8 @@ function logosValidos(v: unknown): LogoBib[] {
 class Conexion {
   /** Tamaño máximo aceptado de un mensaje (las bibliotecas de logos son lo más pesado). */
   static readonly MAX_MENSAJE = 8 * 1024 * 1024;
+  /** Temas que cambian lo que se ve (para el aviso de intrusos). */
+  static readonly CAMBIOS: ReadonlySet<string> = new Set(['/state', '/delta', '/logos', '/logoseq', '/logostor', '/rosters', '/tanda']);
   /** Al leer JSON de la red: descarta claves que podrían alterar prototipos (__proto__, constructor, prototype). */
   static sinClavesPeligrosas(k: string, v: unknown): unknown { return k === '__proto__' || k === 'constructor' || k === 'prototype' ? undefined : v; }
   static readonly TEMAS: readonly Tema[] = ['/state', '/delta', '/logos', '/logoseq', '/logostor', '/tick', '/rosters', '/tanda', '/musicst', '/ack'];
@@ -196,6 +200,7 @@ class Conexion {
     this.remember(id);
     if (data.from && data.from === this.me) return;   // eco de un mensaje propio: lo local ya está más nuevo
     if (!retained) noteSkew(data.sentAt);
+    if (Conexion.CAMBIOS.has(sub) && cb.onAjeno) cb.onAjeno(sub, typeof data.dev === 'string' && /^[a-z0-9]{8}$/.test(data.dev) ? data.dev : '', at, retained);
     if (sub === '/state') {
       if (!esObjeto(data.state)) return;   // estructura inválida: se ignora
       if (at && at < this.recibidoAt) return;   // estado más antiguo que el ya aplicado (otro panel cambió algo después)
@@ -242,7 +247,7 @@ class Conexion {
   /** Publica por todos los servidores. done(err) se llama con la primera confirmación (o si todos fallan). */
   private pub(sub: Tema, obj: Record<string, unknown>, retain: boolean, done?: (err?: unknown) => void): string {
     const mid = this.me + ':' + (++this.n);
-    const raw = JSON.stringify(Object.assign({ sentAt: Date.now(), from: this.me, mid }, obj));
+    const raw = JSON.stringify(Object.assign({ sentAt: Date.now(), from: this.me, mid, dev: DISPOSITIVO }, obj));
     if (retain) { const d = JSON.parse(raw); this.newest[sub as TemaGuardado] = { sentAt: d.sentAt, raw }; }
     let fin = false, errs = 0; const B = this.B;
     B.forEach(b => {

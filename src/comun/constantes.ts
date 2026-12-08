@@ -2,16 +2,18 @@
 // Constantes: valores que nunca cambian mientras corre la aplicación.
 // =====================================================================================
 
-const STATE_VERSION = '20261207-11';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261207-12';   // debe coincidir con ?v= en control.html y overlay.html
 
 // Tres servidores públicos a la vez: cada mensaje sale por todos y se usa la primera copia que llega.
-// Si uno se cae, los otros siguen. ?broker=URL usa uno solo; ?brokers=URL1,URL2 permite elegirlos.
+// Si uno se cae, los otros siguen. ?broker=URL usa uno solo; ?brokers=URL1,URL2 permite elegirlos, pero SOLO entre
+// los conocidos o uno local (pruebas): un enlace no puede llevar el panel a un servidor ajeno (OWASP A02).
+// Al agregar un servidor (p. ej. el EMQX privado), sumarlo aquí y en connect-src de la CSP (control.html y overlay.html).
+const BROKERS_CONOCIDOS: readonly string[] = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const BROKERS: readonly string[] = (() => {
   const q = new URLSearchParams(location.search);
-  const varios = q.get('brokers'), uno = q.get('broker');
-  if (varios) return varios.split(',').map(x => x.trim()).filter(Boolean);
-  if (uno) return [uno];
-  return ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const pedidos = (q.get('brokers') || q.get('broker') || '').split(',').map(x => x.trim())
+    .filter(u => BROKERS_CONOCIDOS.includes(u) || /^wss?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/mqtt$/.test(u));
+  return pedidos.length ? pedidos : BROKERS_CONOCIDOS;
 })();
 const BROKER_NAMES: readonly string[] = BROKERS.map(u => { try { return new URL(u).hostname.replace(/^(broker|test)\./, '').replace(/\.(io|com|org)$/, ''); } catch (e) { return u; } });
 const TOPIC_BASE = 'overlayfutbol/v1/';

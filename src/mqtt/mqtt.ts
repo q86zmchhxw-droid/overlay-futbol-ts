@@ -25,6 +25,7 @@ interface ClienteMqtt {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 var mqtt: { connect(url: string, o: OpcionesMqtt): ClienteMqtt } = (() => {
   const CODIF = new TextEncoder(), DECOD = new TextDecoder();
+  const MAX_PAQUETE = 9 * 1024 * 1024;   // la conexión descarta mensajes de más de 8 MB: uno mayor ni se junta (OWASP A10)
 
   /** Largo restante (1 a 4 bytes, 7 bits cada uno). */
   function largo(n: number): number[] {
@@ -123,6 +124,7 @@ var mqtt: { connect(url: string, o: OpcionesMqtt): ClienteMqtt } = (() => {
       while (this.nBuf - i >= 2) {
         let n = 0, m = 1, j = i + 1, b = 0;
         do { if (j >= this.nBuf) { n = -1; break; } b = this.buf[j++]; n += (b & 127) * m; m *= 128; } while (b & 128 && m <= 128 ** 4);
+        if (n > MAX_PAQUETE) { this.emitir('error', new Error('Paquete demasiado grande')); this.cortar(); return; }   // servidor hostil: no se junta en memoria
         if (n < 0 || j + n > this.nBuf) break;   // paquete incompleto: se espera el resto
         this.paqueteRecibido(this.buf[i], this.buf.subarray(j, j + n));
         if (!this.ws) return;   // el paquete cerró la conexión

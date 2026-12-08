@@ -165,3 +165,13 @@ Corrección: en modo día, el nombre de la pestaña activa salía en blanco sobr
 - Estimación: 13–19 días hábiles (≈ 2,6–3,8 semanas) más pruebas en partidos reales.
 - Por etapas: 1) servidor MQTT privado (EMQX) + cuentas → 2) base de datos (Postgres) y archivos de logos/videos → 3) traspaso de datos actuales y pruebas.
 - Cuándo: cuando haya suficientes clientes como para que administrar logos, respaldos y cuentas a mano se vuelva un problema. La etapa 1 sola ya quita los límites más grandes.
+
+## Seguridad OWASP Top 10:2025, correcciones en código (20261207-12)
+Revisión completa: https://claude.ai/artifact/M3xC9RV7Xo4WTjBz3djxMY
+- A09/A01 · Aviso de intrusos: cada mensaje lleva `dev`, el identificador persistente del navegador (`DISPOSITIVO`, `pva2_dispositivo`). Un cambio en vivo de un dispositivo no conocido muestra "¿Es tuyo?" (`src/ui/panel/intrusos.svelte.ts`); registro de los últimos 50 en Sistema → Conexión. Avisa, no impide: el identificador se puede falsificar (lo impide el servidor privado con cuentas).
+- A07 · Sala: aviso si el código tiene menos de 8 caracteres y botón "Mover todo a una sala nueva" (`src/ui/panel/sala.ts`, mudanza por sessionStorage).
+- A02 · `?broker`/`?brokers` solo hacia `BROKERS_CONOCIDOS` o localhost; CSP `connect-src` con los servidores exactos; `img-src`/`media-src` sin `https:` externas (`urlSegura` igual).
+- A10 · El cliente MQTT corta paquetes de más de 9 MB; el panel avisa errores inesperados (una vez por minuto).
+- A04 · Llave de GitHub: por omisión solo en memoria de la página; "Recordar" y "Olvidar llave".
+- A03 · Workflows con `npm ci` y acciones fijadas por commit; `lib3d/ORIGEN.md` con las sumas de three.js r160 verificadas (la prueba las comprueba).
+- Al agregar el servidor EMQX privado: sumarlo a `BROKERS_CONOCIDOS` y a `connect-src` en control.html y overlay.html.

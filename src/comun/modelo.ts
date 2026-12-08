@@ -8,12 +8,13 @@ const ESC_HTML_SEGURO: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>'
 function escHtml(v: unknown): string { return String(v ?? '').replace(/[&<>"']/g, c => ESC_HTML_SEGURO[c]); }
 /** Color seguro (#rgb, #rrggbb o con transparencia); cualquier otra cosa → def. */
 function colorSeguro(v: unknown, def = '#000000'): string { const s = typeof v === 'string' ? v.trim() : ''; return /^#[0-9a-f]{3,8}$/i.test(s) ? s : def; }
-/** Dirección de imagen o video segura: data:image en base64, https:, blob: o una ruta propia del sitio. Si no, ''. */
+/** Dirección de imagen o video segura: data:image en base64, blob: o una ruta propia del sitio. Si no, ''.
+ *  (Sin https: externas: una imagen de otro sitio revelaría la IP del equipo de OBS. OWASP A02) */
 function urlSegura(v: unknown): string {
   if (typeof v !== 'string') return '';
   const s = v.trim();
   if (/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml|avif);base64,[a-z0-9+/=\s]+$/i.test(s)) return s.replace(/\s+/g, '');
-  if (/^(https:|blob:https?:)\/\/[^\s"'<>\\`]+$/i.test(s)) return s;
+  if (/^blob:https?:\/\/[^\s"'<>\\`]+$/i.test(s)) return s;
   if (/^[a-z0-9_][\w./%-]*(\?[\w=&.%-]*)?$/i.test(s) && !s.includes('..')) return s;   // logos/…, videos/…, icons/…
   return '';
 }
@@ -24,6 +25,14 @@ function randomRoom(): string {
   for (const b of crypto.getRandomValues(new Uint8Array(8))) s += a[b % a.length];
   return s;
 }
+/** Identificador de este navegador (se mantiene entre visitas): cada cambio dice qué dispositivo lo hizo (OWASP A09). */
+const DISPOSITIVO: string = (() => {
+  try {
+    let d = localStorage.getItem('pva2_dispositivo');
+    if (!d || !/^[a-z0-9]{8}$/.test(d)) { d = randomRoom(); localStorage.setItem('pva2_dispositivo', d); }
+    return d;
+  } catch (e) { return randomRoom(); }
+})();
 function roomFromUrl(): string | null {
   const r = new URLSearchParams(location.search).get('sala');
   return r && /^[a-z0-9-]{4,40}$/i.test(r) ? r.toLowerCase() : null;

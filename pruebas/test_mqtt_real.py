@@ -73,6 +73,17 @@ async def main():
               setTimeout(() => res({ timeout: true, n }), 8000);
             })""", BRK)
             ok('end + reconnect vuelve a conectar', r.get('n') == 2 and r.get('con'), r)
+            r = await cp.evaluate("""(url) => new Promise(res => {
+              const o = { keepalive: 10, reconnectPeriod: 500, connectTimeout: 6000, clean: true };
+              const a = mqtt.connect(url, { clientId: 'ga' + Math.random(), ...o }), b = mqtt.connect(url, { clientId: 'gb' + Math.random(), ...o });
+              let err = '', con = 0, listos = 0;
+              b.on('error', e => { err = e.message; }); b.on('message', () => res({ llego: true }));
+              b.on('connect', () => { con++; if (con === 1) b.subscribe('prueba/enorme', { qos: 0 }); if (con === 2) setTimeout(() => res({ err, con, sigue: b.connected }), 300); if (++listos === 2) ir(); });
+              a.on('connect', () => { if (++listos === 2) ir(); });
+              const ir = () => setTimeout(() => a.publish('prueba/enorme', 'x'.repeat(9.5 * 1024 * 1024), { qos: 0 }), 300);
+              setTimeout(() => res({ timeout: true, err, con }), 15000);
+            })""", BRK)
+            ok('Paquete de más de 9 MB: se corta sin juntarlo en memoria y se reconecta', r.get('err') == 'Paquete demasiado grande' and r.get('con') == 2 and r.get('sigue'), r)
 
             # paquetes partidos y juntos (el servidor y la red pueden cortarlos distinto)
             for modo in ['partido', 'junto']:

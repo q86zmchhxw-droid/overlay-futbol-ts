@@ -47,6 +47,7 @@ function revisarLogos() {
   commit(); commitLogos(); commitLogosEq(); commitLogosTor();
 }
 const conn = connectRoom(room!, {
+  onAjeno: (sub, dev, at, guardado) => PVA_UI.cambioAjeno(sub, dev, at, guardado),
   onState: (s, retained, at) => { ready = true; if (!remoteWins('state', at)) { resend('state'); paint(); return; } S = s; lockSync(); paint(); },
   onLogos: (l, at) => { if (!remoteWins('logos', at)) { resend('logos'); return; } L = Object.assign(l, { eq: L.eq, tor: L.tor }); revisarLogos(); paint(); },
   onLogosEq: (items, at, antigua) => {
@@ -78,7 +79,20 @@ function resend(k) {
 }
 if (conn) conn.onConnect(() => { pendingKeys().forEach(resend); });   // al reconectar: reenvía lo pendiente
 paintSync();
+/** Mudanza a esta sala (Sistema → Sala y links → Mover): los datos vienen de la sala anterior. */
+function tomarMudanza() {
+  try {
+    const m = JSON.parse(sessionStorage.getItem('pva2_mudanza') || 'null');
+    if (!m || m.a !== room || !m.datos || !m.datos.state) return null;
+    sessionStorage.removeItem('pva2_mudanza'); return m.datos;
+  } catch (e) { return null; }
+}
+const MUDANZA = tomarMudanza();
 if (conn) conn.onConnect(() => setTimeout(() => {
+  if (MUDANZA && !ready) {
+    ready = true; applyBackup(MUDANZA, true);
+    toast('Todo se movió a esta sala nueva: pega en OBS el link nuevo del overlay (Sistema → Sala y links)', true);
+  }
   if (!ready) {
     ready = true;
     const local = loadLocal();

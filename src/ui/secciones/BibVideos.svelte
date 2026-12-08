@@ -1,5 +1,8 @@
 <!-- Biblioteca → Videos: videos propios para la tanda. Se suben al repositorio de GitHub con una llave
-     guardada solo en este navegador; OBS los descarga y guarda solo. -->
+     que, por omisión, solo se recuerda mientras la página esté abierta (OWASP A04); OBS los descarga y guarda solo. -->
+<script lang="ts" module>
+  let llaveMemoria = '';   // llave sin "Recordar": vive solo en esta página abierta (no queda en el disco)
+</script>
 <script lang="ts">
   import { confirmar } from '../panel/confirmacion.svelte';
   import { estado, cambiar, panel } from '../panel/contexto.svelte';
@@ -10,15 +13,22 @@
 
   // ---- conexión con GitHub ----
   const REPO_DEF = (() => { const m = location.hostname.match(/^([^.]+)\.github\.io$/), seg = location.pathname.split('/').filter(Boolean)[0]; return m && seg ? m[1] + '/' + seg : ''; })();
-  let repo = $state(Almacen.leerTexto('gh_repo') || REPO_DEF), llave = $state(''), hayLlave = $state(!!Almacen.leerTexto('gh_token'));
+  const llaveActual = (): string => Almacen.leerTexto('gh_token') || llaveMemoria;
+  let repo = $state(Almacen.leerTexto('gh_repo') || REPO_DEF), llave = $state(''), recordar = $state(false);
+  let guardada = $state(!!Almacen.leerTexto('gh_token')), hayLlave = $state(!!llaveActual());
   let repoGuardado = $state(Almacen.leerTexto('gh_repo') || REPO_DEF);
   let gh: HTMLDetailsElement;
   function guardarGh(): void {
     const c = panel(); const r = repo.trim(), t = llave.trim();
     if (!/^[\w.-]+\/[\w.-]+$/.test(r)) { c?.toast('Escribe el repositorio como usuario/repositorio'); return; }
-    Almacen.guardar('gh_repo', r); if (t) Almacen.guardar('gh_token', t);
-    llave = ''; repoGuardado = r; hayLlave = !!Almacen.leerTexto('gh_token');
-    c?.toast('Conexión con GitHub guardada en este navegador', true);
+    Almacen.guardar('gh_repo', r);
+    if (t) { if (recordar) Almacen.guardar('gh_token', t); else { llaveMemoria = t; Almacen.borrar('gh_token'); } }
+    llave = ''; repoGuardado = r; guardada = !!Almacen.leerTexto('gh_token'); hayLlave = !!llaveActual();
+    c?.toast(guardada ? 'Conexión con GitHub guardada en este navegador' : 'Llave lista mientras esta página esté abierta', true);
+  }
+  function olvidarLlave(): void {
+    Almacen.borrar('gh_token'); llaveMemoria = ''; guardada = hayLlave = false;
+    panel()?.toast('Llave de GitHub borrada de este navegador', true);
   }
 
   // ---- subir ----
@@ -31,7 +41,7 @@
   async function subir(e: Event): Promise<void> {
     const inp = e.currentTarget as HTMLInputElement, f = (inp.files || [])[0]; inp.value = ''; if (!f) return;
     const c = panel(); if (!c) return;
-    const r = Almacen.leerTexto('gh_repo') || REPO_DEF, tok = Almacen.leerTexto('gh_token');
+    const r = Almacen.leerTexto('gh_repo') || REPO_DEF, tok = llaveActual();
     if (!tok || !r) { gh.open = true; c.toast('Primero guarda la conexión con GitHub (abajo)'); return; }
     if (f.size > 45 * 1024 * 1024) { c.toast('El video pesa más de 45 MB: redúcelo (1080p, sin audio) y vuelve a intentar'); return; }
     const dur = await duracion(f);
@@ -71,7 +81,8 @@
 </div>
 <div class="row"><label class="filebtn">＋ Subir video<input type="file" id="bibVidUp" accept="video/mp4,video/webm" hidden onchange={subir}></label><span id="bibVidSt" class="hint" style="margin:0">{estadoSubida}</span></div>
 <details class="bibgh" bind:this={gh}><summary>🔑 Conexión con GitHub (para subir videos)</summary>
-  <div class="hint">Se necesita una llave de acceso de GitHub limitada a este repositorio, con permiso <b>Contents: Read and write</b> (GitHub → Settings → Developer settings → Fine-grained tokens). Queda guardada solo en este navegador.</div>
-  <div class="row"><input id="ghRepo" placeholder="usuario/repositorio" class="grow" bind:value={repo}><input id="ghTok" type="password" placeholder="llave (github_pat_…)" class="grow" bind:value={llave}><button id="ghSave" onclick={guardarGh}>Guardar</button></div>
-  <div id="ghSt" class="hint">{hayLlave ? `✔ Llave guardada en este navegador · repositorio ${repoGuardado || '(sin definir)'}` : 'Sin llave: no se pueden subir videos desde este navegador.'}</div>
+  <div class="hint">Se necesita una llave de acceso de GitHub limitada a este repositorio, con permiso <b>Contents: Read and write</b> (GitHub → Settings → Developer settings → Fine-grained tokens), <b>con vencimiento</b>. Por seguridad, solo se recuerda mientras esta página esté abierta, salvo que marques <b>Recordar</b>.</div>
+  <div class="row"><input id="ghRepo" placeholder="usuario/repositorio" class="grow" bind:value={repo}><input id="ghTok" type="password" placeholder="llave (github_pat_…)" class="grow" bind:value={llave}><label class="mini"><input type="checkbox" id="ghRec" bind:checked={recordar}> Recordar</label><button id="ghSave" onclick={guardarGh}>Guardar</button></div>
+  <div id="ghSt" class="hint">{hayLlave ? `✔ Llave ${guardada ? 'guardada en este navegador' : 'lista mientras esta página esté abierta'} · repositorio ${repoGuardado || '(sin definir)'}` : 'Sin llave: no se pueden subir videos desde este navegador.'}
+    {#if hayLlave}<button id="ghOlvidar" class="mini warn" onclick={olvidarLlave}>Olvidar llave</button>{/if}</div>
 </details>
