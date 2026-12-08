@@ -63,10 +63,10 @@ export function cambiarPerfil(k: PerfilTanda): void {
 }
 
 // ---- nombres y resúmenes ----
-export const nombre = (b: BloqueTanda) => b.label || TND_TYPES[b.type].name;
+export const nombre = (b: BloqueTanda) => b.label || TND_def(b.type).name;
 const unaLinea = (v: unknown) => String(v || '').replace(/\s*\n\s*/g, ' ').trim();
 export function textoOpcion(b: BloqueTanda, k: string): string {
-  const f = TND_TYPES[b.type].f.find(x => x[0] === k), o = f && (f[3] as [string, string][]).find(x => x[0] === (b[k] || (f[3] as [string, string][])[0][0]));
+  const f = TND_def(b.type).f.find(x => x[0] === k), o = f && (f[3] as [string, string][]).find(x => x[0] === (b[k] || (f[3] as [string, string][])[0][0]));
   return o ? o[1] : '';
 }
 export function campeonTxt(b: BloqueTanda, S: Estado | null): string {
@@ -75,33 +75,36 @@ export function campeonTxt(b: BloqueTanda, S: Estado | null): string {
   if (!n) return auto ? `⚠ Automático: aún sin ganador (${F.txt}${F.tie && !F.pen ? ' · empate, faltan penales' : ''}) → no se mostrará campeón` : '';
   return `🏆 ${(n === 1 ? S.team1 : S.team2).name}${auto ? ` (automático · ${F.txt})` : ' (elegido a mano)'}`;
 }
-/** Resumen de la configuración del bloque (se ve en la lista, bajo el nombre). */
+/** Resumen de la configuración del bloque (se ve en la lista, bajo el nombre). Uno por tipo de bloque: el compilador avisa si falta alguno. */
 export function resumen(b: BloqueTanda, S: Estado | null): string {
   const j = (...a: unknown[]) => a.map(unaLinea).filter(Boolean).join(' · '), F = S ? TND_final(S) : null;
   const tn = (n: number) => (S ? (n === 2 ? S.team2 : S.team1).name : 'Equipo ' + n), cnt = (n: number, w: string) => n + ' ' + w + (n === 1 ? '' : /[aeiou]$/.test(w) ? 's' : 'es');
-  switch (b.type) {
-    case 'open': return j(b.title, b.sub);
-    case 'match': return j(b.phase, b.venue, b.date, b.time);
-    case 'path': case 'kickoff': return j(b.title, b.sub);
-    case 'xi': return j(tn(b.team === '2' ? 2 : 1), b.title);
-    case 'refs': return j('Árbitro: ' + (b.ref || '—'), b.a1 && 'Asist.: ' + b.a1, b.a2);
-    case 'count': return j(`${Math.max(1, +b.mins || 5)} min`, b.title);
-    case 'fulltime': return j(b.title, F && F.txt);
-    case 'res': return j(b.head, F && F.txt);
-    case 'mvp': return j((b.num ? '#' + b.num + ' ' : '') + (b.player || ''), tn(b.team === '2' ? 2 : 1));
-    case 'champ': return j(campeonTxt(b, S), (b.info || 'full') === 'full' ? '' : textoOpcion(b, 'info'));
-    case 'credits': return j(b.title, cnt(TND_lines(b.lines).length, 'crédito'), 'velocidad ' + textoOpcion(b, 'speed').replace(/[🐢🐇]\s*/u, '').toLowerCase());
-    case 'bye': return j(b.title, b.ig, b.wa);
-    case 'pres': return j(b.name, b.slogan, b.ig, b.wa);
-    case 'avA': return j(b.brand, b.price && (b.pTop + ' ' + b.price), b.phone, b.ig, b.wa);
-    case 'avB': return j(b.name, cnt(TND_lines(b.offers).length, 'oferta'), b.contact, b.ig, b.wa);
-    case 'avC': { const it = (b.items || []) as { name: string }[]; return j(cnt(it.length, 'auspiciador') + (it.length ? ': ' + it.map(x => x.name).filter(Boolean).join(', ') : '')); }
-    case 'promo': return j(textoOpcion(b, 'media'), b.ig, b.wa);
-    case 'tor': { const it = (b.items || []) as { date: string; home: string; away: string }[]; return j(cnt(it.length, 'partido'), it[0] && `${it[0].date} ${it[0].home} vs ${it[0].away}`); }
-    case 'vArfa': case 'vPva': return j('Versión: ' + textoOpcion(b, 'clip'), 'pantalla completa, sin sonido');
-    case 'close': return j(b.title, `cuenta ${Math.max(1, Math.round(+b.secs || 10))} s`);
-  }
-  return '';
+  const R: Record<TipoTanda, (b: BloqueTanda) => string> = {
+    open: b => j(b.title, b.sub),
+    match: b => j(b.phase, b.venue, b.date, b.time),
+    path: b => j(b.title, b.sub),
+    kickoff: b => j(b.title, b.sub),
+    xi: b => j(tn(b.team === '2' ? 2 : 1), b.title),
+    refs: b => j('Árbitro: ' + (b.ref || '—'), b.a1 && 'Asist.: ' + b.a1, b.a2),
+    count: b => j(`${Math.max(1, +b.mins || 5)} min`, b.title),
+    fulltime: b => j(b.title, F && F.txt),
+    res: b => j(b.head, F && F.txt),
+    mvp: b => j((b.num ? '#' + b.num + ' ' : '') + (b.player || ''), tn(b.team === '2' ? 2 : 1)),
+    champ: b => j(campeonTxt(b, S), (b.info || 'full') === 'full' ? '' : textoOpcion(b, 'info')),
+    credits: b => j(b.title, cnt(TND_lines(b.lines).length, 'crédito'), 'velocidad ' + textoOpcion(b, 'speed').replace(/[🐢🐇]\s*/u, '').toLowerCase()),
+    bye: b => j(b.title, b.ig, b.wa),
+    pres: b => j(b.name, b.slogan, b.ig, b.wa),
+    avA: b => j(b.brand, b.price && (b.pTop + ' ' + b.price), b.phone, b.ig, b.wa),
+    avB: b => j(b.name, cnt(TND_lines(b.offers).length, 'oferta'), b.contact, b.ig, b.wa),
+    avC: b => { const it = (b.items || []) as { name: string }[]; return j(cnt(it.length, 'auspiciador') + (it.length ? ': ' + it.map(x => x.name).filter(Boolean).join(', ') : '')); },
+    promo: b => j(textoOpcion(b, 'media'), b.ig, b.wa),
+    tor: b => { const it = (b.items || []) as { date: string; home: string; away: string }[]; return j(cnt(it.length, 'partido'), it[0] && `${it[0].date} ${it[0].home} vs ${it[0].away}`); },
+    vArfa: b => j('Versión: ' + textoOpcion(b, 'clip'), 'pantalla completa, sin sonido'),
+    vPva: b => j('Versión: ' + textoOpcion(b, 'clip'), 'pantalla completa, sin sonido'),
+    vUser: () => '',   // (hoy sin resumen)
+    close: b => j(b.title, `cuenta ${Math.max(1, Math.round(+b.secs || 10))} s`),
+  };
+  return R[b.type as TipoTanda]?.(b) ?? '';
 }
 
 // ---- plan: qué está al aire ----

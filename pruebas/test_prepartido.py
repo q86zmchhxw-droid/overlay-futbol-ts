@@ -155,7 +155,7 @@ async def main():
         ok('Créditos: en OBS el texto sube más lento (muy lenta ≈ 31 s)', d and d > 25, d)
         for ty in ['pres', 'avA', 'avB']:
             await cp.evaluate(f"(()=>{{const b=__TT().blocks.find(x=>x.type==='{ty}')}})()")
-        n = await cp.evaluate("""(()=>{const S=__S(); const out={}; for (const ty of ['pres','avA','avB','avC']) { const b=Object.assign({type:ty}, TND_BASE[ty]); if(ty!=='avC'){b.ig='@uno'; b.wa='+56 9 1';} else {b.items[0].ig='@x'; b.items[0].wa='+5'} const h=TND_render(b,S,{}); out[ty]=[(h.match(/instagram\\.png/g)||[]).length,(h.match(/whatsapp\\.png/g)||[]).length]; } return out})()""")
+        n = await cp.evaluate("""(()=>{const S=__S(); const out={}; for (const ty of ['pres','avA','avB','avC']) { const b=Object.assign({type:ty}, TND_TYPES[ty].base); if(ty!=='avC'){b.ig='@uno'; b.wa='+56 9 1';} else {b.items[0].ig='@x'; b.items[0].wa='+5'} const h=TND_render(b,S,{}); out[ty]=[(h.match(/instagram\\.png/g)||[]).length,(h.match(/whatsapp\\.png/g)||[]).length]; } return out})()""")
         ok('Auspiciadores con íconos de Instagram y WhatsApp', all(v[0] >= 1 and v[1] >= 1 for v in n.values()), n)
         ok('Editor: campos de Instagram/WhatsApp con su ícono', await cp.evaluate("(()=>{const i=__TT().blocks.findIndex(b=>b.type==='avC'||b.type==='pres'); return i})()") >= 0)
         await cp.click('[data-tds="ctl"]'); await cp.click('[data-tdprof="ent"]'); await W(300)

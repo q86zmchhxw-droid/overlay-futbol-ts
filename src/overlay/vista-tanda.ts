@@ -56,7 +56,7 @@ function tAfterEnter(e: HTMLElement, b: BloqueTanda) {
   tVideos(e, yaEstaba ? Math.max(0, (ahora - p!.start!) / 1000) : 0);
   if (b.type === 'champ') tChampShow(b); else tChampHide();
   $('tbg').classList.toggle('show', b.type !== 'avB' && b.type !== 'champ' && !TND_VTYPES.includes(b.type));   // los videos cubren toda la pantalla
-  $('strip').classList.toggle('show', !!T!.g.strip && !TND_NOSTRIP.includes(b.type));
+  $('strip').classList.toggle('show', !!T!.g.strip && !TND_def(b.type).sinFranja);
   tLastN = -1;
 }
 // Audio y video juntos (redes lentas): si la tanda lanzó la música y OBS todavía la está preparando,

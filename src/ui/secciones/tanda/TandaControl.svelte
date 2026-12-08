@@ -133,7 +133,7 @@
     {#each Tt.blocks! as b, i (b.id)}
       {@const sm = resumen(b, S)}
       <div class="bl" class:cur={aqui && i === p.idx} class:dis={!b.on} class:asking={td.ask === i} class:rev={!aqui && !!rev && i === rev.i} data-i={i}>
-        <span class="grip" title="Arrastra para cambiar el orden">⠿</span><input type="checkbox" checked={b.on} title="Incluir en el modo automático"><div class="nm">{i + 1} · {nombre(b)}<small>{TND_TYPES[b.type].name} · {TND_secs(b)} s{b.lock ? ' · fijo' : ''}</small>{#if sm}<em class="sum" title={sm}>{sm}</em>{/if}</div>
+        <span class="grip" title="Arrastra para cambiar el orden">⠿</span><input type="checkbox" checked={b.on} title="Incluir en el modo automático"><div class="nm">{i + 1} · {nombre(b)}<small>{TND_def(b.type).name} · {TND_secs(b)} s{b.lock ? ' · fijo' : ''}</small>{#if sm}<em class="sum" title={sm}>{sm}</em>{/if}</div>
         {#if td.ask === i}<span class="ask">¿Eliminar? <button class="yes">Sí</button><button class="no">No</button></span>
         {:else}<button class="lk" class:on={!!b.lock} title={b.lock ? 'Duración fija (no se reparte)' : 'Fijar duración'}>{b.lock ? '🔒' : '🔓'}</button><button class="up" title="Subir">↑</button><button class="dn" title="Bajar">↓</button><button class="ed" title="Editar">✎</button><button class="del" title="Eliminar">🗑</button>{/if}
       </div>
@@ -144,9 +144,9 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div id="tdTpl" class:open={td.plantillas} onclick={elegirPlantilla}>
   {#if td.plantillas && Tt}
-    <div class="tg">Plantillas de auspiciadores</div><div class="tgrid">{#each TND_TPL as t, k (k)}<button class="tc" data-t="b{k}"><span class="ti">{t.ic}</span><b>{TND_TYPES[t.type].name}</b><small>{t.desc}</small></button>{/each}</div>
-    <div class="tg">Mis plantillas</div>{#if Tt.tpl.length}<div class="tgrid">{#each Tt.tpl as t, k (k)}<button class="tc" data-t="m{k}"><span class="ti">⭐</span><b>{t.label || TND_TYPES[t.type].name}</b><small>{TND_TYPES[t.type].name}</small><span class="x" data-rmt={k} title="Quitar plantilla">✕</span></button>{/each}</div>{:else}<div class="hint">Aún no tienes. En ✏️ Editar bloques usa "💾 Guardar como plantilla" para reutilizar un aviso.</div>{/if}
-    <div class="tg">Videos propios</div><div class="tgrid">{#each TND_VTYPES as k (k)}<button class="tc" data-t="o{k}"><span class="ti">{TND_OIC[k]}</span><b>{TND_TYPES[k].name}</b><small>{k === 'vUser' ? ((S?.bib && S.bib.videos) || []).length + ' en la Biblioteca · eliges uno' : ((TND_TYPES[k].f[0][3] as unknown[]).length === 1 ? '1 versión' : (TND_TYPES[k].f[0][3] as unknown[]).length + ' versiones · eliges una') + ' · ' + TND_secs(TND_block(k)) + ' s'}</small></button>{/each}</div>
-    <div class="tg">Otros bloques</div><div class="tgrid">{#each TND_OTHER as k (k)}<button class="tc" data-t="o{k}"><span class="ti">{TND_OIC[k]}</span><b>{TND_TYPES[k].name}</b></button>{/each}</div>
+    <div class="tg">Plantillas de auspiciadores</div><div class="tgrid">{#each TND_TPL as t, k (k)}<button class="tc" data-t="b{k}"><span class="ti">{t.ic}</span><b>{TND_def(t.type).name}</b><small>{t.desc}</small></button>{/each}</div>
+    <div class="tg">Mis plantillas</div>{#if Tt.tpl.length}<div class="tgrid">{#each Tt.tpl as t, k (k)}<button class="tc" data-t="m{k}"><span class="ti">⭐</span><b>{t.label || TND_def(t.type).name}</b><small>{TND_def(t.type).name}</small><span class="x" data-rmt={k} title="Quitar plantilla">✕</span></button>{/each}</div>{:else}<div class="hint">Aún no tienes. En ✏️ Editar bloques usa "💾 Guardar como plantilla" para reutilizar un aviso.</div>{/if}
+    <div class="tg">Videos propios</div><div class="tgrid">{#each TND_VTYPES as k (k)}<button class="tc" data-t="o{k}"><span class="ti">{TND_def(k).ic}</span><b>{TND_def(k).name}</b><small>{k === 'vUser' ? ((S?.bib && S.bib.videos) || []).length + ' en la Biblioteca · eliges uno' : ((TND_def(k).f[0][3] as unknown[]).length === 1 ? '1 versión' : (TND_def(k).f[0][3] as unknown[]).length + ' versiones · eliges una') + ' · ' + TND_secs(TND_block(k)) + ' s'}</small></button>{/each}</div>
+    <div class="tg">Otros bloques</div><div class="tgrid">{#each TND_OTHER as k (k)}<button class="tc" data-t="o{k}"><span class="ti">{TND_def(k).ic}</span><b>{TND_def(k).name}</b></button>{/each}</div>
   {/if}
 </div>

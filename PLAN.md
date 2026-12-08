@@ -199,3 +199,8 @@ Revisión completa: https://claude.ai/artifact/M3xC9RV7Xo4WTjBz3djxMY
 - Biblioteca de logos: se quitaron los botones Local / Visita / Torneo (se elige en Partidos o Equipos).
 - Pruebas: `pruebas/test_partidos.py` (35 comprobaciones). Peso del panel: ~99 % del presupuesto; la próxima función debe ahorrar peso o subir el presupuesto a propósito.
 
+
+## Orden del código · etapa 1: polimorfismo de la tanda (20261208-16)
+- `src/comun/bloques-tanda.ts`: registro `TND_TYPES` con todo lo de cada tipo de bloque (campos, muestra, ícono, mínimo, prioridad, franja, ajuste de textos, firma, duración y dibujo). Reemplaza la lista de casos de `TND_render`, la cadena de `TND_sig`, `TND_secs` y las tablas sueltas `TND_BASE`, `TND_OIC`, `TND_NOSTRIP`, `TND_MIN`, `TND_PRIO`, `TND_FIT` y la lista `TND_OTHER` (ahora sale del registro).
+- `TND_def(tipo)` da la definición de un tipo; `TipoTanda` = los tipos que existen. El resumen del panel (`resumen` en `src/ui/panel/tanda.svelte.ts`) es un `Record<TipoTanda, …>`: si se agrega un tipo y falta su resumen, la compilación falla.
+- Verificado: el dibujo, la duración, la firma, el mínimo y el peso de los 23 tipos son idénticos a la versión anterior. Peso: panel −44 B, overlay −34 B.

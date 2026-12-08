@@ -8,65 +8,7 @@ const TND_br = (s: unknown): string => TND_esc(s).replace(/\n/g, '<br>');
 const TND_lines = (s: unknown): string[] => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
 const TND_id = (): string => 'b' + Math.random().toString(36).slice(2, 9);
 
-// Campos editables de cada tipo: [clave, etiqueta, tipo, (sub-campos, máximo)]
-// Campos: [clave, etiqueta, tipo de campo, (opciones o sub-campos), (máximo)]
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type CampoTanda = [string, string, string, any?, number?];
-const TND_TYPES: Record<string, { name: string; sync?: string; f: CampoTanda[] }> = {
-  open:  { name: 'Cortina de entrada', f: [['title', 'Título', 'text'], ['sub', 'Subtítulo', 'text'], ['logo', 'Logo (vacío = logo de la liga)', 'img'], ['logo2', 'Segundo logo (opcional)', 'img'], ['c1', 'Color franja 1', 'color'], ['c2', 'Color franja 2', 'color']] },
-  match: { name: 'Ficha del partido', sync: 'Escudos y nombres completos desde el marcador.', f: [['comp', 'Competencia', 'text'], ['phase', 'Fase', 'text'], ['venue', 'Estadio', 'text'], ['date', 'Fecha', 'text'], ['time', 'Hora', 'text']] },
-  path:  { name: 'Camino a la final', sync: 'Resultados cargados en el Holograma de cada equipo (Pre-partido → Holograma).', f: [['title', 'Título', 'text']] },
-  xi:    { name: 'Formación titular', sync: 'Titulares, esquema y DT desde Pre-partido → Formaciones y Holograma.', f: [['team', 'Equipo', 'sel', [['1', 'Equipo 1 (local)'], ['2', 'Equipo 2 (visita)']]], ['title', 'Título', 'text']] },
-  refs:  { name: 'Árbitros y cuerpos técnicos', sync: 'Los directores técnicos se toman del cuerpo técnico cargado en el Holograma.', f: [['title', 'Título', 'text'], ['ref', 'Árbitro central', 'text'], ['a1', 'Asistente 1', 'text'], ['a2', 'Asistente 2', 'text'], ['fourth', 'Cuarto árbitro', 'text']] },
-  count: { name: 'Cuenta regresiva al inicio', sync: 'Dura exactamente los minutos indicados.', f: [['title', 'Título', 'text'], ['mins', 'Minutos', 'num'], ['sub', 'Texto inferior', 'text']] },
-  kickoff: { name: 'Cortina de inicio', sync: 'Escudos desde el marcador.', f: [['title', 'Título', 'text'], ['sub', 'Texto inferior', 'text']] },
-  fulltime: { name: 'Final del partido', sync: 'Resultado, escudos y penales desde el marcador.', f: [['title', 'Título', 'text'], ['sub', 'Texto inferior', 'text']] },
-  mvp:   { name: 'Figura del partido', f: [['title', 'Título', 'text'], ['team', 'Equipo', 'sel', [['1', 'Equipo 1'], ['2', 'Equipo 2']]], ['num', 'Número', 'text'], ['player', 'Jugador', 'text'], ['note', 'Detalle (opcional)', 'text'], ['photo', 'Foto (opcional)', 'img']] },
-  champ: { name: 'Campeón', sync: 'Muestra el banner de campeón (cinta, hinchas y fuegos artificiales) con los colores del equipo. En automático, el campeón sale del marcador y, si hay empate, de los penales.', f: [['team', 'Equipo campeón', 'sel', [['auto', 'Automático: el ganador según el marcador y los penales'], ['1', 'Equipo 1'], ['2', 'Equipo 2']]], ['info', 'Bajo la cinta', 'sel', [['full', 'Nombre del campeón y resultado'], ['name', 'Solo el nombre del campeón'], ['none', 'Nada (solo la cinta)']]]] },
-  credits: { name: 'Créditos de la transmisión', sync: 'La velocidad define cuánto dura el desplazamiento: el bloque dura lo necesario para que pasen todos los créditos.', f: [['title', 'Título', 'text'], ['lines', 'Créditos · una por línea: cargo | nombre', 'area'], ['speed', 'Velocidad del texto', 'sel', [['mlenta', '🐢 Muy lenta'], ['lenta', 'Lenta'], ['normal', 'Normal'], ['rapida', '🐇 Rápida']]], ['logo', 'Logo', 'img']] },
-  bye:   { name: 'Cortina de despedida', f: [['title', 'Título', 'text'], ['sub', 'Texto inferior', 'text'], ['logo', 'Logo', 'img'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text']] },
-  res:   { name: 'Resumen del partido', sync: 'Nombres, escudos, marcador, goles y tarjetas se toman del marcador global.', f: [['head', 'Encabezado', 'text'], ['gl', 'Título de goles', 'text'], ['cl', 'Título de tarjetas', 'text']] },
-  pres:  { name: 'Presentado por', f: [['lead', 'Texto superior', 'text'], ['logo', 'Logo del auspiciador', 'img'], ['icon', 'Ícono si no hay logo (emoji)', 'text'], ['name', 'Nombre (Enter = 2ª línea)', 'area'], ['slogan', 'Lema', 'text'], ['info', 'Dirección / info', 'text'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text'], ['col', 'Color del nombre', 'color'], ['icol', 'Color del círculo del ícono', 'color'], ['card', 'Color de la tarjeta', 'color']] },
-  avA:   { name: 'Aviso pantalla completa', f: [['brand', 'Negocio', 'text'], ['img', 'Foto del producto', 'img'], ['icon', 'Ícono si no hay foto (emoji)', 'text'], ['head', 'Título (Enter = 2ª línea)', 'area'], ['desc', 'Descripción', 'text'], ['pTop', 'Texto sobre el precio', 'text'], ['price', 'Precio u oferta', 'text'], ['pBot', 'Texto bajo el precio', 'text'], ['phone', 'Teléfono', 'text'], ['addr', 'Dirección', 'text'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text'], ['circ', 'Color del círculo', 'color'], ['tag', 'Color del sello', 'color'], ['bar', 'Color de la barra inferior', 'color']] },
-  avB:   { name: 'Aviso marco en L', f: [['logo', 'Logo', 'img'], ['icon', 'Ícono si no hay logo (emoji)', 'text'], ['name', 'Nombre (Enter = 2ª línea)', 'area'], ['slogan', 'Lema', 'text'], ['offers', 'Ofertas que rotan · una por línea: texto | destacado | texto chico', 'area'], ['ticker', 'Cinta inferior (separa con ·)', 'text'], ['contact', 'Contacto', 'text'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text'], ['col', 'Color del marco', 'color'], ['col2', 'Color del marco (degradado)', 'color']] },
-  avC:   { name: 'Muro de auspiciadores', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['items', 'Auspiciadores (hasta 9)', 'list', [['img', 'Logo', 'img'], ['icon', 'Ícono (emoji)', 'text'], ['name', 'Nombre', 'text'], ['cat', 'Rubro', 'text'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text']], 9]] },
-  promo: { name: 'Autopromoción', f: [['q1', 'Pregunta', 'text'], ['q2', 'Pregunta (destacado)', 'text'], ['items', 'Lista (una por línea)', 'area'], ['media', 'Pantalla inclinada', 'sel', [['draw', '🏟️ Dibujo: cancha con el marcador'], ['video', '🎬 Video: 2 repeticiones en secuencia y bucle'], ['photo', '🖼️ Foto: la que subas abajo']]], ['img', 'Foto (para la opción Foto)', 'img'], ['ig', 'Instagram', 'text'], ['wa', 'WhatsApp', 'text']] },
-  tor:   { name: 'Próximos partidos', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['items', 'Partidos (hasta 4)', 'list', [['date', 'Fecha', 'text'], ['time', 'Hora', 'text'], ['home', 'Local', 'text'], ['away', 'Visita', 'text']], 4], ['msg', 'Mensaje final', 'text']] },
-  vArfa: { name: 'Video ARFA SUB 17', sync: 'Video a pantalla completa, sin sonido. Dura lo que dura el video.', f: [['clip', 'Versión', 'sel', [['arfa-verde', '🟢 Verde']]]] },
-  vPva:  { name: 'Video PVA SPORT', sync: 'Video a pantalla completa, sin sonido. Dura lo que dura el video.', f: [['clip', 'Versión', 'sel', [['pva-negro', '⚫ Negro'], ['pva-rojo', '🔴 Rojo vino'], ['pva-azul', '🔵 Azul'], ['pva-negro-v2', '⚫ Negro · versión 2']]]] },
-  vUser: { name: 'Video de la Biblioteca', sync: 'Un video que subiste en la pestaña Biblioteca. Pantalla completa, sin sonido. Dura lo que dura el video.', f: [['clip', 'Video', 'sel', [['', '— Aún no hay videos en la Biblioteca —']]]] },
-  close: { name: 'Cortina de salida', sync: 'Los escudos son los de los equipos del marcador.', f: [['small', 'Texto pequeño', 'text'], ['title', 'Título', 'text'], ['secs', 'Segundos de cuenta regresiva', 'num']] }
-};
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const TND_BASE: Record<string, { dur: number; [k: string]: any }> = {
-  open:  { dur: 6, title: 'ENTRETIEMPO', sub: 'FINAL REGIONAL DE SELECCIONES · SUB 17', logo: '', logo2: '', c1: '#F9DF19', c2: '#0E4F22' },
-  match: { dur: 10, comp: 'FINAL REGIONAL DE SELECCIONES SUB 17', phase: 'GRAN FINAL', venue: 'ESTADIO SAUSALITO', date: 'VIERNES 5 DE DICIEMBRE', time: '15:00 HRS' },
-  path:  { dur: 12, title: 'CAMINO A LA FINAL' },
-  xi:    { dur: 12, team: '1', title: 'FORMACIÓN TITULAR' },
-  refs:  { dur: 10, title: 'ÁRBITROS Y CUERPOS TÉCNICOS', ref: 'NOMBRE APELLIDO', a1: 'NOMBRE APELLIDO', a2: 'NOMBRE APELLIDO', fourth: 'NOMBRE APELLIDO' },
-  count: { dur: 300, mins: 5, title: 'EL PARTIDO COMIENZA EN', sub: 'FINAL REGIONAL DE SELECCIONES · SUB 17' },
-  kickoff: { dur: 6, title: '¡COMIENZA LA FINAL!', sub: 'SUB 17 · 2026' },
-  fulltime: { dur: 8, title: 'FINAL DEL PARTIDO', sub: 'FINAL REGIONAL DE SELECCIONES · SUB 17' },
-  mvp:   { dur: 10, title: 'FIGURA DEL PARTIDO', team: '1', num: '10', player: 'NOMBRE DEL JUGADOR', note: '', photo: '' },
-  champ: { dur: 12, team: 'auto', info: 'full' },
-  credits: { dur: 14, speed: 'lenta', title: 'EQUIPO DE TRANSMISIÓN', lines: 'PRODUCCIÓN | PVA SPORT\nRELATO | NOMBRE APELLIDO\nCOMENTARIOS | NOMBRE APELLIDO\nCÁMARAS | NOMBRE APELLIDO\nREPETICIONES | NOMBRE APELLIDO\nGRÁFICOS | PVA SPORT', logo: 'logos/pva.png' },
-  bye:   { dur: 10, title: '¡GRACIAS POR ACOMPAÑARNOS!', sub: 'NOS VEMOS EN LA PRÓXIMA TRANSMISIÓN', logo: 'logos/pva.png', ig: '@pvasport', wa: '+56 9 3872 1239' },
-  res:   { dur: 10, head: 'RESUMEN · PRIMER TIEMPO', gl: 'GOLES', cl: 'TARJETAS' },
-  pres:  { dur: 8, lead: 'ESTE PARTIDO ES PRESENTADO POR', logo: '', icon: '⚽', name: 'DEPORTES\nEL GOLAZO', slogan: 'TODO PARA TU EQUIPO', info: '📍 Av. Ejemplo 123, Viña del Mar · Camisetas, balones y calzado', ig: '@deporteselgolazo', wa: '+56 9 1111 2222', col: '#C62828', icol: '#E53935', card: '#FFFFFF' },
-  avA:   { dur: 12, brand: 'SANGUCHERÍA LA ESQUINA', img: '', icon: '🥪', head: 'COMBO\nENTRETIEMPO', desc: 'Churrasco italiano + bebida 500 cc', pTop: 'SOLO', price: '$3.990', pBot: 'HOY', phone: '📲 +56 9 1234 5678', addr: '📍 Calle Ejemplo 456', ig: '@laesquina', wa: '', circ: '#F0A23A', tag: '#E53935', bar: '#F9DF19' },
-  avB:   { dur: 14, logo: '', icon: '🔧', name: 'FERRETERÍA\nEL TORNILLO', slogan: 'DESDE 1998', offers: 'TALADROS | -20%\nPINTURAS | 2x1\nDESPACHO | GRATIS | en tu comuna', ticker: 'HERRAMIENTAS · PINTURAS · GASFITERÍA · ELECTRICIDAD · MATERIALES DE CONSTRUCCIÓN · ABIERTO DOMINGO', contact: '📍 Calle Ejemplo 789', ig: '@eltornillo', wa: '+56 9 8765 4321', col: '#123F8A', col2: '#0B2557' },
-  avC:   { dur: 10, small: 'GRACIAS A', title: 'AUSPICIAN ESTA TRANSMISIÓN', items: [
-    { img: '', icon: '⚽', name: 'DEPORTES EL GOLAZO', cat: 'ARTÍCULOS DEPORTIVOS', ig: '@elgolazo' }, { img: '', icon: '🥪', name: 'SANGUCHERÍA LA ESQUINA', cat: 'COMIDA RÁPIDA', wa: '+56 9 1234 5678' }, { img: '', icon: '🔧', name: 'FERRETERÍA EL TORNILLO', cat: 'HERRAMIENTAS' },
-    { img: '', icon: '🚗', name: 'TALLER DON LUCHO', cat: 'MECÁNICA' }, { img: '', icon: '🥖', name: 'PANADERÍA TRIGO DE ORO', cat: 'PAN AMASADO' }, { img: '', icon: '💊', name: 'FARMACIA DEL BARRIO', cat: 'SALUD' }] },
-  promo: { dur: 12, media: 'video', q1: '¿QUIERES TU PARTIDO', q2: 'TRANSMITIDO ASÍ?', items: 'Marcador y estadísticas en vivo\nRepeticiones de goles\nGráficos 3D, hologramas y celebraciones\nEn vivo por Instagram, YouTube o Facebook', img: '', ig: '@tu_cuenta', wa: '+56 9 XXXX XXXX' },
-  tor:   { dur: 10, small: 'NO TE LO PIERDAS', title: 'PRÓXIMOS PARTIDOS', items: [
-    { date: 'SÁB 12 DIC', time: '16:00 hrs', home: 'VILLA ALEMANA', away: 'LIMACHE' }, { date: 'DOM 13 DIC', time: '11:00 hrs', home: 'CONCÓN', away: 'QUILPUÉ' }, { date: 'DOM 13 DIC', time: '17:30 hrs', home: 'VIÑA DEL MAR', away: 'VALPARAÍSO' }], msg: '📺 Transmisiones en vivo por nuestro Instagram · ¡Gracias por acompañarnos!' },
-  vArfa: { dur: 5, clip: 'arfa-verde' },
-  vPva:  { dur: 5, clip: 'pva-negro' },
-  vUser: { dur: 5, clip: '' },
-  close: { dur: 11, small: 'VOLVEMOS A LA CANCHA', title: 'COMIENZA EL SEGUNDO TIEMPO', secs: 10 }
-};
-const TND_block = (type: string, over?: Partial<BloqueTanda>): BloqueTanda => Object.assign({ id: TND_id(), type, on: true, label: '' }, JSON.parse(JSON.stringify(TND_BASE[type])), over || {});
+const TND_block = (type: string, over?: Partial<BloqueTanda>): BloqueTanda => Object.assign({ id: TND_id(), type, on: true, label: '' }, JSON.parse(JSON.stringify(TND_def(type).base)), over || {});
 // Tres perfiles de tanda: Comienzo (antes del partido), Entretiempo y Final (después del partido)
 const TND_PROFS: readonly [PerfilTanda, string, string][] = [['ini', 'Comienzo', '🟢'], ['ent', 'Entretiempo', '⏸️'], ['fin', 'Final', '🏁']];
 const TND_PNAME = Object.fromEntries(TND_PROFS.map(([k, n]) => [k, n])) as Record<PerfilTanda, string>;
@@ -106,7 +48,7 @@ function TND_fix(T: Tanda | null | undefined): Tanda {
   const seen = new Set();
   for (const [k] of TND_PROFS) {
     const P = T.profiles[k] = Object.assign({ stripT: def[k].stripT }, T.profiles[k] || def[k]);
-    P.blocks = (Array.isArray(P.blocks) ? P.blocks : def[k].blocks).filter(b => b && TND_TYPES[b.type]).map(b => Object.assign({ id: TND_id(), on: true, label: '' }, JSON.parse(JSON.stringify(TND_BASE[b.type])), b));
+    P.blocks = (Array.isArray(P.blocks) ? P.blocks : def[k].blocks).filter(b => b && TND_def(b.type)).map(b => Object.assign({ id: TND_id(), on: true, label: '' }, JSON.parse(JSON.stringify(TND_def(b.type).base)), b));
     P.blocks.forEach(b => { if (seen.has(b.id)) b.id = TND_id(); seen.add(b.id); });
     P.blocks.forEach(b => { if (b.type === 'vArfa' && !TND_CLIPS[b.clip]) b.clip = 'arfa-verde'; });   // versión retirada (ARFA Azul) → Verde
   }
@@ -121,17 +63,13 @@ const TND_TPL: readonly { type: string; ic: string; desc: string; b: Partial<Blo
 ];
 // Videos propios (1080p, sin audio, optimizados para web): duración de cada uno en segundos
 const TND_CLIPS: Record<string, number> = { 'arfa-verde': 5, 'pva-negro': 5, 'pva-rojo': 5, 'pva-azul': 5, 'pva-negro-v2': 5 };
-const TND_VTYPES: readonly string[] = ['vArfa', 'vPva', 'vUser'];
 /** Videos de la Biblioteca: 'u_<id>' → ruta en el repositorio (videos/usuario/…). Los registra BibliotecaRecursos.sincronizarVideos. */
 const TND_UCLIPS: Record<string, Url> = {};
-const TND_clipSrc = (b: BloqueTanda): Url => b.type === 'vUser' ? (TND_UCLIPS[b.clip] || '') : 'videos/clips/' + (TND_CLIPS[b.clip] ? b.clip : TND_BASE[b.type].clip) + '.mp4';
-const TND_OTHER: readonly string[] = ['open', 'match', 'path', 'xi', 'refs', 'count', 'kickoff', 'res', 'promo', 'tor', 'close', 'fulltime', 'mvp', 'champ', 'credits', 'bye'];
+const TND_clipSrc = (b: BloqueTanda): Url => b.type === 'vUser' ? (TND_UCLIPS[b.clip] || '') : 'videos/clips/' + (TND_CLIPS[b.clip] ? b.clip : TND_def(b.type).base.clip) + '.mp4';
 // Videos de la autopromoción (720p, sin audio): se reproducen uno tras otro, en bucle
 const TND_VIDEOS: readonly Url[] = ['videos/promo1.mp4', 'videos/promo2.mp4'];
 
 const TND_media = (b: BloqueTanda): string => b.media || (b.img ? 'photo' : 'draw');
-const TND_OIC: Record<string, string> = { vArfa: '🎞️', vPva: '🎞️', vUser: '📚', open: '🎬', res: '📊', promo: '📣', tor: '📅', close: '⏱️', match: '🆚', path: '🛤️', xi: '📋', refs: '🧑‍⚖️', count: '⏳', kickoff: '💥', fulltime: '🏁', mvp: '⭐', champ: '🏆', credits: '🎞️', bye: '👋' };
-const TND_NOSTRIP: readonly string[] = ['vArfa', 'vPva', 'vUser', 'open', 'close', 'avA', 'avB', 'res', 'count', 'kickoff', 'fulltime', 'champ', 'bye', 'mvp'];
 
 // ── Datos del partido (siempre del marcador global) ──
 interface DatosEquipoTanda { name: string; abbr: string; logo: Url; score: number; yellow: number; red: number; goals: string[]; kit: string; pens: number; hasPens: boolean }
@@ -158,17 +96,8 @@ const TND_KIT: Record<string, [Color, Color, Color]> = { qui: ['#2F62D0', '#F2DA
 const TND_dt = (t: Partial<Equipo>): string => { const st = ((t.holo || {}) as Partial<Holograma>).staff || []; const d = st.find(x => /DIRECTOR/.test(x.role || '')) || st.find(x => /TÉCNICO|ENTRENADOR/.test(x.role || '')); return d ? d.name : ''; };
 // Firma de lo que cada bloque toma del marcador (para redibujar solo si cambia)
 function TND_sig(b: BloqueTanda, S: Estado | null, L?: Logos | null): string {
-  if (!S) return '';
-  const m = TND_match(S, L);
-  if (b.type === 'res') return JSON.stringify(m);
-  if (b.type === 'close') return m[0].logo + '|' + m[1].logo;
-  if (b.type === 'open') return b.logo ? '' : (S ? leagueLogo(S, L) : '');
-  if (b.type === 'promo') return TND_media(b) === 'draw' ? m.map(x => x.abbr + x.score).join('|') + (S && leagueLogo(S, L) ? 'L' : '') : '';
-  if (['match', 'kickoff', 'count', 'fulltime', 'mvp', 'champ'].includes(b.type)) return JSON.stringify(m) + (b.type === 'champ' ? TND_winner(S) : '');
-  if (b.type === 'path') return JSON.stringify([m[0].name, m[0].logo, m[1].name, m[1].logo, (S.team1.holo || {}).path, (S.team2.holo || {}).path]);
-  if (b.type === 'xi') { const t = S[b.team === '2' ? 'team2' : 'team1']; return JSON.stringify([t.name, t.formation, t.xi, (t.holo || {}).staff, m.map(x => x.logo)]); }
-  if (b.type === 'refs') return JSON.stringify([m.map(x => x.name + x.logo), TND_dt(S.team1), TND_dt(S.team2)]);
-  return '';
+  const f = S && TND_def(b.type).firma;
+  return f ? f(b, S, TND_match(S, L), L) : '';
 }
 
 // ── Secuencia: qué bloque corresponde en un instante (igual en todos los equipos conectados) ──
@@ -181,7 +110,7 @@ function TND_roll(b: BloqueTanda) {
   const secs = Math.round(dist / (TND_RSPD[b.speed] || TND_RSPD.lenta) * 10) / 10;
   return { dist, secs, need: Math.ceil(secs) + 1 };
 }
-const TND_secs = (b: BloqueTanda): number => b.type === 'credits' ? Math.max(Math.round(+(b.dur as number) || 8), TND_roll(b).need) : TND_VTYPES.includes(b.type) ? (TND_CLIPS[b.clip] || TND_CLIPS[TND_BASE[b.type].clip] || 5) : b.type === 'close' ? Math.max(1, Math.round(+b.secs || 10)) : b.type === 'count' ? Math.max(1, Math.round(+b.mins || 5)) * 60 : Math.max(2, Math.round(+(b.dur as number) || 8));
+const TND_secs = (b: BloqueTanda): number => { const f = TND_def(b.type).segs; return f ? f(b) : Math.max(2, Math.round(+(b.dur as number) || 8)); };
 const TND_segDur = (b: BloqueTanda): number => TND_secs(b) * 1000;
 interface PasoTanda { idx: number; ended?: boolean; start?: number; key?: string; prog?: number; elapsed?: number; total?: number }
 /** Qué bloque corresponde en el instante now (ctl = S.tanda). */
@@ -218,12 +147,8 @@ function TND_total(T: Tanda) {
   (T.blocks || []).forEach(b => { if (!b.on) return; n++; if (b.type === 'close') close += TND_secs(b); else if (b.type === 'count') count += TND_secs(b); else blocks += TND_secs(b); });
   return { blocks, close, count, total: blocks + close + count, n };
 }
-// Más tiempo para autopromoción, presentado por y muro de auspiciadores
-const TND_PRIO: Record<string, number> = { promo: 1.6, pres: 1.6, avC: 1.6 };
-// Mínimo por tipo para que la animación de cada bloque alcance a verse completa
-const TND_MIN: Record<string, number> = { open: 5, res: 6, pres: 6, avA: 7, avB: 9, avC: 7, promo: 7, tor: 6, match: 6, path: 7, xi: 8, refs: 6, kickoff: 4, fulltime: 5, mvp: 6, champ: 8, credits: 8, bye: 5 };
-const TND_minOf = (b: BloqueTanda): number => b.type === 'credits' ? Math.max(TND_MIN.credits, TND_roll(b).need) : (TND_MIN[b.type] || 5);
-const TND_weight = (b: BloqueTanda): number => TND_BASE[b.type].dur * (TND_PRIO[b.type] || 1);
+const TND_minOf = (b: BloqueTanda): number => { const n = TND_def(b.type).min || 5; return b.type === 'credits' ? Math.max(n, TND_roll(b).need) : n; };
+const TND_weight = (b: BloqueTanda): number => TND_def(b.type).base.dur * (TND_def(b.type).prio || 1);
 // Reparte "total" segundos entre los bloques incluidos (sin la cortina de salida y sin los que tienen candado 🔒).
 // Proporcional a un peso fijo por tipo (no se acumula al repetir), respeta mínimos y suma exacto.
 // Devuelve { ok, durs: {id: seg}, min, msg }
@@ -252,7 +177,7 @@ function TND_distribute(T: Tanda, total: number): { ok: boolean; durs?: Record<s
   ids.forEach(id => { floor[id] = Math.floor(out[id] + 1e-9); sum += floor[id]; });
   let rest = total - fixed - sum;
   const byId: Record<string, BloqueTanda> = Object.fromEntries(TB.map(b => [b.id, b]));
-  ids.sort((a, b) => (out[b] - floor[b]) - (out[a] - floor[a]) || (TND_PRIO[byId[b].type] || 1) - (TND_PRIO[byId[a].type] || 1));
+  ids.sort((a, b) => (out[b] - floor[b]) - (out[a] - floor[a]) || (TND_def(byId[b].type).prio || 1) - (TND_def(byId[a].type).prio || 1));
   for (let k = 0; rest > 0; k = (k + 1) % ids.length) { floor[ids[k]]++; rest--; }
   return { ok: true, durs: floor };
 }

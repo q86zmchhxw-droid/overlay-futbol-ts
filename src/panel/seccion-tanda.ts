@@ -6,7 +6,7 @@
 let TT: Tanda | null = null, tdPubT = 0, tdWarn = false;
 /** Perfil que se está viendo en el panel (lo elige la sección Tanda; queda guardado en este dispositivo). */
 const tdProfActual = (): PerfilTanda => (['ini', 'ent', 'fin'].includes(UI.tdProf) ? UI.tdProf : 'ent');
-const tdName = (b: BloqueTanda) => b.label || TND_TYPES[b.type].name;
+const tdName = (b: BloqueTanda) => b.label || TND_def(b.type).name;
 function tdOnRemote(t: Tanda) { TT = TND_useProf(TND_fix(t), tdProfActual()); tdPaintAll(); }
 /** Avisa a la sección Tanda (Svelte) que el contenido cambió. */
 function tdPaintAll() { PVA_UI.avisarTanda(); }

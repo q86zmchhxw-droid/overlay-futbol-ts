@@ -37,7 +37,7 @@ class Paletas {
     put(T.g.main, p.main); put(T.g.dark, p.dark); put(T.g.acc, p.accent);
     T.g.main = p.main; T.g.dark = p.dark; T.g.acc = p.accent;
     const fix = (b: BloqueTanda) => {
-      for (const f of (TND_TYPES[b.type] || { f: [] }).f) {
+      for (const f of (TND_def(b.type) || { f: [] }).f) {
         const v = b[f[0]];
         if (f[2] === 'color' && v && map[String(v).toLowerCase()]) b[f[0]] = map[String(v).toLowerCase()];
       }
