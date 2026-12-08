@@ -51,9 +51,9 @@ async def main():
         # ---- biblioteca de asociaciones y torneos ----
         await cp.set_input_files('#bibLogoTorUp', os.path.join(RAIZ, 'logos', 'aflp.png')); await W(1500)
         ok('Biblioteca de asociaciones: sube un logo (aparte de la de equipos)', await cp.evaluate('__L().tor.length') == 1 and await cp.evaluate('__L().eq.length') == 1)
-        await cp.click('[data-bibuse="0|league"]'); await W(1200)
+        await cp.eval_on_selector('[data-ptliga="0"]', "(e,v)=>{e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))}", await cp.evaluate('__L().tor[0].id')); await W(1200)
         t1 = await cp.evaluate('__L().tor[0].src')
-        ok('"Usar en el partido" pone ese logo de torneo en OBS', await ov.get_attribute('#bug .league img', 'src') == t1 and 'on' in (await cp.get_attribute('#lgGal .lg:nth-child(4)', 'class')))
+        ok('Partidos: el logo de torneo elegido en el partido activo llega a OBS', await ov.get_attribute('#bug .league img', 'src') == t1 and 'on' in (await cp.get_attribute('#lgGal .lg:nth-child(4)', 'class')))
         await cp.set_input_files('[data-bibrep="0"] >> nth=1', os.path.join(RAIZ, 'logos', 'arfa.png')); await W(1500)
         t2 = await cp.evaluate('__L().tor[0].src')
         ok('Cambiar la imagen del torneo en la biblioteca la cambia en OBS', t2 != t1 and await ov.get_attribute('#bug .league img', 'src') == t2)
@@ -81,15 +81,15 @@ async def main():
         g = await grupos(); vals = [v for _, vs in g for v in vs]; tor0 = await cp.evaluate('__L().tor[0].id')
         ok('Logo de equipo: ofrece las asociaciones que también son equipo (Quillota, AFLP y las propias), nunca ARFA', 'logos/quillota.png' in vals and 'logos/aflp.png' in vals and tor0 in vals and 'logos/arfa.png' not in vals and 'Incluidos' not in [l for l, _ in g], g)
         ok('Biblioteca de equipos: ya no muestra los logos incluidos (son asociaciones)', await cp.locator('#bibLogos .it.pre').count() == 0)
-        ok('Biblioteca de asociaciones: ARFA solo como torneo; Quillota y AFLP también como Local / Visita',
-           await cp.locator('#bibLogosTor [data-bibuse="p2|1"]').count() == 0 and await cp.locator('#bibLogosTor [data-bibuse="p2|league"]').count() == 1 and await cp.locator('#bibLogosTor [data-bibuse="p0|1"]').count() == 1 and 'solo campeonato' in await cp.inner_text('#bibLogosTor'))
+        ok('Bibliotecas: sin botones Local / Visita / Torneo (se eligen en Pre-partido → Partidos); ARFA marcada solo campeonato',
+           await cp.locator('[data-bibuse]').count() == 0 and 'solo campeonato' in await cp.inner_text('#bibLogosTor'))
         await cp.set_input_files('#bibLogoUp', os.path.join(RAIZ, 'logos', 'quillota.png')); await W(1500)
         ok('Un logo de equipo nunca sirve como logo del torneo', await cp.evaluate("logoDelTorneo({leagueLogoId: __L().eq[0].id}, __L()).modo === 'omision'") and await cp.evaluate("__L().eq[0].src") not in await cp.eval_on_selector_all('#lgGal .lg img', 'es=>es.map(e=>e.getAttribute("src"))'))
-        await cp.click('#bibLogosTor [data-bibuse="0|2"]'); await W(1200)
-        ok('Asociación propia como logo de la visita (Local / Visita en la biblioteca de asociaciones)', await cp.evaluate('__S().team2.logoId') == tor0 and (await bug())[2] == await cp.evaluate('__L().tor[0].src'))
+        await cp.select_option('[data-logo="team2"]', tor0); await W(1200)
+        ok('Asociación propia como logo de la visita (desde Equipos)', await cp.evaluate('__S().team2.logoId') == tor0 and (await bug())[2] == await cp.evaluate('__L().tor[0].src'))
         await cp.check('#bibLogosTor [data-bibsolo="0"]'); await W(1200)
         g = await grupos(); vals = [v for _, vs in g for v in vs]
-        ok('"Solo campeonato": deja de ofrecerse para equipos y el equipo que la usaba vuelve a la herencia', await cp.evaluate("__L().tor[0].solo") == 'torneo' and tor0 not in vals and await cp.evaluate('__S().team2.logoId || ""') == '' and ret('lg01', '/logostor')['items'][0].get('solo') == 'torneo' and await cp.locator('#bibLogosTor [data-bibuse="0|1"]').count() == 0)
+        ok('"Solo campeonato": deja de ofrecerse para equipos y el equipo que la usaba vuelve a la herencia', await cp.evaluate("__L().tor[0].solo") == 'torneo' and tor0 not in vals and await cp.evaluate('__S().team2.logoId || ""') == '' and ret('lg01', '/logostor')['items'][0].get('solo') == 'torneo')
         await cp.uncheck('#bibLogosTor [data-bibsolo="0"]'); await W(800)
         ok('Quitar "Solo campeonato" la vuelve a ofrecer para equipos', 'solo' not in ret('lg01', '/logostor')['items'][0] and tor0 in [v for _, vs in await grupos() for v in vs])
 

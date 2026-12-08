@@ -2,7 +2,7 @@
 // Constantes: valores que nunca cambian mientras corre la aplicación.
 // =====================================================================================
 
-const STATE_VERSION = '20261208-14';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261208-15';   // debe coincidir con ?v= en control.html y overlay.html
 
 // ---- Servidores MQTT ----
 // Públicos (gratis, abiertos: cualquiera puede escuchar) y uno privado (EMQX Serverless, con usuario y clave).
@@ -68,6 +68,7 @@ const DEFAULT_STATE: Estado = {
   champSub: 'SUB 17 · 2026',
   added: 0,
   period: '1T',
+  partidos: [], partidoActivo: '',   // withDefaults crea el primero con los datos actuales
   colors: { main: '#0E4F22', dark: '#082812', accent: '#F9DF19' },
   palette: 'ARFA', palettes: [],   // paleta activa y paletas guardadas por el usuario ({ n, main, dark, accent })
   sys: { purge: 0 },               // orden "borrar archivos guardados en OBS" (marca de tiempo)

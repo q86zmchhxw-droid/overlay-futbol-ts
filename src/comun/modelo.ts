@@ -267,7 +267,87 @@ function migrarLogos(S: Estado, L: Logos): boolean {
 function withDefaults(s?: Partial<Estado> | null): Estado {
   const o = deepMerge(structuredClone(DEFAULT_STATE), s || {});
   ensureXI(o.team1); ensureXI(o.team2);
+  // partidos: las salas anteriores pasan a tener un "Partido 1" con sus datos actuales
+  o.partidos = (Array.isArray(o.partidos) ? o.partidos : []).filter(p => p && typeof p.id === 'string').map(p => Object.assign(nuevoPartido(p.id), p));
+  if (!o.partidos.length) o.partidos.push(nuevoPartido());
+  if (!o.partidos.some(p => p.id === o.partidoActivo)) o.partidoActivo = o.partidos[0].id;
+  for (const p of o.partidos) {
+    if (p.id === o.partidoActivo) delete p.datos;
+    else { p.datos = p.datos ? Object.assign(datosNuevos(), p.datos) : datosNuevos(); ensureXI(p.datos.team1); ensureXI(p.datos.team2); }
+  }
   return o;
+}
+
+// ---- partidos de la jornada ----
+const CLAVES_PARTIDO: readonly ClavePartido[] = ['team1', 'team2', 'leagueLogoId', 'subtitle', 'introTitle', 'introSub', 'resultTitle', 'halfTitle',
+  'stadium', 'champTitle', 'champSub', 'added', 'period', 'clock', 'pens'];
+const MINUTOS_TIEMPO: readonly number[] = [10, 15, 20, 25, 30, 35, 40, 45];
+const MINUTOS_EXTRA: readonly number[] = [10, 12, 15];
+function datosNuevos(): DatosPartido {
+  const d = {} as Record<string, unknown>;
+  for (const k of CLAVES_PARTIDO) d[k] = structuredClone(DEFAULT_STATE[k]);
+  return d as unknown as DatosPartido;
+}
+function nuevoPartido(id?: string): Partido {
+  return { id: id || 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), min: 45, et: false, etMin: 15, pen: true };   // penales activos por omisión: así las salas anteriores no pierden la sección
+}
+/** El partido activo (siempre existe después de withDefaults). */
+function partidoActivo(S: Pick<Estado, 'partidos' | 'partidoActivo'>): Partido {
+  return (S.partidos || []).find(p => p.id === S.partidoActivo) || (S.partidos && S.partidos[0]) || nuevoPartido('p1');
+}
+/** Datos de un partido: los del estado si es el activo; si no, su copia guardada. */
+function datosDe(S: Estado, id: string): DatosPartido | null {
+  if (id === S.partidoActivo) return S;
+  const p = S.partidos.find(x => x.id === id);
+  return p ? (p.datos || (p.datos = datosNuevos())) : null;
+}
+/** Activa otro partido: guarda lo del actual en su copia y pone en el estado lo del elegido. */
+function activarPartido(S: Estado, id: string): boolean {
+  const act = partidoActivo(S), dest = S.partidos.find(p => p.id === id);
+  if (!dest || dest.id === act.id) return false;
+  const copia = {} as Record<string, unknown>, d = (dest.datos || datosNuevos()) as unknown as Record<string, unknown>;
+  for (const k of CLAVES_PARTIDO) { copia[k] = structuredClone(S[k]); (S as unknown as Record<string, unknown>)[k] = structuredClone(d[k] ?? DEFAULT_STATE[k]); }
+  act.datos = copia as unknown as DatosPartido; delete dest.datos;
+  ensureXI(S.team1); ensureXI(S.team2);
+  S.partidoActivo = dest.id;
+  return true;
+}
+/** Nombre corto de un partido para listas: "LOCAL vs VISITA". */
+function nombrePartido(d: DatosPartido): string { return (d.team1.name || 'Local') + ' vs ' + (d.team2.name || 'Visita'); }
+
+// ---- periodos y reloj del partido ----
+/** Periodos del partido activo, en orden. ET = Entretiempo (también entre el 2T y el Extra Tiempo, y entre los dos Extra Tiempos). */
+function periodosDe(S: Estado): [string, string][] {
+  const p = partidoActivo(S), r: [string, string][] = [['1T', '1T'], ['ET', 'Entretiempo'], ['2T', '2T']];
+  if (p.et) r.push(['TE1', 'Extra Tiempo 1'], ['TE2', 'Extra Tiempo 2']);
+  if (p.pen) r.push(['PEN', 'Penales']);
+  r.push(['FINAL', 'Final']);
+  return r;
+}
+/** Tiempo que se juega en un periodo: desde qué minuto y cuánto dura. null en Entretiempo, Penales y Final. */
+function tramo(S: Estado, per: string = S.period): { ini: number; dur: number } | null {
+  const p = partidoActivo(S), m = p.min, e = p.etMin;
+  return per === '1T' ? { ini: 0, dur: m } : per === '2T' ? { ini: m, dur: m } : per === 'TE1' ? { ini: 2 * m, dur: e } : per === 'TE2' ? { ini: 2 * m + e, dur: e } : null;
+}
+/** Lo que muestra el reloj: al terminar el tiempo se congela y, si nadie puso el descuento a mano, corre "+mm:ss". */
+function relojVisible(S: Estado): { txt: string; desc: string } {
+  const ms = clockMs(S.clock), t = tramo(S);
+  if (!t || ms <= (t.ini + t.dur) * 60000) return { txt: fmtClock(ms), desc: '' };
+  const fin = (t.ini + t.dur) * 60000;
+  return { txt: fmtClock(fin), desc: S.added > 0 ? '' : '+' + fmtClock(ms - fin) };
+}
+/** Minuto de juego para un gol: "23", o "45+2" en el descuento. */
+function minutoDeJuego(S: Estado): string {
+  const ms = clockMs(S.clock), t = tramo(S);
+  if (t && ms > (t.ini + t.dur) * 60000) return (t.ini + t.dur) + '+' + Math.max(1, Math.ceil((ms - (t.ini + t.dur) * 60000) / 60000));
+  return String(Math.max(1, Math.floor(ms / 60000)));
+}
+/** Cambia de periodo: los tiempos que se juegan dejan el reloj detenido en su inicio; las pausas lo detienen al final del tiempo. */
+function ponerPeriodo(S: Estado, per: string, ahora: number): void {
+  const antes = tramo(S), t = tramo(S, per), ms = clockMs(S.clock);
+  S.period = per; S.added = 0;
+  if (t) S.clock = { running: false, startedAt: ahora, baseMs: t.ini * 60000 };
+  else S.clock = { running: false, startedAt: ahora, baseMs: antes ? Math.min(ms, (antes.ini + antes.dur) * 60000) : ms };
 }
 
 // ---- reloj ----

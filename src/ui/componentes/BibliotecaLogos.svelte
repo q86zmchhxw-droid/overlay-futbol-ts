@@ -13,23 +13,12 @@
     cadaSegundo(); void S;
     return seguir(c => {
       const enUso = (x: LogoBib) => usoTxt(BibliotecaRecursos.usosDeLogo(x.src, c.S, c.L, c.TT));
-      const actual = { 1: logoDeEquipo(c.S, c.L, 1).logo.id, 2: logoDeEquipo(c.S, c.L, 2).logo.id, league: logoDelTorneo(c.S, c.L).logo.id };
-      return { propios: lista(c.L).map(x => ({ x, uso: enUso(x) })), incluidos: tipo === 'tor' ? LOGOS_INCLUIDOS.map(x => ({ x, uso: enUso(x) })) : [], actual };   // los incluidos son asociaciones
-    }) ?? { propios: [], incluidos: [], actual: { 1: '', 2: '', league: '' } };
+      return { propios: lista(c.L).map(x => ({ x, uso: enUso(x) })), incluidos: tipo === 'tor' ? LOGOS_INCLUIDOS.map(x => ({ x, uso: enUso(x) })) : [] };   // los incluidos son asociaciones
+    }) ?? { propios: [], incluidos: [] };
   });
   $effect(() => { if (!S) return; const e = document.getElementById(tipo === 'eq' ? 'sum-biblogos' : 'sum-biblogostor'); if (e) e.textContent = vista.propios.length + ' logos'; });
 
   const publicar = (c: ContextoPanel) => (tipo === 'eq' ? c.commitLogosEq() : c.commitLogosTor());
-  const BLOQUEADO = '🔒 Partido en curso: toca el candado para cambiar los logos en pantalla';
-  /** Usar como logo del local, de la visita o del torneo. */
-  function usar(x: LogoBib, d: '1' | '2' | 'league'): void {
-    const c = panel(); if (!c) return;
-    if (c.bloqueado()) { c.toast(BLOQUEADO); return; }
-    cambiar((S, c) => {
-      if (d === 'league') S.leagueLogoId = x.id; else (d === '1' ? S.team1 : S.team2).logoId = x.id;
-      c.toast(`${x.n}: ${d === 'league' ? 'logo del torneo' : d === '2' ? 'logo de la visita' : 'logo del local'}`, true);
-    });
-  }
   function renombrar(x: LogoBib, v: string): void { const c = panel(); if (!c) return; const y = lista(c.L).find(z => z.id === x.id); if (y && v.trim()) { y.n = v.trim().slice(0, 40); publicar(c); } }
   /** Asociación "solo campeonato": no se ofrece como logo de equipo (como ARFA). */
   function soloCampeonato(x: LogoBib, si: boolean): void {
@@ -84,16 +73,14 @@
     {#if tipo === 'tor' && propio}<label class="solo" title="Logo que representa solo un campeonato: no se ofrece para equipos"><input type="checkbox" data-bibsolo={i} checked={x.solo === 'torneo'} onchange={e => soloCampeonato(x, e.currentTarget.checked)}> Solo campeonato</label>{/if}
     <div class="us">{uso}</div>
     <div class="bt">
-      {#if tipo === 'eq' || x.solo !== 'torneo'}<button data-bibuse="{propio ? i : 'p' + i}|1" class={vista.actual[1] === x.id ? 'on' : ''} onclick={() => usar(x, '1')}>Local</button><button data-bibuse="{propio ? i : 'p' + i}|2" class={vista.actual[2] === x.id ? 'on' : ''} onclick={() => usar(x, '2')}>Visita</button>{/if}
-      {#if tipo === 'tor'}<button data-bibuse="{propio ? i : 'p' + i}|league" class={vista.actual.league === x.id ? 'on' : ''} onclick={() => usar(x, 'league')}>Torneo</button>{/if}
       {#if propio}<label class="mini filebtn" title="Cambiar la imagen (se actualiza donde se usa)">🔄<input type="file" accept="image/*" hidden data-bibrep={i} onchange={e => reemplazar(x, e)}></label><button data-biblogodel={i} class="warn" onclick={() => borrar(x)}>✕</button>{/if}
     </div></div>
 {/snippet}
 
 {#if tipo === 'eq'}
-  <div class="hint" style="margin-top:0">Escudos de los equipos (solo equipos: nunca sirven como logo del torneo). Cada equipo <b>hereda su logo de aquí</b>: si el nombre del logo es igual al del equipo se asigna solo, o lo eliges en Pre-partido → Equipos. Las asociaciones que también son equipo (como ANFA Quillota o AFLP) están en la biblioteca de asociaciones y también se pueden usar para un equipo. Si cambias la imagen (🔄), se actualiza en el marcador, la formación, el holograma, el campeón y la tanda.</div>
+  <div class="hint" style="margin-top:0">Escudos de los equipos (solo equipos: nunca sirven como logo del torneo). Cada equipo <b>hereda su logo de aquí</b>: si el nombre del logo es igual al del equipo se asigna solo, o lo eliges en Pre-partido → Partidos. Las asociaciones que también son equipo (como ANFA Quillota o AFLP) están en la biblioteca de asociaciones y también se pueden usar para un equipo. Si cambias la imagen (🔄), se actualiza en el marcador, la formación, el holograma, el campeón y la tanda.</div>
 {:else}
-  <div class="hint" style="margin-top:0">Logos de asociaciones, ligas y torneos. El partido <b>hereda el logo del torneo de aquí</b> (también lo eliges en Pre-partido → Textos). Una asociación también puede ser el logo de un equipo (Local / Visita), salvo las marcadas <b>Solo campeonato</b> (como ARFA). Si cambias la imagen (🔄), se actualiza en todas partes.</div>
+  <div class="hint" style="margin-top:0">Logos de asociaciones, ligas y torneos. El partido <b>hereda el logo del torneo de aquí</b> (lo eliges en cada partido: Pre-partido → Partidos). Una asociación también puede ser el logo de un equipo, salvo las marcadas <b>Solo campeonato</b> (como ARFA). Si cambias la imagen (🔄), se actualiza en todas partes.</div>
 {/if}
 {#if sinClasificar.length}
   <div class="bibclas"><b>Logos por clasificar</b><span class="hint" style="margin:0"> · vienen de la biblioteca anterior: indica si cada uno es de un equipo o de una asociación/torneo.</span>

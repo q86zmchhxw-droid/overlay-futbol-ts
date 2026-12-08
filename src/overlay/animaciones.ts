@@ -19,6 +19,15 @@ function playGoal(team: number) {
   clearTimeout(goalTimer); goalTimer = setTimeout(() => { g.classList.add('hidden'); g.classList.remove('play'); }, 5800);
 }
 function tick() {
-  if (S) { const v = fmtClock(clockMs(S!.clock)), c = $('clock'); if (c.textContent !== v) c.textContent = v; }   // solo cuando cambia el segundo
+  if (S) {
+    const r = relojVisible(S!), c = $('clock'); if (c.textContent !== r.txt) c.textContent = r.txt;   // solo cuando cambia el segundo
+    // descuento automático: el reloj quedó congelado al final del tiempo y el cuadro bajo el reloj muestra +mm:ss
+    // (si el operador puso el tiempo agregado a mano, ese cuadro es suyo: lo maneja vista-marcador)
+    if (!(S!.added > 0)) {
+      const ad = $('added');
+      if (r.desc) { if (ad.textContent !== r.desc) ad.textContent = r.desc; if (!descAuto) { descAuto = true; ad.classList.remove('hidden'); ad.classList.add('show'); } }
+      else if (descAuto) { descAuto = false; ad.classList.add('hidden'); ad.classList.remove('show'); }
+    } else descAuto = false;
+  }
   requestAnimationFrame(tick);
 }

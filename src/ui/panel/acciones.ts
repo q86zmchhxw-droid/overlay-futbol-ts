@@ -13,7 +13,7 @@ export function sumar(n: Lado, d: number): void { conDeshacer(`${d > 0 ? '+' : '
 export function gol(n: Lado): void {
   conDeshacer(`¡GOL! ${nom(n)}`, () => cambiar(S => {
     const t = equipo(S, n); t.score++; S.goal = { team: n, id: Date.now() };
-    (t.goals = t.goals || []).push({ min: String(Math.max(1, Math.floor(clockMs(S.clock) / 60000))), name: '' });
+    (t.goals = t.goals || []).push({ min: minutoDeJuego(S), name: '' });   // en el descuento: "45+2"
   }));
 }
 /** Tarjeta amarilla o roja (+1 lanza el aviso flotante en el overlay). */
@@ -80,8 +80,7 @@ export function musicaReproducirDetener(): void {
 export function musicaHablar(): void { cambiar(S => { const m = musicaDe(S); m.duck = !m.duck; }); }
 
 // ---- periodo y tiempo agregado ----
-export const PERIODOS = [['1T', '1T'], ['ET', 'Entretiempo'], ['2T', '2T'], ['FINAL', 'Final']] as const;
-/** Cambia el periodo que muestra el marcador (1T, ET, 2T, FINAL o un texto libre). */
-export function fijarPeriodo(p: string): void { conDeshacer('Periodo ' + p, () => cambiar(S => { if (S.period === p) return false; S.period = p; })); }
+/** Cambia de periodo (los del partido activo: periodosDe). Un tiempo que se juega deja el reloj listo en su inicio. */
+export function fijarPeriodo(p: string): void { conDeshacer('Periodo ' + p, () => cambiar((S, c) => { if (S.period === p) return false; ponerPeriodo(S, p, c.ahora()); })); }
 /** Minutos agregados (cuadro bajo el reloj); 0 = quitar. */
 export function tiempoAgregado(m: number): void { conDeshacer(m ? `Tiempo agregado +${m}` : 'Tiempo agregado quitado', () => cambiar(S => { const v = Math.max(0, Math.min(30, Math.round(m))); if (S.added === v) return false; S.added = v; })); }

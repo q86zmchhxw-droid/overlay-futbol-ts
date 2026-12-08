@@ -63,6 +63,20 @@ interface Musica {
 }
 interface TandaAlAire { on: boolean; mode: 'manual' | 'auto' | string; cur: string; at: number; run: number; prof: PerfilTanda }
 interface Penales { t1: string[]; t2: string[]; slots: number }
+/** Lo propio de cada partido. El partido activo lo tiene en el estado; los demás guardan aquí su copia. */
+type ClavePartido = 'team1' | 'team2' | 'leagueLogoId' | 'subtitle' | 'introTitle' | 'introSub' | 'resultTitle' | 'halfTitle'
+  | 'stadium' | 'champTitle' | 'champSub' | 'added' | 'period' | 'clock' | 'pens';
+type DatosPartido = Pick<Estado, ClavePartido>;
+/** Un partido de la jornada (Pre-partido → Partidos). */
+interface Partido {
+  id: string;
+  /** Minutos por tiempo (10–45). El total es el doble. Al pasarse, el reloj se congela y corre el descuento. */
+  min: number;
+  /** Extra Tiempo (dos tiempos de etMin minutos) y definición a penales. */
+  et: boolean; etMin: number; pen: boolean;
+  /** Copia de lo propio del partido mientras no está activo. */
+  datos?: DatosPartido;
+}
 
 /** Estado completo tal como viaja por MQTT (tema /state). */
 interface Estado {
@@ -88,6 +102,8 @@ interface Estado {
   bib?: BibliotecaLiviana;
   // bloqueo "Partido en curso" (Etapa 5)
   lock?: { on: boolean; at?: number; until?: number };
+  // partidos de la jornada: solo uno activo (sus datos son los del estado)
+  partidos: Partido[]; partidoActivo: string;
 }
 
 // ---------- Los tres grupos ----------

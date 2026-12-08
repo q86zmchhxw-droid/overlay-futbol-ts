@@ -29,6 +29,6 @@ function paintSummaries() {
   set('rendimiento', S.lite ? '⚡ Modo liviano activado' : 'Normal');
   paintClockSummary();
 }
-function paintClockSummary() { const e = $('sum-crono'); if (e) { const v = `${fmtClock(clockMs(S.clock))} ${S.clock.running ? '▶' : '⏸'} ${S.period || ''}`; if (e.textContent !== v) e.textContent = v; } }
+function paintClockSummary() { const e = $('sum-crono'); if (e) { const r = relojVisible(S), v = `${r.txt}${r.desc ? ' ' + r.desc : ''} ${S.clock.running ? '▶' : '⏸'} ${S.period || ''}`; if (e.textContent !== v) e.textContent = v; } }
 
 // (estado del jugador 3D: src/ui/secciones/Holograma.svelte)

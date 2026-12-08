@@ -1,7 +1,7 @@
 <!-- Diseño Táctil (opción B): para el celular, una columna con botones grandes para el pulgar. -->
 <script lang="ts">
   import { estado } from '../panel/contexto.svelte';
-  import { gol, sumar, tarjeta, relojIniciarPausar, relojAjustar, fijarPeriodo, tiempoAgregado, PERIODOS } from '../panel/acciones';
+  import { gol, sumar, tarjeta, relojIniciarPausar, relojAjustar, fijarPeriodo, tiempoAgregado } from '../panel/acciones';
   import { equipo, LADOS } from '../panel/util';
   import { tandaFoto, planCualquiera, perfil, perfilAlAire, encenderApagar } from '../panel/tanda.svelte';
   import TeclasAire from './TeclasAire.svelte';
@@ -44,7 +44,7 @@
     <button class="dz-reloj-b {S?.clock.running ? 'warn' : 'go'}" data-dz="reloj" onclick={relojIniciarPausar}>{S?.clock.running ? '❚❚ Pausar reloj' : '▶ Iniciar reloj'}</button>
     <div class="dz-fila"><button class="dz-sec" data-dz="menos1min" onclick={() => relojAjustar(-60)}>−1 min</button><button class="dz-sec" data-dz="mas1min" onclick={() => relojAjustar(60)}>+1 min</button></div>
     <div class="dz-tit">Periodo</div>
-    <div class="dz-seg">{#each PERIODOS as [k, txt] (k)}<button class:on={S?.period === k} data-per-t={k} aria-pressed={S?.period === k} onclick={() => fijarPeriodo(k)}>{txt}</button>{/each}</div>
+    <div class="dz-seg">{#each S ? periodosDe(S) : [] as [k, txt] (k)}<button class:on={S?.period === k} data-per-t={k} aria-pressed={S?.period === k} onclick={() => fijarPeriodo(k)}>{txt}</button>{/each}</div>
     <div class="dz-tit">Tiempo agregado</div>
     <div class="dz-seg dz-seg6">
       {#each [1, 2, 3, 4, 5] as m (m)}<button class:on={S?.added === m} data-add-t={m} aria-pressed={S?.added === m} onclick={() => tiempoAgregado(m)}>+{m}</button>{/each}

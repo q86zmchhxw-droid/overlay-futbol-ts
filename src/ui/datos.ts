@@ -1,6 +1,7 @@
 // Pestañas del panel y sus secciones, en orden. Para mover una sección de pestaña basta con moverla aquí.
 import type { Component } from 'svelte';
 import Equipos from './secciones/Equipos.svelte';
+import Partidos from './secciones/Partidos.svelte';
 import Formaciones from './secciones/Formaciones.svelte';
 import Holograma from './secciones/Holograma.svelte';
 import Textos from './secciones/Textos.svelte';
@@ -31,6 +32,8 @@ export interface DefSeccion {
   /** Clases CSS de la sección ('wide' = ocupa todo el ancho). */
   clase?: string;
   componente: Component;
+  /** Si existe, la sección solo se muestra cuando devuelve true (p. ej. Penales, según el partido activo). */
+  visible?: (S: Estado) => boolean;
 }
 export interface DefPestana {
   clave: string;
@@ -42,7 +45,8 @@ export interface DefPestana {
 
 export const PESTANAS: DefPestana[] = [
   { clave: 'pre', etiqueta: '📋 Pre-partido', secciones: [
-    { clave: 'equipos', titulo: 'Equipos', clase: 'wide', componente: Equipos },
+    { clave: 'partidos', titulo: 'Partidos', clase: 'wide', componente: Partidos },
+    { clave: 'equipos', titulo: 'Equipos (partido activo)', clase: 'wide', componente: Equipos },
     { clave: 'formaciones', titulo: 'Formaciones', clase: 'wide', componente: Formaciones },
     { clave: 'holograma', titulo: 'Holograma (camino a la final)', clase: 'wide', componente: Holograma },
     { clave: 'textos', titulo: 'Textos', clase: 'wide', componente: Textos },
@@ -53,7 +57,7 @@ export const PESTANAS: DefPestana[] = [
     { clave: 'marcador', titulo: 'Marcador', componente: Marcador },
     { clave: 'crono', titulo: 'Cronómetro', componente: Cronometro },
     { clave: 'goles', titulo: 'Goleadores (se muestran en Resultado y Entretiempo)', clase: 'wide', componente: Goles },
-    { clave: 'penales', titulo: 'Penales', clase: 'wide', componente: Penales },
+    { clave: 'penales', titulo: 'Penales', clase: 'wide', componente: Penales, visible: S => partidoActivo(S).pen },
     { clave: 'campeon', titulo: 'Campeón', clase: 'wide', componente: Campeon },
   ] },
   { clave: 'tanda', etiqueta: '📺 Tanda', aire: 'Tanda al aire', secciones: [

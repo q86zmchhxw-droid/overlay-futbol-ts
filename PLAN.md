@@ -190,3 +190,12 @@ Revisión completa: https://claude.ai/artifact/M3xC9RV7Xo4WTjBz3djxMY
 - Cliente MQTT: usuario y clave; si el servidor responde "usuario o clave incorrectos" (4/5) deja de reintentar y el panel lo muestra.
 - EMQX Serverless acepta hasta 1 MB por mensaje: los mensajes de más de 250 000 caracteres salen en partes (`…/tema/parte/k`, "id\nk\nn\n" + pedazo) y un aviso corto en el tema; quien recibe los arma. Las partes sobrantes de una versión anterior más larga se borran.
 - Pruebas: `herramientas/broker-local.cjs` imita al EMQX (USUARIOS, MAX_MENSAJE); `pruebas/test_privado.py` (20 comprobaciones). Para probar: `?publicos=` y `?privado=` aceptan servidores locales.
+
+## Partidos de la jornada (20261208-15)
+- Pre-partido → Partidos (`src/ui/secciones/Partidos.svelte`): varios partidos, uno activo (`S.partidos`, `S.partidoActivo`). El activo vive en el estado de siempre; los demás guardan su copia en `partidos[i].datos` (`CLAVES_PARTIDO`: equipos, torneo, textos, reloj, período, descuento, penales). `activarPartido` intercambia las copias. Salas anteriores: quedan como partido 1 (45 min, Penales sí, Extra Tiempo no).
+- Por partido: minutos por tiempo (`MINUTOS_TIEMPO` 10–45), Extra Tiempo (`et`, `etMin` 10/12/15 o manual 1–30) y Penales (`pen`). Sin Penales se ocultan la sección y el botón. Los períodos salen de `periodosDe` (1T, Entretiempo, 2T, [Extra Tiempo 1 y 2], [Penales], Final) y `ponerPeriodo` deja el reloj pausado al inicio de cada tiempo.
+- Reloj congelado al final del tiempo (`relojVisible`) y descuento automático +mm:ss en panel y OBS mientras no haya uno manual; goles "45+2" (`minutoDeJuego`). También en los Extra Tiempos.
+- Con el candado "Partido en curso" no se cambia de partido; si el reloj corre, pide confirmación.
+- Biblioteca de logos: se quitaron los botones Local / Visita / Torneo (se elige en Partidos o Equipos).
+- Pruebas: `pruebas/test_partidos.py` (35 comprobaciones). Peso del panel: ~99 % del presupuesto; la próxima función debe ahorrar peso o subir el presupuesto a propósito.
+

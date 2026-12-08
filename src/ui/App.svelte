@@ -16,10 +16,12 @@
   import VivoTactil from './disenos/VivoTactil.svelte';
   import NavInferior from './disenos/NavInferior.svelte';
   import { PESTANAS } from './datos';
+  import { estado } from './panel/contexto.svelte';
   import { ui, guardarUI, apariencia, aplicarTema, disenoActivo } from './estado.svelte';
 
   $effect(() => aplicarTema(apariencia.tema));
   const activo = $derived(disenoActivo());
+  const S = $derived(estado());
   $effect(() => { document.documentElement.dataset.diseno = activo; });
   /** "Todos los controles del partido" (diseños nuevos): abierto o cerrado, se recuerda. */
   function alternarMas(e: Event): void { const o = (e.currentTarget as HTMLDetailsElement).open; if (!!ui.dzMas !== o) { ui.dzMas = o; guardarUI(); } }
@@ -41,13 +43,13 @@
             <details class="wide dz-mas" open={!!ui.dzMas} ontoggle={alternarMas}>
               <summary>🎛 Todos los controles del partido <span>(goleadores, tarjetas, penales, campeón, tamaño del marcador, tiempo agregado…)</span></summary>
               <div class="dz-masgrid">
-                {#each p.secciones as s (s.clave)}
+                {#each p.secciones.filter(s => !s.visible || (S && s.visible(S))) as s (s.clave)}
                   <Seccion clave={s.clave} titulo={s.titulo} clase={s.clase}><s.componente /></Seccion>
                 {/each}
               </div>
             </details>
           {:else}
-            {#each p.secciones as s (s.clave)}
+            {#each p.secciones.filter(s => !s.visible || (S && s.visible(S))) as s (s.clave)}
               <Seccion clave={s.clave} titulo={s.titulo} clase={s.clase}><s.componente /></Seccion>
             {/each}
           {/if}
