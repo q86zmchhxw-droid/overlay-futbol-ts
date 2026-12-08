@@ -159,3 +159,9 @@ Corrección: en modo día, el nombre de la pestaña activa salía en blanco sobr
 - Panel en computador: con la música apagada ya no descarga el tema (3,5 MB + ~60 MB de memoria) salvo con "Escuchar aquí".
 - Se quitó código y CSS sin uso (BROKER_URL, idSeguro, musicaSonando, saveUI, estilos hg-stats).
 - No hecho (no conviene ahora): dividir `js/ui.js` por secciones (requiere módulos ES; el código heredado depende de globales) y pasar la lógica de `src/panel` a Svelte.
+
+## Plan futuro: front, backend y base de datos (guardado 20261207, sin fecha)
+- Planilla con el desglose, costos y lista de lo que hay que crear: https://claude.ai/artifact/K3dKS8dsDfWmRy12ka6NdV
+- Estimación: 13–19 días hábiles (≈ 2,6–3,8 semanas) más pruebas en partidos reales.
+- Por etapas: 1) servidor MQTT privado (EMQX) + cuentas → 2) base de datos (Postgres) y archivos de logos/videos → 3) traspaso de datos actuales y pruebas.
+- Cuándo: cuando haya suficientes clientes como para que administrar logos, respaldos y cuentas a mano se vuelva un problema. La etapa 1 sola ya quita los límites más grandes.
