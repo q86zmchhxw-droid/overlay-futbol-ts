@@ -26,7 +26,7 @@ jobs:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
       - run: npm ci --no-audit --no-fund --prefix herramientas/revisar-svelte
-      - run: pip install playwright==1.63.0   # usa el Chrome que ya trae el servidor de GitHub (/usr/bin/google-chrome)
+      - run: pip install playwright==1.63.0 pillow==13.0.0   # Pillow: imágenes de prueba. Usa el Chrome que ya trae el servidor de GitHub (/usr/bin/google-chrome)
       - run: npm install --no-save --no-audit --no-fund --prefix /tmp/broker aedes@0.51.3 websocket-stream@5.5.2 ws@8.23.1   # servidor MQTT real para test_mqtt_real
       - run: PARALELO=3 REINTENTAR=1 bash pruebas/correr.sh
       - if: failure()
