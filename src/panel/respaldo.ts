@@ -52,7 +52,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) flush
 function loadLocal() { return Almacen.leer<RespaldoPanel>(LKEY()); }
 function makeBackup() {
   const { eq, tor, ...logos } = L;
-  return { app: 'overlay-futbol', version: STATE_VERSION, savedAt: Date.now(), room, state: S, logos, logosEquipos: eq || [], logosEqV: VERSION_LOGOS_EQ, logosTorneos: tor || [], rosters: LIB, tanda: TT };
+  return { app: 'overlay-futbol', version: STATE_VERSION, savedAt: Date.now(), room, state: S, logos, logosEquipos: eq || [], logosEqV: VERSION_LOGOS_EQ, logosTorneos: tor || [], rosters: LIB, tanda: TS && TND_paraGuardar(TS) };
 }
 function applyBackup(data: RespaldoPanel, mergeLib?: boolean) {
   const st = withDefaults(JSON.parse(JSON.stringify(data.state)));
@@ -67,8 +67,8 @@ function applyBackup(data: RespaldoPanel, mergeLib?: boolean) {
   L.eq = (data.logosEqV === VERSION_LOGOS_EQ && data.logosEquipos) || eq0 || []; L.tor = data.logosTorneos || tor0 || [];
   migrarLogos(S, L);
   LIB = mergeLib ? Object.assign({}, LIB, data.rosters || {}) : Object.assign({}, data.rosters || {}, LIB);
-  if (data.tanda) TT = TND_useProf(TND_fix(JSON.parse(JSON.stringify(data.tanda))), tdProfActual());
-  if (conn) { conn.publishState(S); conn.publishLogos(L); conn.publishLogosEq(L.eq || []); conn.publishLogosTor(L.tor || []); conn.publishRosters(LIB); if (TT) conn.publishTanda(TT); }
+  if (data.tanda) tdCargar(JSON.parse(JSON.stringify(data.tanda)));   // (una sola tanda: respaldo de una versión anterior → la del DEFAULT)
+  if (conn) { conn.publishState(S); conn.publishLogos(L); conn.publishLogosEq(L.eq || []); conn.publishLogosTor(L.tor || []); conn.publishRosters(LIB); if (TS) conn.publishTanda(TS); }
   saveLocal(); paint(); tdPaintAll();
 }
 // (descargar, restaurar e importar: src/ui/secciones/Respaldo.svelte)

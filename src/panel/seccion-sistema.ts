@@ -26,10 +26,10 @@ function obsWarn(track: string | null | undefined, blocks?: (BloqueTanda | null 
 }
 function resendAll() {
   if (!conn) return;
-  conn.publishState(S); conn.publishLogos(L); conn.publishLogosEq(L.eq || []); conn.publishLogosTor(L.tor || []); conn.publishRosters(LIB); if (TT) conn.publishTanda(TT);
+  conn.publishState(S); conn.publishLogos(L); conn.publishLogosEq(L.eq || []); conn.publishLogosTor(L.tor || []); conn.publishRosters(LIB); if (TS) conn.publishTanda(TS);
   toast('Todo reenviado a OBS');
 }
-if (new URLSearchParams(location.search).has('debug')) { window.__S = () => S; window.__commit = commit; window.__TT = () => TT; window.__L = () => L; window.__LIB = () => LIB; }   // solo para pruebas
+if (new URLSearchParams(location.search).has('debug')) { window.__S = () => S; window.__commit = commit; window.__TT = () => TT; (window as Window & { __TS?: () => ConjuntoTandas | null }).__TS = () => TS; window.__L = () => L; window.__LIB = () => LIB; }   // solo para pruebas
 // (fin del tema, nivel de la tanda y apagado automático de la música: src/ui/secciones/Musica.svelte)
 
 [['pv', 'pvf'], ['pv2', 'pvf2']].forEach(([a, b]) => { const pv = $(a), fr = $(b); new ResizeObserver(() => fr.style.transform = `scale(${pv.clientWidth / 1920})`).observe(pv); });

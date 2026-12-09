@@ -61,7 +61,8 @@ interface Musica {
   duck: boolean; vol: number; np: boolean; auto: boolean; fade: number;
   ptrack: Record<PerfilTanda, IdTema>; byTanda: number;
 }
-interface TandaAlAire { on: boolean; mode: 'manual' | 'auto' | string; cur: string; at: number; run: number; prof: PerfilTanda }
+/** pid: tanda de qué partido (solo la pre-visualización revisa la de otro; al aire va siempre la del activo). */
+interface TandaAlAire { on: boolean; mode: 'manual' | 'auto' | string; cur: string; at: number; run: number; prof: PerfilTanda; pid?: string }
 interface Penales { t1: string[]; t2: string[]; slots: number }
 /** Lo propio de cada partido. El partido activo lo tiene en el estado; los demás guardan aquí su copia. */
 type ClavePartido = 'team1' | 'team2' | 'leagueLogoId' | 'subtitle' | 'introTitle' | 'introSub' | 'resultTitle' | 'halfTitle'
@@ -77,6 +78,8 @@ interface Partido {
   tipo?: 'asoc';
   /** Lo que este partido no lleva (false): formaciones, holograma (camino a la final), campeonato. */
   form?: false; holo?: false; camp?: false;
+  /** Al duplicar: su tanda parte como copia de la de este partido (lo usa el panel al crearla). */
+  tdDe?: string;
   /** Minutos por tiempo (10–45). El total es el doble. Al pasarse, el reloj se congela y corre el descuento. */
   min: number;
   /** Extra Tiempo (dos tiempos de etMin minutos) y definición a penales. */
@@ -169,10 +172,14 @@ interface PerfilTandaDatos { stripT: string; blocksTotal?: number; blocks: Bloqu
 interface Tanda {
   g: { main: Color; dark: Color; acc: Color; wm?: Url; strip?: boolean; endOff?: boolean; [k: string]: unknown };
   profiles: Record<PerfilTanda, PerfilTandaDatos>;
+  /** Plantillas: en memoria apuntan a las del conjunto (compartidas); no se guardan dentro de cada tanda. */
   tpl: BloqueTanda[];
   _prof?: PerfilTanda;
   blocks?: BloqueTanda[];
 }
+
+/** Canal "/tanda": una tanda por partido (por id de partido) y las plantillas de bloques, compartidas por todas. */
+interface ConjuntoTandas { v: 2; tandas: Record<string, Tanda>; tpl: BloqueTanda[] }
 
 // ---------- Biblioteca de recursos (Etapa 7) ----------
 type TipoRecurso = 'logo' | 'imagen' | 'video';

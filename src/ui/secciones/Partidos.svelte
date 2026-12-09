@@ -37,8 +37,10 @@
     const c = panel(); if (!c) return;
     if (c.bloqueado()) { c.toast('🔒 Partido en curso: quita el candado para cambiar de partido'); return; }
     if (c.S.clock.running && !await confirmar('El reloj está corriendo. ¿Cambiar de partido igual?\n\nEl partido actual guarda su marcador y su reloj tal como están.', { si: 'Cambiar' })) return;
+    const tandaAire = !!(c.S.tanda?.on && c.TA && !TND_plan(c.TA, c.S, c.ahora()).ended);   // al aire va siempre la tanda del partido activo
+    if (tandaAire && !await confirmar('La tanda de este partido está al aire. Al cambiar de partido se apaga.\n\n¿Cambiar de partido igual?', { si: 'Cambiar' })) return;
     const antes = c.S.colors;
-    conDeshacer('Partido activo', () => cambiar(S => { if (!activarPartido(S, p.id)) return false; }));
+    conDeshacer('Partido activo', () => cambiar(S => { if (!activarPartido(S, p.id)) return false; if (tandaAire && S.tanda) S.tanda.on = false; }));
     // los colores del partido llegan también a la tanda (como al elegir una paleta)
     const nuevos = c.S.colors;
     if (!Paletas.esActual(c.S, { n: '', ...antes })) { c.S.colors = antes; c.aplicarPaleta({ n: c.S.palette, ...nuevos }); }

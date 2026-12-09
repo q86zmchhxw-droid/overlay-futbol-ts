@@ -1,19 +1,16 @@
 // Pestañas del panel y sus secciones, en orden. Para mover una sección de pestaña basta con moverla aquí.
 import type { Component } from 'svelte';
 import Partidos from './secciones/Partidos.svelte';
+import Tandas from './secciones/Tandas.svelte';
 import Mostrar from './secciones/Mostrar.svelte';
 import Marcador from './secciones/Marcador.svelte';
 import Cronometro from './secciones/Cronometro.svelte';
 import Goles from './secciones/Goles.svelte';
 import Penales from './secciones/Penales.svelte';
 import Campeon from './secciones/Campeon.svelte';
-import Tanda from './secciones/Tanda.svelte';
 import Musica from './secciones/Musica.svelte';
-import BibDatos from './secciones/BibDatos.svelte';
 import BibLogos from './secciones/BibLogos.svelte';
 import BibLogosTorneos from './secciones/BibLogosTorneos.svelte';
-import BibImagenes from './secciones/BibImagenes.svelte';
-import BibVideos from './secciones/BibVideos.svelte';
 import Conexion from './secciones/Conexion.svelte';
 import Sala from './secciones/Sala.svelte';
 import Respaldo from './secciones/Respaldo.svelte';
@@ -53,17 +50,14 @@ export const PESTANAS: DefPestana[] = [
     { clave: 'campeon', titulo: 'Campeón', clase: 'wide', componente: Campeon, visible: S => lleva(S, 'camp') },
   ] },
   { clave: 'tanda', etiqueta: '📺 Tanda', aire: 'Tanda al aire', secciones: [
-    { clave: 'tanda', titulo: 'Tanda comercial de entretiempo', clase: 'wide', componente: Tanda },
+    { clave: 'tandas', titulo: 'Tandas', clase: 'wide', componente: Tandas, sinMarco: true },
   ] },
   { clave: 'musica', etiqueta: '🎵 Música', aire: 'Música sonando', secciones: [
     { clave: 'musica', titulo: 'Música de fondo', clase: 'wide', componente: Musica },
   ] },
   { clave: 'bib', etiqueta: '📚 Biblioteca', secciones: [
-    { clave: 'bibdatos', titulo: 'Datos', clase: 'wide', componente: BibDatos },
     { clave: 'biblogos', titulo: 'Logos de equipos', clase: 'wide', componente: BibLogos },
     { clave: 'biblogostor', titulo: 'Logos de asociaciones y torneos', clase: 'wide', componente: BibLogosTorneos },
-    { clave: 'bibimgs', titulo: 'Imágenes', clase: 'wide', componente: BibImagenes },
-    { clave: 'bibvideos', titulo: 'Videos', clase: 'wide', componente: BibVideos },
   ] },
   { clave: 'sys', etiqueta: '⚙️ Sistema', secciones: [
     { clave: 'diseno', titulo: 'Diseño del panel', clase: 'wide', componente: Diseno },

@@ -10,14 +10,15 @@ export const SUBSECCIONES = ['ptajustes', 'equipos', 'formaciones', 'holograma',
 export const partidoAbierto = (): string => (ui.partidoEdit === undefined ? estado()?.partidoActivo || '' : (ui.partidoEdit as string) || '');
 export function abrirPartido(id: string): void { ui.partidoEdit = id; guardarUI(); }
 
-/** Partido nuevo EN BLANCO (equipos vacíos; colores, holograma y formación por omisión) o copia de uno (marcador en cero). Abre su fila. */
+/** Partido nuevo EN BLANCO (equipos vacíos; colores, holograma y formación por omisión) o copia de uno (marcador en cero). Abre su fila.
+ *  Su tanda la crea el panel: copia de la tanda DEFAULT (o de la del partido duplicado). */
 export function crearPartido(base?: Partido): void {
   let id = '';
   cambiar(S => {
     const p = nuevoPartido(), limpio = datosNuevos();
     let d = limpio;
     if (base) {
-      Object.assign(p, { min: base.min, et: base.et, etMin: base.etMin, pen: base.pen });
+      Object.assign(p, { min: base.min, et: base.et, etMin: base.etMin, pen: base.pen, tdDe: base.id });   // su tanda: copia de la de ese partido
       for (const k of ['tipo', 'form', 'holo', 'camp'] as const) if (base[k] !== undefined) (p as unknown as Record<string, unknown>)[k] = base[k];
       d = structuredClone(datosDe(S, base.id)!);
       for (const t of [d.team1, d.team2]) Object.assign(t, { score: 0, yellow: 0, red: 0, goals: [] });

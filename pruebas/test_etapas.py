@@ -24,6 +24,12 @@ async def main():
         await cp.goto(U + '/control.html?sala=etp01&debug'); await cp.wait_for_timeout(3000)
         W = cp.wait_for_timeout
         tab = lambda t: cp.click(f'.tabs [data-tab="{t}"]')
+        async def glob():   # Datos, Imágenes y Videos están en Tanda → fila Global
+            await tab('tanda'); await W(200)
+            if not await cp.locator('[data-tdfila="global"].abierta').count(): await cp.click('[data-tdabrir="global"]'); await W(300)
+        async def tandaFila():   # la tanda del partido activo (primera fila de partido)
+            await tab('tanda'); await W(200)
+            if not await cp.locator('[data-tdfila="0"].abierta').count(): await cp.click('[data-tdabrir="0"]'); await W(300)
 
         # ---------- Etapa 6: importar ----------
         await tab('sys'); await W(300)
@@ -62,7 +68,7 @@ async def main():
         await cp.click('#startStop'); await W(300)
 
         # ---------- Etapa 7: Biblioteca ----------
-        await tab('bib'); await W(300)
+        await glob()
         await cp.fill('#bibK', 'WhatsApp'); await cp.fill('#bibV', '+56 9 1111 2222'); await cp.click('#bibAdd'); await W(500)
         ok('Biblioteca: agrega un dato (nombre normalizado a {whatsapp})', await cp.evaluate("__S().bib.datos.whatsapp==='+56 9 1111 2222'"))
         await cp.fill('#bibK', 'instagram'); await cp.fill('#bibV', '@pvasport'); await cp.click('#bibAdd'); await W(500)
@@ -76,7 +82,7 @@ async def main():
         ok('Biblioteca: al cambiar el valor se actualiza solo en OBS', '+56 9 9999 0000' in await ov.evaluate("document.body.innerText"))
         ok('Biblioteca: muestra dónde se usa el dato', 'Textos del partido' in await cp.inner_text('#bibDatos'))
         # {llaves} en un bloque de la tanda
-        await tab('tanda'); await W(300)
+        await tandaFila()
         i = await cp.evaluate("__TT().blocks.findIndex(b=>b.type==='promo')")
         await cp.click('#tdk [data-tds="ed"]'); await cp.select_option('#tdSel', str(i)); await W(400)
         await cp.fill('#tdFields [data-tdp="wa"]', '{whatsapp}'); await cp.fill('#tdFields [data-tdp="ig"]', '{instagram}'); await W(800)
@@ -107,15 +113,15 @@ async def main():
         ok('Equipos: elegir el logo de la biblioteca lo pone en el equipo local', await cp.evaluate(f"teamLogo(__S(),__L(),1)===__L().eq[{n-1}].src && __S().team1.logoId===__L().eq[{n-1}].id"))
         ok('Biblioteca: indica dónde está en uso', 'Equipo local' in await cp.inner_text('#bibLogos'))
         # imágenes + selector en la tanda
-        await cp.set_input_files('#bibImgUp', '/tmp/test_logo.png'); await W(1500)
+        await glob(); await cp.set_input_files('#bibImgUp', '/tmp/test_logo.png'); await W(1500)
         ok('Biblioteca: sube una imagen', await cp.evaluate("(__L().bimg||[]).length===1"))
-        await tab('tanda'); await W(300)
+        await tandaFila()
         j = await cp.evaluate("__TT().blocks.findIndex(b=>b.type==='pres')")
         await cp.click('#tdk [data-tds="ed"]'); await cp.select_option('#tdSel', str(j)); await W(400)
         await cp.locator('#tdFields .imgf .bibpk').first.click(); await W(300)
         ok('Biblioteca: el botón 📚 del editor abre las imágenes de la Biblioteca', await cp.locator('.bibpick img').count() >= 2)
         await cp.locator('.bibpick img').first.click(); await W(600)
-        ok('Biblioteca: elegir una imagen la pone en el bloque', await cp.evaluate(f"(__TT().blocks[{j}].logo||'').startsWith('data:image/')"))
+        ok('Biblioteca: elegir una imagen la pone en el bloque (la nombra: lib:id, no la copia)', await cp.evaluate(f"(__TT().blocks[{j}].logo||'').startsWith('lib:')"))
         await cp.click('#tdk [data-tds="ctl"]')
         # videos de la biblioteca (se simula un video ya subido)
         await cp.evaluate("(()=>{const S=__S(); S.bib.videos=[{id:'t1',tipo:'video',nombre:'COMERCIAL',src:'videos/clips/pva-rojo.mp4',dur:5,creado:1}]; __commit();})()"); await W(800)
@@ -133,7 +139,7 @@ async def main():
         ok('Biblioteca: el video propio sale al aire en OBS', v and v['name'].endswith('pva-rojo.mp4'), v)
         await cp.click('#tdPw'); await W(300)
         ok('Biblioteca: OBS lo incluye en los videos que baja de antemano', await ov.evaluate("TND_mediaAll().includes('videos/clips/pva-rojo.mp4') && Object.values(TND_UCLIPS).length===1"))
-        await tab('bib'); await W(300)
+        await glob()
         ok('Biblioteca: lista el video', 'COMERCIAL' in await cp.inner_text('#bibVids'))
         ok('Biblioteca: sin llave de GitHub avisa que no se puede subir', 'Sin llave' in (await cp.text_content('#ghSt') or ''))
         E = [e for e in ERRS if not e.startswith('DELIVER')]

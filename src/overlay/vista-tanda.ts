@@ -1,14 +1,21 @@
 // Vista de la tanda comercial: arma los bloques, sigue la secuencia y reproduce videos.
 // Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
 // ---------- tanda comercial de entretiempo ----------
-// El contenido (bloques, textos, imágenes) llega por su propio canal; S!.tanda dice si está al aire, el modo y el bloque.
+// El contenido (bloques, textos, imágenes) llega por su propio canal: una tanda por partido; se usa la del partido
+// activo (la pre-visualización puede revisar la de otro: S.tanda.pid). S!.tanda dice si está al aire, el modo y el bloque.
 // Qué bloque se ve se calcula con la hora (TND_plan), así OBS, la vista previa y el celular muestran lo mismo.
 let T: Tanda | null = null, tOn = false, tTarget = false, tPowT = 0, tKey = '', tIdx = -1, tStart = 0, tSigs: string[] = [], tLastN = -1, tChampN = 0;
 const tEl = (i: number): HTMLElement | null => document.getElementById('tb-' + i);
 const tProf = () => (S && S!.tanda && S!.tanda.prof) || 'ent';   // perfil al aire: Comienzo, Entretiempo o Final
-function tandaSet(t: Tanda | null) {
-  T = t ? TND_useProf(TND_fix(t), tProf()) : null;
-  tBuild();
+let TC: unknown = null, tPid = '';   // lo recibido por "/tanda" y el partido de la tanda en uso
+function tandaSet(t: unknown) { TC = t; tPid = '\0'; tandaElegir(); }
+/** Usa la tanda del partido que corresponde (si cambió el partido activo o llegó contenido nuevo). */
+function tandaElegir() {
+  const pid = TND_pidAire(S); if (pid === tPid) return;
+  tPid = pid;
+  const def = (S && (S!.partidos.find(p => p.def) || S!.partidos[0])) || null;
+  T = TC && pid ? TND_dePartido(TND_conjunto(TC, def ? def.id : pid), pid, tProf()) : null;
+  tKey = ''; tIdx = -1; tBuild();
 }
 function tBuild() {
   const box = $('tblocks'); if (!box) return;
@@ -72,6 +79,7 @@ function tEsperaMusica(): boolean {
   return true;
 }
 function tandaUpdate() {
+  if (S) tandaElegir();
   if (!S || !T) return;
   if (T._prof !== tProf()) { TND_useProf(T, tProf()); tKey = ''; tIdx = -1; tBuild(); }   // cambió el perfil al aire
   const now = Date.now() - clockSkew, p = TND_plan(T, S!, now), want = p.idx >= 0;

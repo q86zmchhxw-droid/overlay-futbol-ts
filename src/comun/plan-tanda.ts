@@ -36,6 +36,25 @@ function TND_useProf(T: Tanda, p: PerfilTanda): Tanda {
     { delete T.blocks; Object.defineProperty(T, 'blocks', { get() { return this.profiles[this._prof].blocks; }, set(v) { this.profiles[this._prof].blocks = v; }, configurable: true, enumerable: false }); }
   return T;
 }
+// ── Una tanda por partido ──
+/** Lo que llega por "/tanda" (conjunto, o una sola tanda de una versión anterior) como conjunto; `pid` = partido de esa tanda antigua. */
+function TND_conjunto(x: unknown, pid: string): ConjuntoTandas {
+  const o = x && typeof x === 'object' ? x as Partial<ConjuntoTandas> & Partial<Tanda> : null;
+  if (o && o.tandas && typeof o.tandas === 'object') return { v: 2, tandas: o.tandas, tpl: Array.isArray(o.tpl) ? o.tpl : [] };
+  const t = o && (o.profiles || o.blocks) ? o as Tanda : null, tpl = t && Array.isArray(t.tpl) ? t.tpl : [];
+  if (t) delete (t as Partial<Tanda>).tpl;
+  return { v: 2, tandas: t && pid ? { [pid]: t } : {}, tpl };
+}
+/** Tanda de un partido, lista para usar (completa, con las plantillas compartidas y el perfil pedido). */
+function TND_dePartido(C: ConjuntoTandas, pid: string, prof: PerfilTanda): Tanda | null {
+  const t = C.tandas[pid]; if (!t) return null;
+  const T = TND_fix(t); C.tandas[pid] = T; T.tpl = C.tpl; return TND_useProf(T, prof);
+}
+/** Para enviar o guardar: sin las plantillas repetidas en cada tanda. */
+const TND_paraGuardar = (C: ConjuntoTandas): ConjuntoTandas => ({ v: 2, tpl: C.tpl, tandas: Object.fromEntries(Object.entries(C.tandas).map(([k, t]) => { const { tpl: _tpl, ...r } = t; return [k, r as Tanda]; })) });
+/** Partido de la tanda que se muestra: la del activo (la pre-visualización puede revisar la de otro con pid). */
+const TND_pidAire = (S: Estado | null | undefined): string => (S && S.tanda && S.tanda.pid) || (S && S.partidoActivo) || '';
+
 // Completa datos guardados con versiones anteriores (una sola tanda → perfil Entretiempo; ids, campos nuevos)
 function TND_fix(T: Tanda | null | undefined): Tanda {
   if (!T || (!T.profiles && !Array.isArray(T.blocks))) T = TND_EX();
@@ -44,7 +63,7 @@ function TND_fix(T: Tanda | null | undefined): Tanda {
     const old = T.blocks; delete T.blocks;
     T.profiles = { ini: def.ini, ent: { stripT: String((T.g && T.g.stripT) || 'ENTRETIEMPO'), blocksTotal: (T.g && T.g.blocksTotal) as number | undefined, blocks: old || [] }, fin: def.fin };
   }
-  T.g = Object.assign(TND_EX().g, T.g || {}); T.tpl = Array.isArray(T.tpl) ? T.tpl : [];
+  T.g = Object.assign(TND_EX().g, T.g || {}); if (!Array.isArray(T.tpl)) T.tpl = [];
   const seen = new Set();
   for (const [k] of TND_PROFS) {
     const P = T.profiles[k] = Object.assign({ stripT: def[k].stripT }, T.profiles[k] || def[k]);

@@ -40,10 +40,10 @@ for (const x of ['panel', 'overlay']) {
 }
 
 // ---- Optimización: menos archivos y más livianos ----
-// Minificado sin "simplificar" (compress): se quitan espacios y comentarios y se acortan los nombres. Dentro de una
-// página sellada todos los nombres son internos, así que se acortan todos.
+// Minificado completo: se quitan espacios y comentarios, se simplifica el código (compress) y se acortan los nombres.
+// Dentro de una página sellada todos los nombres son internos, así que se acortan todos.
 const minificar = (nombre, codigo) => {
-  const r = minifySync(nombre, codigo, { compress: false, mangle: { toplevel: false } });
+  const r = minifySync(nombre, codigo, { compress: true, mangle: { toplevel: false } });
   if (r.errors && r.errors.length) throw new Error(nombre + ': ' + JSON.stringify(r.errors[0]));
   return r.code;
 };

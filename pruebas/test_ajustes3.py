@@ -67,6 +67,7 @@ async def main():
         ok('Arrastrar el 1º bajo el 4º lo deja en 4º lugar', after == before[1:4] + [before[0]] + before[4:], (before[:5], after[:5]))
         ok('El orden nuevo llega a OBS', await ov.evaluate("JSON.stringify([...document.querySelectorAll('#tblocks .blk')].map(e=>e.dataset.id||''))") != '' and await cp.evaluate("JSON.parse(JSON.stringify(__TT().blocks.map(b=>b.id)))") == after)
         ok('Arrastrar no pone el bloque al aire ni lo revisa', not (await cp.evaluate("__S().tanda"))['on'] and await cp.locator('#tdList .bl.rev').count() == 0)
+        await cp.evaluate("document.querySelector('#tdList').scrollIntoView()"); await W(200)   # (la lista entera a la vista: el 1º y el 5º)
         g = await cp.locator('#tdList .bl:nth-child(5) .grip').bounding_box(); t1 = await cp.locator('#tdList .bl:nth-child(1)').bounding_box()
         await cp.mouse.move(g['x'] + g['width'] / 2, g['y'] + g['height'] / 2); await cp.mouse.down()
         await cp.mouse.move(g['x'] + 5, t1['y'] + 4, steps=12); await cp.mouse.up(); await W(800)

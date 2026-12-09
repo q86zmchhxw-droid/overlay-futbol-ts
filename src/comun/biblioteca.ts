@@ -78,13 +78,30 @@ class BibliotecaRecursos {
     return [...new Set(out)];
   }
   /** Dónde se usa un logo de la galería (por su imagen). */
-  static usosDeLogo(src: Url, S: Estado, L: Logos, T: Tanda | null): string[] {
+  // ---- imágenes que la tanda nombra ("lib:<id>") en vez de copiarlas ----
+  /** Todo lo que una tanda puede nombrar: imágenes de la Biblioteca y logos (equipos, asociaciones, incluidos, otros). */
+  static imagenes(L: Logos | null | undefined): { id: string; n: string; src: Url }[] {
+    const l = (L || {}) as Logos & { bimg?: LogoBib[]; lib?: LogoBib[] };
+    return [...(l.bimg || []), ...(l.eq || []), ...(l.tor || []), ...LOGOS_INCLUIDOS, ...(l.lib || [])];
+  }
+  /** "lib:<id>" → su imagen; cualquier otro valor queda igual. */
+  static resolver(v: unknown, L: Logos | null | undefined): unknown {
+    if (typeof v !== 'string' || !v.startsWith('lib:')) return v;
+    const x = BibliotecaRecursos.imagenes(L).find(y => y.id === v.slice(4)); return x ? urlSegura(x.src) : '';
+  }
+  /** Copia de un bloque con sus imágenes nombradas ya resueltas (también en las listas). */
+  static resolverBloque<B extends BloqueTanda>(b: B, L: Logos | null | undefined): B {
+    const r = (v: unknown): unknown => Array.isArray(v) ? v.map(x => x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, r(y)])) : r(x)) : BibliotecaRecursos.resolver(v, L);
+    return Object.fromEntries(Object.entries(b).map(([k, v]) => [k, r(v)])) as B;
+  }
+  static usosDeLogo(src: Url, S: Estado, L: Logos, T: Tanda | null, ref = ''): string[] {
     const out: string[] = []; if (!src) return out;
     if (teamLogo(S, L, 1) === src) out.push('Equipo local');
     if (teamLogo(S, L, 2) === src) out.push('Equipo visita');
     if (leagueLogo(S, L) === src) out.push('Logo del torneo');
     if (T) for (const [p, nombre] of TND_PROFS) (T.profiles[p].blocks || []).forEach((b, i) => {
-      const hay = Object.values(b).some(v => v === src || (Array.isArray(v) && v.some(x => x && typeof x === 'object' && Object.values(x).includes(src))));
+      const es = (v: unknown) => v === src || (!!ref && v === ref);
+      const hay = Object.values(b).some(v => es(v) || (Array.isArray(v) && v.some(x => x && typeof x === 'object' && Object.values(x).some(es))));
       if (hay) out.push(`Tanda ${nombre} · bloque ${i + 1}${b.label ? ' (' + b.label + ')' : ''}`);
     });
     return out;

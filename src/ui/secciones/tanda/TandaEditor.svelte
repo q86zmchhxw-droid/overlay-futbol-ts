@@ -48,12 +48,13 @@
   function archivo(ev: Event): void {
     const el = ev.target as HTMLInputElement; if (el.type !== 'file') return;
     const box = el.closest<HTMLElement>('.imgf')!, i = td.ed;
-    leerImagen(el.files?.[0], u => { const x = panel()?.TT?.blocks?.[i]; if (x) { ponerRutaTanda(x, box.dataset.tdp!, u); publicar(); } });
+    const f = el.files?.[0];
+    leerImagen(f, u => { const c = panel(), x = c?.TT?.blocks?.[i]; if (c && x) { ponerRutaTanda(x, box.dataset.tdp!, c.imagenTanda(u, (f?.name || 'Imagen').replace(/\.[^.]+$/, ''))); publicar(); } });   // queda en la Biblioteca; el bloque solo la nombra
   }
   function clic(ev: MouseEvent): void {
     const t = ev.target as HTMLElement, c = panel(), x = real(); if (!c || !x) return;
     if (t.matches('.rm')) { ponerRutaTanda(x, t.closest<HTMLElement>('.imgf')!.dataset.tdp!, ''); publicar(); }
-    if (t.matches('.bibpk')) { const box = t.closest<HTMLElement>('.imgf')!, i = td.ed; c.elegirDeBiblioteca(t, u => { const y = panel()?.TT?.blocks?.[i]; if (y) { ponerRutaTanda(y, box.dataset.tdp!, u); publicar(); } }); }
+    if (t.matches('.bibpk')) { const box = t.closest<HTMLElement>('.imgf')!, i = td.ed; c.elegirDeBiblioteca(t, (_u, ref) => { const y = panel()?.TT?.blocks?.[i]; if (y) { ponerRutaTanda(y, box.dataset.tdp!, ref); publicar(); } }); }
     if (t.dataset.addi) { const arr = leerRutaTanda(x, t.dataset.addi), tpl = JSON.parse(JSON.stringify(arr[arr.length - 1] || {})); Object.keys(tpl).forEach(k => (tpl[k] = k === 'icon' ? '⭐' : '')); arr.push(tpl); publicar(); }
     if (t.dataset.rmi) { const [p, j] = t.dataset.rmi.split('|'); leerRutaTanda(x, p).splice(+j, 1); publicar(); }
     if (t.dataset.mv) { const [p, j, d] = t.dataset.mv.split('|'), a = leerRutaTanda(x, p), i = +j, k = i + +d; if (k < 0 || k >= a.length) return; [a[i], a[k]] = [a[k], a[i]]; publicar(); }

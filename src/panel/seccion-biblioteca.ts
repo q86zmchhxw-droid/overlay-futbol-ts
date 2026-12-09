@@ -9,7 +9,7 @@ const bibImgs = (): ItemGaleria[] => { const l = L as Logos & { bimg?: ItemGaler
 // (pestaña Biblioteca: src/ui/secciones/BibDatos, BibLogos, BibImagenes y BibVideos.svelte)
 
 /** Selector de imagen de la Biblioteca (botón 📚 en los campos de imagen de la tanda). */
-function bibPick(btn: HTMLElement, elegir: (src: Url) => void): void {
+function bibPick(btn: HTMLElement, elegir: (src: Url, ref: string) => void): void {
   document.querySelectorAll('.bibpick').forEach(x => x.remove());
   const items: ItemGaleria[] = [...bibImgs(), ...(L.eq || []), ...(L.tor || []), ...bibLogos()];   // imágenes, logos de equipos, de asociaciones y sin clasificar
   const box = document.createElement('div'); box.className = 'bibpick';
@@ -18,7 +18,7 @@ function bibPick(btn: HTMLElement, elegir: (src: Url) => void): void {
   document.body.appendChild(box);
   box.addEventListener('click', ev => {
     const im = (ev.target as HTMLElement).closest<HTMLElement>('[data-bibpk]');
-    if (im) elegir(items[+(im.dataset.bibpk || 0)].src);
+    if (im) { const x = items[+(im.dataset.bibpk || 0)]; elegir(x.src, 'lib:' + x.id); }
     box.remove();
   });
 }
@@ -47,3 +47,26 @@ document.addEventListener('input', ev => {
   });
 });
 document.addEventListener('focusout', () => setTimeout(() => { if (document.activeElement !== bibSugFor) bibSugClose(); }, 150));   // solo si el foco salió del campo
+/** Imagen de la tanda → Global → Imágenes (si ya está, la misma) y su nombre "lib:id" para el bloque. */
+function bibImagenTanda(src: Url, n: string, enviar = true): string {
+  let x = BibliotecaRecursos.imagenes(L).find(y => y.src === src);
+  if (!x) { x = { id: 'img' + TND_id(), n: n.slice(0, 40) || 'Imagen', src }; bibImgs().push(x); if (enviar) commitLogos(); }
+  return 'lib:' + x.id;
+}
+/** Imágenes guardadas dentro de las tandas (versiones anteriores) → Biblioteca; los bloques pasan a nombrarlas. */
+function tdImagenesALib(): boolean {
+  if (!TS) return false;
+  let n = 0;
+  const pasar = (o: Record<string, unknown>) => {
+    for (const k of Object.keys(o)) {
+      const v = o[k];
+      if (typeof v === 'string' && v.startsWith('data:image/')) { o[k] = bibImagenTanda(v, 'Imagen de la tanda', false); n++; }
+      else if (Array.isArray(v)) v.forEach(x => { if (x && typeof x === 'object') pasar(x); });
+    }
+  };
+  for (const T of Object.values(TS.tandas)) for (const [p] of TND_PROFS) T.profiles[p].blocks.forEach(b => pasar(b as unknown as Record<string, unknown>));
+  TS.tpl.forEach(b => pasar(b as unknown as Record<string, unknown>));
+  return n > 0;
+}
+/** Con las bibliotecas ya recibidas: pasa las imágenes de las tandas a la Biblioteca y lo envía. */
+function tdRevisarImagenes() { if (ready && logosVistos && tdImagenesALib()) { commitLogos(); tdPublish(); } }

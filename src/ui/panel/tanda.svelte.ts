@@ -113,10 +113,12 @@ const habilitados = () => { const S = panel()?.S; return B().map((b, i) => (TND_
 const ahora = () => panel()!.ahora();
 /** Lo que está al aire (cualquier perfil). */
 export const planCualquiera = (Tt: Tanda | null, S: Estado | null, t: number): PasoTanda => (Tt && S ? TND_plan(Tt, S, t) : { idx: -1 } as PasoTanda);
-/** Al aire en el perfil que estás viendo. */
-export const planAqui = (Tt: Tanda | null, S: Estado | null, t: number): PasoTanda => (Tt && S && perfilAlAire(S) === perfil() ? TND_plan(Tt, S, t) : { idx: -1 } as PasoTanda);
+/** ¿La tanda que se ve es la del partido activo? (solo esa puede salir al aire) */
+export const esActiva = (): boolean => { const c = panel(); return !!c && c.tandaPid === c.S.partidoActivo; };
+/** Al aire en el perfil que estás viendo (de la tanda que se ve). */
+export const planAqui = (Tt: Tanda | null, S: Estado | null, t: number): PasoTanda => (Tt && S && esActiva() && perfilAlAire(S) === perfil() ? TND_plan(Tt, S, t) : { idx: -1 } as PasoTanda);
 /** ¿Está al aire el perfil que estás viendo? */
-export function alAireAqui(S: Estado, Tt: Tanda, t: number): boolean { const c = S.tanda; return !!c && !!c.on && !TND_plan(Tt, S, t).ended && (c.prof || 'ent') === perfil(); }
+export function alAireAqui(S: Estado, Tt: Tanda, t: number): boolean { const c = S.tanda; return esActiva() && !!c && !!c.on && !TND_plan(Tt, S, t).ended && (c.prof || 'ent') === perfil(); }
 
 // ---- control ----
 /** Con la tanda APAGADA (o al aire otro perfil), tocar un bloque es solo para revisarlo: se ve en la Pre-visualización
@@ -125,7 +127,7 @@ const MODO_ANTIGUO = new URLSearchParams(location.search).has('tdlegacy');   // 
 export function mostrar(i: number): void {   // al cambiar de bloque con la tanda al aire sigue la misma tanda (c.run): la música no se corta
   const c = panel(); if (!c || !c.TT) return;
   const S = c.S, b = B()[i]; if (!b) return;
-  if (!alAireAqui(S, c.TT, ahora()) && !MODO_ANTIGUO) { c.revisarBloque(i); return; }
+  if ((!alAireAqui(S, c.TT, ahora()) && !MODO_ANTIGUO) || !esActiva()) { c.revisarBloque(i); return; }
   c.terminarRevision();
   const a = tdC(S), mismo = alAireAqui(S, c.TT, ahora());
   if (mismo && !a.run) a.run = a.at; a.prof = perfil(); a.cur = b.id; a.at = ahora(); if (!mismo) a.run = a.at; a.on = true; c.commit();
@@ -133,6 +135,7 @@ export function mostrar(i: number): void {   // al cambiar de bloque con la tand
 }
 export function encenderApagar(): void {
   const c = panel(); if (!c || !c.TT) return;
+  if (!esActiva()) { c.toast('Solo la tanda del partido activo sale al aire'); return; }
   const S = c.S, a = tdC(S), p = planCualquiera(c.TT, S, ahora());
   c.terminarRevision();
   if (a.on && !p.ended) a.on = false;
@@ -233,7 +236,7 @@ export function iniciarSeguimiento(): void {
   setInterval(() => {
     const c = panel(); if (!c || !c.TT) return;
     td.tic++;
-    const S = c.S, a = tdC(S), t = ahora(), p = planAqui(c.TT, S, t);
+    const S = c.S, a = tdC(S), t = ahora(), p = c.TA ? TND_plan(c.TA, S, t) : { idx: -1 } as PasoTanda;   // (la que está al aire: la del partido activo)
     if (a.on && p.ended && !ocupado) { ocupado = true; a.on = false; c.commit(); setTimeout(() => (ocupado = false), 1500); }
     // la revisión sigue al bloque si se movió, y termina si se borró o si ese perfil sale al aire
     const rv = c.revision();

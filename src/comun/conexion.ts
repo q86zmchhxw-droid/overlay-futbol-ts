@@ -33,7 +33,7 @@ interface EventosConexion {
   onLogosEq?(items: LogoBib[], sentAt: number, antigua: boolean): void;
   onLogosTor?(items: LogoBib[], sentAt: number): void;
   onRosters?(r: Planteles, sentAt: number): void;
-  onTanda?(t: Tanda | null, sentAt: number): void;
+  onTanda?(t: ConjuntoTandas | Tanda | null, sentAt: number): void;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onMusicSt?(st: any, from: string, sentAt: number): void;
   onAck?(a: Confirmacion | null, from: string, sentAt: number): void;
@@ -277,7 +277,7 @@ class Conexion {
     else if (sub === '/logoseq') cb.onLogosEq && cb.onLogosEq(logosValidos(data.items), at, data.v !== VERSION_LOGOS_EQ);
     else if (sub === '/logostor') cb.onLogosTor && cb.onLogosTor(logosValidos(data.items), at);
     else if (sub === '/rosters') cb.onRosters && cb.onRosters(esObjeto(data.rosters) ? data.rosters as Planteles : {}, at);
-    else if (sub === '/tanda') { const t = data.tanda as Tanda | null; if (t === null || t === undefined || (esObjeto(t) && esObjeto(t.profiles))) cb.onTanda && cb.onTanda(t || null, at); }
+    else if (sub === '/tanda') { const t = data.tanda as ConjuntoTandas | Tanda | null; if (t === null || t === undefined || (esObjeto(t) && (esObjeto((t as ConjuntoTandas).tandas) || esObjeto((t as Tanda).profiles)))) cb.onTanda && cb.onTanda(t || null, at); }   // (una sola tanda: versión anterior)
     else if (sub === '/musicst') cb.onMusicSt && cb.onMusicSt(data.st || null, data.from || '', at);
     else if (sub === '/ack') cb.onAck && cb.onAck((data.ack as Confirmacion) || null, data.from || '', at);
     if ((Conexion.GUARDADOS as readonly string[]).includes(sub)) cb.onApplied && cb.onApplied(sub.slice(1), at, retained);
@@ -385,7 +385,7 @@ class Conexion {
   publishLogosEq(items: LogoBib[], done?: (err?: unknown) => void) { this.pub('/logoseq', { items, v: VERSION_LOGOS_EQ }, true, done); }
   publishLogosTor(items: LogoBib[], done?: (err?: unknown) => void) { this.pub('/logostor', { items }, true, done); }
   publishRosters(r: Planteles, done?: (err?: unknown) => void) { this.pub('/rosters', { rosters: r }, true, done); }
-  publishTanda(t: Tanda, done?: (err?: unknown) => void) { this.pub('/tanda', { tanda: t }, true, done); }
+  publishTanda(t: ConjuntoTandas, done?: (err?: unknown) => void) { this.pub('/tanda', { tanda: TND_paraGuardar(t) }, true, done); }
   /** El overlay de OBS informa si está sonando y qué tiene listo (no se guarda). */
   publishMusicSt(st: unknown) { this.pub('/musicst', { st }, false); }
   /** El overlay de OBS confirma que aplicó un cambio. */

@@ -1,17 +1,17 @@
-<!-- Biblioteca → Imágenes: fotos para los bloques de la tanda (botón 📚 en el editor del bloque). -->
+<!-- Tanda → Global → Imágenes: fotos para los bloques de la tanda (botón 📚 en el editor del bloque). -->
 <script lang="ts">
   import { confirmar } from '../panel/confirmacion.svelte';
   import { estado, panel, cadaSegundo, seguir } from '../panel/contexto.svelte';
   import { reducirImagen } from '../panel/util';
   import { imagenesBib, IMGS_MAX, nombreArchivo, idNuevo, usoTxt } from '../panel/biblioteca';
   const S = $derived(estado());
-  const items = $derived.by(() => { cadaSegundo(); void S; return seguir(c => imagenesBib(c.L).map(x => ({ x, uso: usoTxt(BibliotecaRecursos.usosDeLogo(x.src, c.S, c.L, c.TT)) }))) ?? []; });
+  const items = $derived.by(() => { cadaSegundo(); void S; return seguir(c => imagenesBib(c.L).map(x => ({ x, uso: usoTxt(BibliotecaRecursos.usosDeLogo(x.src, c.S, c.L, c.TT, 'lib:' + x.id)) }))) ?? []; });
   $effect(() => { if (!S) return; const e = document.getElementById('sum-bibimgs'); if (e) e.textContent = items.length + ' imágenes'; });
 
   async function borrar(i: number): Promise<void> {
     const c = panel(); if (!c) return;
     const x = imagenesBib(c.L)[i]; if (!x) return;
-    const us = BibliotecaRecursos.usosDeLogo(x.src, c.S, c.L, c.TT);
+    const us = BibliotecaRecursos.usosDeLogo(x.src, c.S, c.L, c.TT, 'lib:' + x.id);
     if (us.length && !await confirmar(`La imagen "${x.n}" está en uso:\n· ${us.join('\n· ')}\n\nDonde ya está puesta se mantiene. ¿Borrarla de la Biblioteca?`, { si: 'Borrar' })) return;
     const j = imagenesBib(c.L).indexOf(x); if (j < 0) return;   // la lista pudo cambiar mientras se confirmaba
     imagenesBib(c.L).splice(j, 1); c.commitLogos();

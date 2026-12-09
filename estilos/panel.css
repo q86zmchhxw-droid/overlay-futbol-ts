@@ -534,7 +534,7 @@ body.locked [data-panel="pre"] section { opacity:.5; pointer-events:none; user-s
   .ptfila { border:1px solid var(--line); border-radius:12px; background:var(--panel, transparent); }
   .ptfila.activo { border-color:#2ecc71; box-shadow:0 0 0 1px #2ecc71 inset; }
   .ptfila .pthead { cursor:pointer; padding:10px 12px; margin:0; font-size:15px; } .ptfila.abierta .pthead { border-bottom:1px solid var(--line); }
-  .ptbody { display:grid; gap:10px; padding:10px; } .ptbody > section { margin:0; }
+  .ptbody { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:10px; } .ptbody > section { margin:0; min-width:0; } .ptfila { min-width:0; }
   .pthead { display:flex; align-items:center; gap:8px; } .pthead .ptnom { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ptliga, .ptlogo img { width:32px; height:32px; object-fit:contain; } .ptbadge { color:#2ecc71; font-weight:600; }
   .ptgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px 12px; }
@@ -554,3 +554,4 @@ body.locked [data-panel="pre"] section { opacity:.5; pointer-events:none; user-s
 .bibmeta { display:flex; gap:4px; } .bibmeta .ab { width:104px; } .bibmeta select { flex:1; min-width:0; } .bibnuevo { width:100%; max-width:340px; margin-top:6px; }
 [data-bibdestino] { width:auto; max-width:240px; }
 .treq { display:block; font-style:normal; font-size:11px; color:#2ecc71; } .treq.no { color:#e67e22; }
+.ptbadge.off { color:var(--mut, #8a94a6); font-weight:400; } .tdglobal .pthead { font-size:14px; }

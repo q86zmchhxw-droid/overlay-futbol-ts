@@ -238,3 +238,12 @@ Revisión completa: https://claude.ai/artifact/M3xC9RV7Xo4WTjBz3djxMY
 - Tanda: los tipos con `req` (xi → form, path → holo, champ → camp) se saltan solos si el partido activo no lo lleva (`TND_omitido`, `TND_corre`; `TND_plan(T, S, now)` ahora recibe el estado). No cuentan en el total ni en el reparto; cada bloque así dice "Habilitado / Deshabilitado en el partido".
 - Abreviaturas: hasta 12 letras; en OBS se achican desde 6 letras.
 - Pruebas: `pruebas/test_contenedores.py` (22). Peso del panel: 136,1 de 137 KB (100 %).
+
+## Una tanda por partido (20261209-21)
+- Canal "/tanda" = `ConjuntoTandas { v: 2, tandas: { [idPartido]: Tanda }, tpl }`: las plantillas de bloques son compartidas (en memoria cada tanda apunta a `tpl` del conjunto; `TND_paraGuardar` no las repite). `TND_conjunto` entiende también una sola tanda (versiones anteriores: pasa a ser la del DEFAULT).
+- Panel (`src/panel/seccion-tanda.ts`): `TS` = conjunto; `TT` = la tanda de la fila abierta (`UI.tdPartido`; si no, la del activo); `tdActiva()` = la del partido activo. `tdAsegurar()` (en cada repintado): cada partido con su tanda (copia de la DEFAULT, o de `Partido.tdDe` al duplicar) y ninguna tanda sin partido.
+- Al aire solo la tanda del partido activo (`esActiva()` en src/ui/panel/tanda.svelte.ts); las demás se revisan en la Pre-visualización (`S.tanda.pid` solo en la pre-visualización; OBS usa `TND_pidAire`). Cambiar de partido con la tanda al aire pide confirmación y la apaga. La música sigue a la tanda activa.
+- Pestaña Tanda en filas (`Tandas.svelte`) con la fila Global (`TandaGlobal.svelte`): Datos ({variables}, ya existían), Imágenes y Videos (salieron de la pestaña Biblioteca, que queda con los logos).
+- Imágenes nombradas: los bloques guardan `lib:<id>` (imágenes de la Biblioteca o logos) y se resuelven al dibujar (`BibliotecaRecursos.resolverBloque`). Las imágenes copiadas dentro de las tandas pasan solas a Imágenes cuando ya llegaron los logos (`tdImagenesALib`, `logosVistos`).
+- Minificado completo (compress) activado: −2,3 KB panel, −3,9 KB overlay. Máximo del panel: 137 → 145 KB (autorizado). Panel 137,0 KB (95 %), overlay 71,1 KB (89 %).
+- Pruebas: `pruebas/test_tandas.py` (24).

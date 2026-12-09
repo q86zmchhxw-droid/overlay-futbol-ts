@@ -6,6 +6,9 @@ PVA_UI.conectar({
   get L() { return L; },
   get LIB() { return LIB; },
   get TT() { return TT; },
+  get TA() { return tdActiva(); },
+  get tandaPid() { return tdPid; },
+  elegirTanda: (pid: string) => { UI.tdPartido = pid; tdElegir(); },
   publicarListas: () => { if (conn) conn.publishRosters(LIB); paint(); },
   commit,
   repintar: paint,
@@ -28,11 +31,12 @@ PVA_UI.conectar({
   ordenMusica: (seq, conAviso = true) => { if (conAviso) muOrden(seq); else MUP[seq] = performance.now(); },
   avisarSiFaltaEnOBS: (t, bloques) => { try { obsWarn(t, bloques); } catch (e) { /* sin datos de OBS */ } },
   publicarTanda: alTiro => tdPublish(alTiro),
-  reemplazarTanda: t => { TT = t; tdPublish(true); },
+  reemplazarTanda: t => { if (!TS) return; delete (t as Partial<Tanda>).tpl; TS.tandas[tdPid] = t; tdElegir(); tdPublish(true); },
   revisarBloque: tdReview,
   terminarRevision: tdReviewEnd,
   revision: () => TD_REV,
   elegirDeBiblioteca: bibPick,
+  imagenTanda: (src, n) => bibImagenTanda(src, n),
   previsualizar: pvSend,
   revisionTanda: () => {
     if (!TD_REV || !TT) return null;

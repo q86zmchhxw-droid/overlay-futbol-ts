@@ -1,11 +1,12 @@
 <!-- Tanda → Control: encender/apagar, modo, avance, reparto del tiempo, lista de bloques y plantillas. -->
 <script lang="ts">
   import { panel } from '../../panel/contexto.svelte';
-  import { td, tandaFoto, estado, perfil, perfilAlAire, planAqui, planCualquiera, nombre, resumen, encenderApagar, modo, paso, mostrar, moverBloque, eliminar, agregarBloque, mantenerTotal, publicar, repartir, cortina } from '../../panel/tanda.svelte';
+  import { td, tandaFoto, estado, perfil, perfilAlAire, planAqui, planCualquiera, esActiva, nombre, resumen, encenderApagar, modo, paso, mostrar, moverBloque, eliminar, agregarBloque, mantenerTotal, publicar, repartir, cortina } from '../../panel/tanda.svelte';
   const S = $derived(estado());
   const Tt = $derived(tandaFoto());
   const t = $derived.by(() => { void td.tic; return panel()?.ahora() ?? Date.now(); });
-  const pa = $derived(planCualquiera(Tt, S, t)), p = $derived(planAqui(Tt, S, t));
+  const activa = $derived.by(() => { void Tt; void S; return esActiva(); });   // solo la tanda del partido activo sale al aire
+  const pa = $derived(planCualquiera(activa ? Tt : panel()?.TA ?? null, S, t)), p = $derived(planAqui(Tt, S, t));
   const enc = $derived(!!(S?.tanda?.on) && !pa.ended), aqui = $derived(enc && !!S && perfilAlAire(S) === perfil());
   const rev = $derived.by(() => { void td.tic; void Tt; return panel()?.revision() ?? null; });
 
@@ -97,7 +98,7 @@
   const TOTALES = [[60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00'], [300, '5:00']] as const;
 </script>
 
-<button id="tdPw" class:on={enc} onclick={encenderApagar}>{pw}</button>
+{#if activa}<button id="tdPw" class:on={enc} onclick={encenderApagar}>{pw}</button>{:else}<button id="tdPw" disabled title="Activa su partido en Pre-partido para sacarla al aire">⏻ Solo la tanda del partido activo sale al aire</button>{/if}
 <div class="tdgrp">
   <div class="tdl">Modo</div>
   <div class="tdseg">{#each [['manual', '✋ Manual'], ['auto', '▶ Automático']] as const as [k, txt] (k)}<button data-tdmode={k} class:on={(S?.tanda?.mode || 'manual') === k} onclick={() => modo(k)}>{txt}</button>{/each}</div>

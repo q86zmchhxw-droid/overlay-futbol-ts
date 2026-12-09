@@ -113,7 +113,7 @@ async def main():
         ok('La lista del panel marca el bloque al aire', cur==5, cur)
         # respaldo incluye la tanda
         bk=await cp.evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.startsWith('pva2_bk_'))||'{}'))")
-        ok('El respaldo local incluye la tanda', bool(bk) and 'tanda' in bk and len(bk['tanda']['profiles']['ent']['blocks'])==n0, list(bk.keys()) if bk else bk)
+        ok('El respaldo local incluye la tanda', bool(bk) and 'tanda' in bk and len(list(bk['tanda']['tandas'].values())[0]['profiles']['ent']['blocks'])==n0, list(bk.keys()) if bk else bk)
         # recarga del overlay en plena tanda
         await ov.reload(); await ov.wait_for_timeout(2500); s=await ov.evaluate(OVS)
         ok('Recargar OBS en plena tanda vuelve al mismo bloque', s['on']==after, (s['on'],after))

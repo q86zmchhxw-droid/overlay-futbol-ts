@@ -18,7 +18,7 @@ function paintSync() {
   if (e.textContent !== txt) e.textContent = txt; if (e.className !== cls) e.className = cls;
 }
 // al abrir, se muestra al tiro lo último guardado en este equipo (después llega lo del servidor)
-let tdSeen = false, eqSeen = false, torSeen = false;
+let tdSeen = false, eqSeen = false, torSeen = false, logosVistos = false;   // logosVistos: ya llegaron los logos (o el servidor no tenía)
 const LOCAL0 = Almacen.leer<RespaldoPanel>('bk_' + room);   // (como loadLocal, que aún no está lista aquí)
 if (LOCAL0 && LOCAL0.state) {
   S = withDefaults(JSON.parse(JSON.stringify(LOCAL0.state))); L = Object.assign({}, DEFAULT_LOGOS, LOCAL0.logos || {}); LIB = LOCAL0.rosters || {};
@@ -42,7 +42,7 @@ function borrarLogosEquiposAntiguos(items: LogoBib[]) {
 /** Pasa los logos del formato antiguo a las bibliotecas (si hace falta) y lo envía todo. */
 function revisarLogos() {
   if (!ready) return;
-  sembrarCatalogo();
+  sembrarCatalogo(); tdRevisarImagenes();
   if (!migrarLogos(S, L)) return;
   lockSync();   // es una conversión de formato, no un cambio de configuración
   commit(); commitLogos(); commitLogosEq(); commitLogosTor();
@@ -72,7 +72,7 @@ function sembrarCatalogo() {
 const conn = connectRoom(room!, {
   onAjeno: (sub, dev, at, guardado) => PVA_UI.cambioAjeno(sub, dev, at, guardado),
   onState: (s, retained, at) => { ready = true; if (!remoteWins('state', at)) { resend('state'); paint(); return; } S = s; lockSync(); paint(); },
-  onLogos: (l, at) => { if (!remoteWins('logos', at)) { resend('logos'); return; } L = Object.assign(l, { eq: L.eq, tor: L.tor }); revisarLogos(); paint(); },
+  onLogos: (l, at) => { logosVistos = true; if (!remoteWins('logos', at)) { resend('logos'); return; } L = Object.assign(l, { eq: L.eq, tor: L.tor }); revisarLogos(); paint(); },
   onLogosEq: (items, at, antigua) => {
     eqSeen = true; if (!remoteWins('logoseq', at)) { resend('logoseq'); return; }
     if (antigua) { borrarLogosEquiposAntiguos(items); return; }
@@ -83,7 +83,7 @@ const conn = connectRoom(room!, {
   onTanda: (t, at) => {
     if (!t) return; tdSeen = true;
     if (!remoteWins('tanda', at)) {   // lo de este equipo es más nuevo: se conserva y se reenvía
-      if (!TT) { const l = loadLocal(); TT = TND_useProf(TND_fix(l && l.tanda ? l.tanda : t), tdProfActual()); tdPaintAll(); }
+      if (!TS) { const l = loadLocal(); tdCargar(l && l.tanda ? l.tanda : t); }
       resend('tanda'); return;
     }
     tdOnRemote(t);
@@ -99,7 +99,7 @@ if (conn) for (const [k, fn] of [['state', 'publishState'], ['logos', 'publishLo
 }
 function resend(k: string) {
   if (!conn) return;
-  if (k === 'state') conn.publishState(S); else if (k === 'logos') conn.publishLogos(L); else if (k === 'logoseq') conn.publishLogosEq(L.eq || []); else if (k === 'logostor') conn.publishLogosTor(L.tor || []); else if (k === 'rosters') conn.publishRosters(LIB); else if (k === 'tanda' && TT) conn.publishTanda(TT);
+  if (k === 'state') conn.publishState(S); else if (k === 'logos') conn.publishLogos(L); else if (k === 'logoseq') conn.publishLogosEq(L.eq || []); else if (k === 'logostor') conn.publishLogosTor(L.tor || []); else if (k === 'rosters') conn.publishRosters(LIB); else if (k === 'tanda' && TS) conn.publishTanda(TS);
 }
 if (conn) conn.onConnect(() => { pendingKeys().forEach(resend); });   // al reconectar: reenvía lo pendiente
 paintSync();
@@ -125,11 +125,12 @@ if (conn) conn.onConnect(() => setTimeout(() => {
       toast('Se recuperaron los datos guardados en este navegador', true);
     } else { conn.publishState(S); conn.publishLogos(L); }   // sala nueva: valores iniciales
   }
+  logosVistos = true;
   // el servidor no tenía las bibliotecas de logos de esta sala: se envían las de este equipo
   if (!eqSeen) commitLogosEq();
   if (!torSeen) commitLogosTor();
   revisarLogos();
-  if (!TT) { const local = loadLocal(); TT = TND_useProf(TND_fix(local && local.tanda ? local.tanda : TND_EX()), tdProfActual()); tdPublish(true); tdPaintAll(); }   // tanda: copia local o ejemplo
+  if (!TS) { const local = loadLocal(); tdCargar(local && local.tanda ? local.tanda : null); tdPublish(true); }   // tandas: copia local o ejemplo
   else if (!tdSeen) tdPublish(true);   // el servidor no tenía la tanda: se envía la de este equipo
 }, 1500));
 

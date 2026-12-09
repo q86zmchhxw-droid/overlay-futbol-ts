@@ -41,6 +41,11 @@ interface ContextoPanel {
   revisionTanda(): string | null;
   /** Tanda comercial (bloques de los tres perfiles), o null si aún no llega. */
   readonly TT: Tanda | null;
+  /** Tanda del partido activo (la que sale al aire). */
+  readonly TA: Tanda | null;
+  /** Partido de la tanda que se ve (TT). */
+  readonly tandaPid: string;
+  elegirTanda(pid: string): void;
   /** Envía la tanda a OBS (agrupado mientras se escribe; alTiro = de inmediato) y la guarda. */
   publicarTanda(alTiro?: boolean): void;
   /** Reemplaza toda la tanda (p. ej. "Restablecer al ejemplo") y la envía. */
@@ -50,7 +55,9 @@ interface ContextoPanel {
   terminarRevision(): void;
   revision(): { i: number; id: string } | null;
   /** Selector de imagen de la Biblioteca (📚). */
-  elegirDeBiblioteca(boton: HTMLElement, alElegir: (src: string) => void): void;
+  elegirDeBiblioteca(boton: HTMLElement, alElegir: (src: string, ref: string) => void): void;
+  /** Imagen subida desde la tanda: queda en Tanda → Global → Imágenes (una sola vez) y se devuelve su nombre (lib:id). */
+  imagenTanda(src: string, nombre: string): string;
   /** Biblioteca de listas guardadas (planteles, once y suplentes, cuerpo técnico). Se cambia directamente. */
   readonly LIB: Planteles;
   /** Envía la biblioteca de listas y redibuja. */
@@ -80,7 +87,7 @@ interface RespaldoPanel {
   state: Estado;
   logos?: Logos;
   rosters?: Planteles;
-  tanda?: Tanda | null;
+  tanda?: ConjuntoTandas | Tanda | null;   // (una sola tanda: respaldo de una versión anterior)
   /** Bibliotecas de logos (respaldos nuevos; los antiguos traen los logos dentro de "logos"). */
   logosEquipos?: LogoBib[];
   logosEqV?: number;

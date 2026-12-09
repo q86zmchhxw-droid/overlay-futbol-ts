@@ -32,15 +32,15 @@ async def main():
         await cp.click('#ptNuevo'); await W(600)
         r = await E("(()=>{const d=__S().partidos[1].datos;return [__S().partidos.length, d.team1.name, d.team2.name, JSON.stringify(d.colors)===JSON.stringify(DEFAULT_STATE.colors), JSON.stringify(d.colors)!==" + repr(cDef) + "]})()")
         ok('Crear partido: nuevo en blanco (equipos vacíos, colores por omisión, no los del DEFAULT)', r == [2, '', '', True, True], r)
-        ok('Una fila abierta a la vez: la nueva se abre y el DEFAULT se cierra', await cp.locator('.ptfila.abierta').count() == 1 and await cp.locator('[data-partido="1"].abierta').count() == 1)
+        ok('Una fila abierta a la vez: la nueva se abre y el DEFAULT se cierra', await cp.locator('[data-sec="partidos"] .ptfila.abierta').count() == 1 and await cp.locator('[data-partido="1"].abierta').count() == 1)
         await cp.fill('section[data-sec="equipos"] [data-f="team1.name"]', 'Everton'); await W(600)
         ok('Lo que se edita en la fila es de ese partido', await E("[__S().partidos[1].datos.team1.name, __S().team1.name !== 'Everton']") == ['Everton', True])
         await cp.click('[data-ptabrir="1"]'); await W(300)
-        ok('Tocar la cabecera cierra la fila', await cp.locator('.ptfila.abierta').count() == 0)
+        ok('Tocar la cabecera cierra la fila', await cp.locator('[data-sec="partidos"] .ptfila.abierta').count() == 0)
         await cp.click('#expandAll'); await W(300)
         ok('⇕ en Pre-partido: abre la fila del partido activo', await cp.locator('[data-partido="0"].abierta').count() == 1)
         await cp.click('#expandAll'); await W(300)
-        ok('⇕ otra vez: cierra las filas', await cp.locator('.ptfila.abierta').count() == 0)
+        ok('⇕ otra vez: cierra las filas', await cp.locator('[data-sec="partidos"] .ptfila.abierta').count() == 0)
         await cp.click('[data-ptabrir="0"]'); await W(300)
 
         # ---- abreviatura de 12 letras ----
