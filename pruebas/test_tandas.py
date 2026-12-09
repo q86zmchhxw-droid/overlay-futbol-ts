@@ -33,6 +33,7 @@ async def main():
         p = await ids()
         r = await E(f"(()=>{{const T=__TS(), a=T.tandas['{p[0]}'], b=T.tandas['{p[1]}']; return [Object.keys(T.tandas).length, !!b, b && a.profiles.ent.blocks.length===b.profiles.ent.blocks.length, b && a.profiles.ent.blocks[0].id!==b.profiles.ent.blocks[0].id]}})()")
         ok('Crear partido crea su tanda: copia de la DEFAULT (con bloques propios)', r == [2, True, True, True], r)
+        await E(f"(()=>{{const d=__S().partidos[1].datos; Object.assign(d.team1,{{name:'Everton',abbr:'EVE'}}); Object.assign(d.team2,{{name:'Wanderers',abbr:'WAN'}}); __commit();}})()"); await W(500)
         await tab('tanda'); await W(300)
         ok('Pestaña Tanda: una fila por partido', await cp.locator('[data-sec="tandas"] [data-tdfila="1"]').count() == 1 and 'sin activar' in await cp.text_content('[data-tdfila="1"] .pthead'))
         await cp.click('[data-tdabrir="1"]'); await W(500)
@@ -42,8 +43,10 @@ async def main():
         await cp.uncheck('#tdList .bl:nth-child(2) input[type=checkbox]'); await W(600)
         r = await E(f"[__TS().tandas['{p[1]}'].profiles.ent.blocks[1].on, __TS().tandas['{p[0]}'].profiles.ent.blocks.filter(b=>b.on).length]")
         ok('Cambiar la tanda del partido 2 no toca la DEFAULT', r == [False, n0], r)
-        await cp.click('#tdList .bl:nth-child(1) .nm'); await W(600)
+        await cp.click('#tdList .bl:nth-child(2) .nm'); await W(600)
         ok('Tocar un bloque de una tanda no activa: solo se revisa en la Pre-visualización (con su partido)', await E("[!!PVW_TANDA, PVW_TANDA && PVW_TANDA.pid, __S().tanda.on]") == [True, p[1], False])
+        await W(800)
+        ok('La tanda de un partido no activo muestra SUS equipos (lista y Pre-visualización)', 'EVE' in await cp.inner_text('#tdList .bl:nth-child(2)') and 'QUI' not in await cp.inner_text('#tdList .bl:nth-child(2)') and 'EVE' in (await cp.frame_locator('#pvf2').locator('#tblocks').inner_text()).upper(), (await cp.frame_locator('#pvf2').locator('#tblocks').inner_text())[:120])
         await E("tdReviewEnd()"); await W(300)
 
         # ---- duplicar → copia la tanda de ese partido; borrar → se va su tanda ----

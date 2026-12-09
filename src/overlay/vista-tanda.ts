@@ -7,6 +7,8 @@
 let T: Tanda | null = null, tOn = false, tTarget = false, tPowT = 0, tKey = '', tIdx = -1, tStart = 0, tSigs: string[] = [], tLastN = -1, tChampN = 0;
 const tEl = (i: number): HTMLElement | null => document.getElementById('tb-' + i);
 const tProf = () => (S && S!.tanda && S!.tanda.prof) || 'ent';   // perfil al aire: Comienzo, Entretiempo o Final
+/** Datos del partido de la tanda en uso (en la pre-visualización puede ser otro que el activo). */
+const tS = (): Estado | null => (S ? estadoDePartido(S!, TND_pidAire(S)) : null);
 let TC: unknown = null, tPid = '';   // lo recibido por "/tanda" y el partido de la tanda en uso
 function tandaSet(t: unknown) { TC = t; tPid = '\0'; tandaElegir(); }
 /** Usa la tanda del partido que corresponde (si cambió el partido activo o llegó contenido nuevo). */
@@ -25,7 +27,7 @@ function tBuild() {
   $('twm').src = T.g.wm || ''; $('twm').style.display = T.g.wm ? '' : 'none';
   const onId = tIdx >= 0 && box.children[tIdx] ? (box.children[tIdx] as HTMLElement).dataset.id : '';
   box.innerHTML = T.blocks!.map((b, i) => `<div class="blk k-${b.type}" id="tb-${i}" data-id="${escHtml(b.id)}"></div>`).join('');
-  tSigs = T.blocks!.map((b, i) => { const e = tEl(i); e!.innerHTML = TND_render(b, S, L); TND_fit(e!); return TND_sig(b, S, L); });
+  const sv = tS(); tSigs = T.blocks!.map((b, i) => { const e = tEl(i); e!.innerHTML = TND_render(b, sv, L); TND_fit(e!); return TND_sig(b, sv, L); });
   // el bloque al aire sigue al aire (con su contenido nuevo) aunque cambie el orden
   const ni = T.blocks!.findIndex(b => b.id === onId);
   if (tOn && ni >= 0) { tIdx = ni; const e = tEl(ni)!; e.classList.add('on'); tAfterEnter(e, T.blocks![ni]); } else if (tOn) { tKey = ''; tIdx = -1; }
@@ -35,9 +37,9 @@ function tBuild() {
 function tandaSync() {
   if (!T || !S) return;
   T.blocks!.forEach((b, i) => {
-    const sg = TND_sig(b, S, L); if (sg === tSigs[i]) return;
+    const sv = tS(), sg = TND_sig(b, sv, L); if (sg === tSigs[i]) return;
     tSigs[i] = sg; const e = tEl(i); if (!e) return;
-    e.innerHTML = TND_render(b, S, L); TND_fit(e);
+    e.innerHTML = TND_render(b, sv, L); TND_fit(e);
     if (i === tIdx && tOn) tAfterEnter(e, b);
   });
   const sp = $('strip'); sp.innerHTML = TND_strip(T, S, L); TND_fit(sp, 'strip');

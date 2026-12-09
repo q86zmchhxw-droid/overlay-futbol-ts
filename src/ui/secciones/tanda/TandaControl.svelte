@@ -132,7 +132,7 @@
 <div id="tdList" bind:this={lista} onclick={clicLista} onpointerdown={bajar} onpointermove={mover} onpointerup={soltar} onpointercancel={soltar}>
   {#if Tt}
     {#each Tt.blocks! as b, i (b.id)}
-      {@const sm = resumen(b, S)}
+      {@const sm = resumen(b, S && estadoDePartido(S, panel()?.tandaPid || ''))}
       <div class="bl" class:cur={aqui && i === p.idx} class:dis={!b.on} class:asking={td.ask === i} class:rev={!aqui && !!rev && i === rev.i} data-i={i}>
         <span class="grip" title="Arrastra para cambiar el orden">⠿</span><input type="checkbox" checked={b.on} title="Incluir en el modo automático"><div class="nm">{i + 1} · {nombre(b)}<small>{TND_def(b.type).name} · {TND_secs(b)} s{b.lock ? ' · fijo' : ''}</small>{#if TND_def(b.type).req}<em class="treq" class:no={TND_omitido(b, S)}>{TND_omitido(b, S) ? '⛔ Deshabilitado en el partido · se salta' : '✓ Habilitado en el partido'}</em>{/if}{#if sm}<em class="sum" title={sm}>{sm}</em>{/if}</div>
         {#if td.ask === i}<span class="ask">¿Eliminar? <button class="yes">Sí</button><button class="no">No</button></span>

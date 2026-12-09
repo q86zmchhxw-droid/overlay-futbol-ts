@@ -331,6 +331,11 @@ function abreviar(nombre: string): string {
   const i = w.map(x => x[0]).join('').slice(0, 4);   // "Tranque Vergara" → TV + E = TVE
   return i.length < 3 ? i + w[w.length - 1].slice(1, 4 - i.length) : i;
 }
+/** El estado visto desde otro partido (sus equipos, textos, marcador…): para mostrar su tanda. El activo: S mismo. */
+function estadoDePartido(S: Estado, pid: string): Estado {
+  if (!pid || pid === S.partidoActivo) return S;
+  const d = datosDe(S, pid); return d ? { ...S, ...d } : S;
+}
 type Opcional = 'form' | 'holo' | 'camp';
 /** ¿El partido activo lleva formaciones / holograma / campeonato? */
 const lleva = (S: Estado, k: Opcional): boolean => partidoActivo(S)[k] !== false;
