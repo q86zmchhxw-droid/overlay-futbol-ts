@@ -11,6 +11,7 @@
   import { partidoAbierto, abrirPartido, crearPartido } from '../panel/partidos';
   import BotonConfirmar from '../componentes/BotonConfirmar.svelte';
   import Seccion from '../componentes/Seccion.svelte';
+  import FilaPlegable from '../componentes/FilaPlegable.svelte';
   import Equipos from './Equipos.svelte';
   import Formaciones from './Formaciones.svelte';
   import Holograma from './Holograma.svelte';
@@ -122,26 +123,17 @@
     {@const d = datosDe(S!, p.id)!}
     {@const activo = p.id === S!.partidoActivo}
     {@const abierta = partidoAbierto() === p.id}
-    <div class="ptfila" class:activo class:abierta data-partido={i}>
-      <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
-      <h2 class="pthead" tabindex="0" role="button" aria-expanded={abierta} data-ptabrir={i}
-        onclick={() => abrirPartido(abierta ? '' : p.id)} onkeydown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirPartido(abierta ? '' : p.id); } }}>
-        <span class="chev">{abierta ? '▾' : '▸'}</span>
-        <img class="ptliga" alt="" src={ligaSrc(d)}>
+    <FilaPlegable {abierta} {activo} fila={{ 'data-partido': i }} cab={{ 'data-ptabrir': i }} alternar={() => abrirPartido(abierta ? '' : p.id)}>
+      {#snippet cabecera()}<img class="ptliga" alt="" src={ligaSrc(d)}>
         <span class="ptnom">{#if p.def}<span class="ptdef">DEFAULT</span> {/if}{nombrePartido(d)}</span>
-        {#if activo}<span class="ptbadge">● Activo</span>{:else}<button class="go" data-ptactivar={i} onclick={e => { e.stopPropagation(); activar(p); }}>Activar</button>{/if}
-      </h2>
-      {#if abierta}
-        <div class="ptbody">
-          <Seccion clave="ptajustes" titulo="Ajustes del partido" clase="wide">{@render ajustesPartido(p, i, d, activo)}</Seccion>
-          <Seccion clave="equipos" titulo="Equipos" clase="wide"><Equipos /></Seccion>
-          {#if p.form !== false}<Seccion clave="formaciones" titulo="Formaciones" clase="wide"><Formaciones /></Seccion>{/if}
-          {#if p.holo !== false}<Seccion clave="holograma" titulo="Holograma (camino a la final)" clase="wide"><Holograma /></Seccion>{/if}
-          <Seccion clave="textos" titulo="Textos" clase="wide"><Textos /></Seccion>
-          <Seccion clave="colores" titulo="Colores" clase="wide"><Colores /></Seccion>
-        </div>
-      {/if}
-    </div>
+        {#if activo}<span class="ptbadge">● Activo</span>{:else}<button class="go" data-ptactivar={i} onclick={e => { e.stopPropagation(); activar(p); }}>Activar</button>{/if}{/snippet}
+      <Seccion clave="ptajustes" titulo="Ajustes del partido" clase="wide">{@render ajustesPartido(p, i, d, activo)}</Seccion>
+      <Seccion clave="equipos" titulo="Equipos" clase="wide"><Equipos /></Seccion>
+      {#if p.form !== false}<Seccion clave="formaciones" titulo="Formaciones" clase="wide"><Formaciones /></Seccion>{/if}
+      {#if p.holo !== false}<Seccion clave="holograma" titulo="Holograma (camino a la final)" clase="wide"><Holograma /></Seccion>{/if}
+      <Seccion clave="textos" titulo="Textos" clase="wide"><Textos /></Seccion>
+      <Seccion clave="colores" titulo="Colores" clase="wide"><Colores /></Seccion>
+    </FilaPlegable>
   {/each}
   <div class="hint">Cada fila es un partido con todos sus ajustes; ábrela para editarlo (una a la vez). Solo un partido está activo: el que usan el panel, OBS y las tandas; al activar otro, el actual guarda todo como quedó. Al elegir un equipo se cargan solos su nombre, su abreviatura y su logo (Biblioteca → Logos). Si un partido no lleva formaciones, holograma o campeonato, sus botones no aparecen en "Durante el partido" y la tanda salta esos bloques. El partido DEFAULT no se puede borrar. Los minutos por tiempo solo marcan cuándo se congela el reloj y empieza el descuento.</div>
 </section>

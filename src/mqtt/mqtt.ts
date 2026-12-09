@@ -16,13 +16,12 @@ interface Envio { tema: string; datos: Uint8Array; qos: 0 | 1; retain: boolean; 
 /** Lo que ve quien lo usa (misma forma que mqtt.js). */
 interface ClienteMqtt {
   connected: boolean; reconnecting: boolean;
-  on(ev: string, f: (...a: any[]) => void): ClienteMqtt;   // eslint-disable-line @typescript-eslint/no-explicit-any
+  on(ev: string, f: (...a: any[]) => void): ClienteMqtt;
   subscribe(temas: string | string[], o: { qos: 0 | 1 }): void;
   publish(tema: string, msj: string, o: { qos: 0 | 1; retain?: boolean }, listo?: Listo): void;
   end(forzar?: boolean, listo?: () => void): void;
   reconnect(): void;
 }
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 var mqtt: { connect(url: string, o: OpcionesMqtt): ClienteMqtt } = (() => {
   const CODIF = new TextEncoder(), DECOD = new TextDecoder();
   const MAX_PAQUETE = 9 * 1024 * 1024;   // la conexión descarta mensajes de más de 8 MB: uno mayor ni se junta (OWASP A10)
@@ -52,7 +51,7 @@ var mqtt: { connect(url: string, o: OpcionesMqtt): ClienteMqtt } = (() => {
     connected = false;
     reconnecting = false;
     private ws: WebSocket | null = null;
-    private h: Record<string, ((...a: any[]) => void)[]> = {};   // eslint-disable-line @typescript-eslint/no-explicit-any
+    private h: Record<string, ((...a: any[]) => void)[]> = {};
     private cola: Envio[] = [];                       // por enviar (sin conexión)
     private enVuelo = new Map<number, Envio>();       // QoS 1 enviados, esperando confirmación (PUBACK)
     private sigId = 1;
@@ -67,7 +66,7 @@ var mqtt: { connect(url: string, o: OpcionesMqtt): ClienteMqtt } = (() => {
       this.o = { keepalive: 60, reconnectPeriod: 1000, connectTimeout: 30000, clean: true, username: '', password: '', ...o };
       this.abrir();
     }
-    on(ev: string, f: (...a: any[]) => void): ClienteMqtt { (this.h[ev] = this.h[ev] || []).push(f); return this; }   // eslint-disable-line @typescript-eslint/no-explicit-any
+    on(ev: string, f: (...a: any[]) => void): ClienteMqtt { (this.h[ev] = this.h[ev] || []).push(f); return this; }
     private emitir(ev: string, ...a: unknown[]) { for (const f of this.h[ev] || []) { try { f(...a); } catch (e) { console.error(e); } } }
 
     private abrir() {

@@ -48,7 +48,6 @@ function fmtClock(ms: number): string {
   const t = Math.max(0, Math.floor(ms / 1000));
   return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
 }
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Objeto = Record<string, any>;
 function deepMerge<T extends Objeto>(a: T, b: Objeto): T {
   const x = a as Objeto;
@@ -223,7 +222,7 @@ function teamLogo(S: Partial<Estado> | null | undefined, L: Logos, n: Lado): Url
 /** Imagen de un logo de la biblioteca; si aún no tiene, un escudo con sus iniciales. */
 function srcLogo(x: LogoBib): Url {
   const u = urlSegura(x.src); if (u || !x.n) return u;
-  const t = (x.ab || abreviar(x.n)).slice(0, 4), f = t.length > 3 ? 26 : 32;
+  const t = sinTildes(x.ab || abreviar(x.n)).replace(/[^A-Z0-9]/g, '').slice(0, 4), f = t.length > 3 ? 26 : 32;   // (solo A-Z/0-9: btoa no acepta Ñ ni tildes, y nada de < & en el SVG)
   return 'data:image/svg+xml;base64,' + btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50 4 90 16v34c0 24-17 40-40 46C27 90 10 74 10 50V16Z" fill="#33415c" stroke="#fff" stroke-width="4"/><text x="50" y="58" font-family="Arial,sans-serif" font-weight="700" font-size="${f}" fill="#fff" text-anchor="middle">${t}</text></svg>`);
 }
 /** Logo del torneo / asociación. */

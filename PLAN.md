@@ -248,3 +248,9 @@ Revisión completa: https://claude.ai/artifact/M3xC9RV7Xo4WTjBz3djxMY
 - Minificado completo (compress) activado: −2,3 KB panel, −3,9 KB overlay. Máximo del panel: 137 → 145 KB (autorizado). Panel 137,0 KB (95 %), overlay 71,1 KB (89 %).
 - Pruebas: `pruebas/test_tandas.py` (24).
 - (-22) La tanda de un partido no activo usa los datos de SU partido (equipos, marcador, textos): `estadoDePartido(S, pid)` en la lista del panel y en la Pre-visualización (overlay `tS()`). Pruebas: test_tandas (25).
+
+## Revisión general (20261209-23)
+- Seguridad: npm audit sin vulnerabilidades; todo HTML armado con texto del usuario pasa por escape; colores validados; CSP intacta.
+- Error corregido: el escudo con iniciales (sin logo) fallaba si la abreviatura traía caracteres fuera de Latin‑1 (emoji, Ł…); ahora usa solo A‑Z/0‑9.
+- Menos código: componente único `FilaPlegable` para las filas de Partidos y Tandas (antes la cabecera se repetía 3 veces); estilos sin uso (`.step`, `#tCh1/#tCh2`); `export` que nadie usaba; comentarios de eslint (el proyecto no usa eslint).
+- Rendimiento medido: estado con 5 partidos ≈ 8 KB, copia del estado 0,3 ms, repintado 0,85 ms. Pendiente opcional: el contenedor de tandas (≈ 40 KB con 5) se reenvía completo en cada edición.

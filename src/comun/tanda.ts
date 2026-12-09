@@ -33,7 +33,6 @@ function TND_rotKF(n: number): string {   // animación de rotación para n ofer
 function TND_render(b: BloqueTanda, S: Estado | null, L: Logos | null): string {
   b = TND_seguro(BibliotecaRecursos.resolverBloque(BibliotecaRecursos.expandirBloque(b, S), L));   // {llaves} → sus valores; imágenes nombradas (lib:id) → su imagen; colores validados
   const e = TND_esc, br = TND_br, img = TND_img, m: DatosEquipoTanda[] = S ? TND_match(S, L) : [{} as DatosEquipoTanda, {} as DatosEquipoTanda];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const S1: Record<string, any> = S || { team1: {}, team2: {} };   // equipos (vacíos si aún no llega el estado)
   return TND_def(b.type)?.html(b, e, img, br, m, S1, S, L) ?? '';
 }

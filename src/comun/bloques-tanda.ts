@@ -6,15 +6,12 @@
 // =====================================================================================
 // Campos editables de cada tipo: [clave, etiqueta, tipo, (sub-campos, máximo)]
 // Campos: [clave, etiqueta, tipo de campo, (opciones o sub-campos), (máximo)]
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type CampoTanda = [string, string, string, any?, number?];
 /** Lo que recibe el dibujo de un bloque (en este orden, para que cada tipo pida solo lo que usa). */
 type CtxBloque = [e: (s: unknown) => string, img: (src: unknown, cls?: string) => string, br: (s: unknown) => string, m: DatosEquipoTanda[],
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   S1: Record<string, any>, S: Estado | null, L: Logos | null];
 interface DefBloque {
   name: string; sync?: string; f: CampoTanda[]; ic?: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   base: { dur: number; [k: string]: any };   // contenido de muestra de un bloque nuevo
   min?: number; prio?: number;                // reparto automático: mínimo (s) para que la animación se vea completa; peso extra
   video?: true; sinFranja?: true;             // video a pantalla completa; sin la franja inferior del marcador

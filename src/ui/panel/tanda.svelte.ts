@@ -65,7 +65,7 @@ export function cambiarPerfil(k: PerfilTanda): void {
 // ---- nombres y resúmenes ----
 export const nombre = (b: BloqueTanda) => b.label || TND_def(b.type).name;
 const unaLinea = (v: unknown) => String(v || '').replace(/\s*\n\s*/g, ' ').trim();
-export function textoOpcion(b: BloqueTanda, k: string): string {
+function textoOpcion(b: BloqueTanda, k: string): string {
   const f = TND_def(b.type).f.find(x => x[0] === k), o = f && (f[3] as [string, string][]).find(x => x[0] === (b[k] || (f[3] as [string, string][])[0][0]));
   return o ? o[1] : '';
 }
@@ -118,7 +118,7 @@ export const esActiva = (): boolean => { const c = panel(); return !!c && c.tand
 /** Al aire en el perfil que estás viendo (de la tanda que se ve). */
 export const planAqui = (Tt: Tanda | null, S: Estado | null, t: number): PasoTanda => (Tt && S && esActiva() && perfilAlAire(S) === perfil() ? TND_plan(Tt, S, t) : { idx: -1 } as PasoTanda);
 /** ¿Está al aire el perfil que estás viendo? */
-export function alAireAqui(S: Estado, Tt: Tanda, t: number): boolean { const c = S.tanda; return esActiva() && !!c && !!c.on && !TND_plan(Tt, S, t).ended && (c.prof || 'ent') === perfil(); }
+function alAireAqui(S: Estado, Tt: Tanda, t: number): boolean { const c = S.tanda; return esActiva() && !!c && !!c.on && !TND_plan(Tt, S, t).ended && (c.prof || 'ent') === perfil(); }
 
 // ---- control ----
 /** Con la tanda APAGADA (o al aire otro perfil), tocar un bloque es solo para revisarlo: se ve en la Pre-visualización

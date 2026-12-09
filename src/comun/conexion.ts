@@ -34,7 +34,6 @@ interface EventosConexion {
   onLogosTor?(items: LogoBib[], sentAt: number): void;
   onRosters?(r: Planteles, sentAt: number): void;
   onTanda?(t: ConjuntoTandas | Tanda | null, sentAt: number): void;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onMusicSt?(st: any, from: string, sentAt: number): void;
   onAck?(a: Confirmacion | null, from: string, sentAt: number): void;
   onApplied?(k: string, sentAt: number, retained: boolean): void;
@@ -53,7 +52,7 @@ interface Armado { n: number; partes: (string | undefined)[]; listas: number; av
 interface Mensaje { sentAt?: number; from?: string; mid?: string; dev?: string; [k: string]: unknown }
 
 /** ¿Es un objeto simple (no lista, no null)? */
-function esObjeto(v: unknown): v is Record<string, any> { return !!v && typeof v === 'object' && !Array.isArray(v); }   // eslint-disable-line @typescript-eslint/no-explicit-any
+function esObjeto(v: unknown): v is Record<string, any> { return !!v && typeof v === 'object' && !Array.isArray(v); }
 /** Límites de lo que llega por la red: textos (las imágenes data:image pueden ser más largas), listas y profundidad. */
 const LIM_TEXTO = 20000, LIM_IMAGEN = 3 * 1024 * 1024, LIM_LISTA = 500, LIM_NIVELES = 10;
 /** Copia recortada a los límites (textos, listas y niveles); lo demás pasa igual. */

@@ -1,7 +1,7 @@
 // Base del overlay: estado recibido (S, L), utilidades de dibujo y logos.
 // Todos los archivos del overlay comparten el mismo ámbito global (se cargan en orden en overlay.html).
 if (new URLSearchParams(location.search).has('preview')) document.body.classList.add('preview');
-const get = (o: unknown, path: string): any => path.split('.').reduce<any>((x, k) => x && x[k], o);   // eslint-disable-line @typescript-eslint/no-explicit-any
+const get = (o: unknown, path: string): any => path.split('.').reduce<any>((x, k) => x && x[k], o);
 /** Equipo local (1) o visita (2) del estado actual / de otro estado. */
 const eqS = (n: number): Equipo => (n === 2 ? S!.team2 : S!.team1);
 /** ¿El cuadro bajo el reloj muestra el descuento automático (+mm:ss)? */

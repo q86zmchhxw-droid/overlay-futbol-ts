@@ -2,7 +2,7 @@
 // durante 10 s un botón que devuelve exactamente lo que esa acción cambió. Solo la última acción.
 import { cambiar, panel } from './contexto.svelte';
 
-export const DESHACER_MS = 10000;
+const DESHACER_MS = 10000;
 type Restaurar = Record<string, unknown>;
 export const deshacer = $state<{ txt: string; hasta: number; quedan: number }>({ txt: '', hasta: 0, quedan: 0 });
 let restaurar: Restaurar | null = null, tic: ReturnType<typeof setInterval> | undefined;

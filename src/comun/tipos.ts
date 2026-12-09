@@ -166,7 +166,6 @@ type Planteles = Record<string, string>;
 
 // ---------- Tanda (tema /tanda) ----------
 // los campos de cada bloque dependen de su tipo (ver TND_TYPES): se dejan abiertos
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 interface BloqueTanda { id: string; type: string; on: boolean; label: string; dur?: number; lock?: boolean; [k: string]: any }
 interface PerfilTandaDatos { stripT: string; blocksTotal?: number; blocks: BloqueTanda[] }
 interface Tanda {
