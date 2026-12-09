@@ -7,6 +7,8 @@
 // están): mientras tanto estado() es null.
 // =====================================================================================
 
+import { ui } from '../estado.svelte';
+
 const cambios = $state({ n: 0 });
 let ctx: ContextoPanel | null = null;
 
@@ -41,6 +43,29 @@ export function cambiar(f: (S: Estado, c: ContextoPanel) => void | false, alTiro
   if (f(c.S, c) === false) return;
   if (alTiro) c.commit(); else { c.repintar(); c.publish(); }   // texto tecla a tecla: se agrupa el envío
 }
+
+// ---- Partido que se edita en Pre-partido (Equipos, Formaciones, Holograma, Textos, Colores) ----
+// Puede ser el activo o cualquier otro (preparar el siguiente mientras uno está al aire). La "vista" es el estado
+// con lo propio del partido (CLAVES_PARTIDO) tomado de ese partido: leer y escribir en ella cambia ese partido.
+const PROPIAS = new Set<string | symbol>(CLAVES_PARTIDO);
+/** Id del partido que se edita (el activo si no se eligió otro o ya no existe). */
+export function partidoEditado(S: Estado): string {
+  const id = ui.partidoEdit as string | undefined;
+  return id && S.partidos.some(p => p.id === id) ? id : S.partidoActivo;
+}
+/** El estado visto desde el partido que se edita (si es el activo, el estado mismo). */
+export function vistaPartido(S: Estado): Estado {
+  const id = partidoEditado(S), d = id === S.partidoActivo ? null : datosDe(S, id) as unknown as Record<string | symbol, unknown>;
+  if (!d) return S;
+  return new Proxy(S, {
+    get: (o, k) => (PROPIAS.has(k) ? d : o as unknown as Record<string | symbol, unknown>)[k],
+    set: (o, k, v) => { (PROPIAS.has(k) ? d : o as unknown as Record<string | symbol, unknown>)[k] = v; return true; },
+  });
+}
+/** Como estado(), pero del partido que se edita. */
+export function edicion(): Estado | null { const S = estado(); return S && vistaPartido(S); }
+/** Como cambiar(), pero sobre el partido que se edita. */
+export function cambiarEdicion(f: (S: Estado, c: ContextoPanel) => void | false, alTiro = true): void { cambiar((S, c) => f(vistaPartido(S), c), alTiro); }
 
 // Para lo que depende de datos que cambian sin redibujar el panel (p. ej. la tanda): se revisa cada 1 s.
 const segundo = $state({ n: 0 });

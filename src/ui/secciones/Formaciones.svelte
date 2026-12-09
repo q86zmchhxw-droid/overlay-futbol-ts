@@ -1,7 +1,7 @@
 <!-- Sección "Formaciones": vista en pantalla, hinchas, plantel (nómina), camiseta de los hinchas,
      once titular por esquema, suplentes y biblioteca de listas guardadas. -->
 <script lang="ts">
-  import { estado, seguir, cambiar, panel } from '../panel/contexto.svelte';
+  import { edicion as estado, seguir, cambiarEdicion as cambiar, panel, vistaPartido } from '../panel/contexto.svelte';
   import { equipo, LADOS, XIK, CTK, capital, sinMoverPagina } from '../panel/util';
   const S = $derived(estado());
 
@@ -86,7 +86,7 @@
   let guardado = $state<Record<number, boolean>>({});
   function guardarLista(n: Lado): void {
     const c = panel(); if (!c) return;
-    const t = equipo(c.S, n);
+    const t = equipo(vistaPartido(c.S), n);
     if (!(t.roster || '').trim()) { c.toast('Primero pega el plantel'); return; }
     ensureXI(t); c.LIB[t.name] = t.roster; c.LIB[XIK + t.name] = JSON.stringify({ formation: t.formation, xi: t.xi, subs: t.subs });
     c.publicarListas();

@@ -41,9 +41,33 @@ function borrarLogosEquiposAntiguos(items: LogoBib[]) {
 }
 /** Pasa los logos del formato antiguo a las bibliotecas (si hace falta) y lo envía todo. */
 function revisarLogos() {
-  if (!ready || !migrarLogos(S, L)) return;
+  if (!ready) return;
+  sembrarCatalogo();
+  if (!migrarLogos(S, L)) return;
   lockSync();   // es una conversión de formato, no un cambio de configuración
   commit(); commitLogos(); commitLogosEq(); commitLogosTor();
+}
+/** Catálogo inicial de asociaciones y equipos (datos/catalogo.json): se agrega una sola vez por sala (S.semilla).
+ *  No reemplaza nada: lo que ya existe (mismo id o mismo nombre) se deja como está. */
+let sembrando = false;
+function sembrarCatalogo() {
+  if (sembrando || (S.semilla || 0) >= 1 || typeof fetch !== 'function') return;
+  sembrando = true;
+  fetch('datos/catalogo.json').then(r => r.json()).then((c: { v: number; tor: LogoBib[]; eq: LogoBib[] }) => {
+    if ((S.semilla || 0) >= c.v) return;
+    const limpio = (x: LogoBib): LogoBib => {
+      const o: LogoBib = { id: String(x.id).slice(0, 60), n: String(x.n).slice(0, 60), src: urlSegura(x.src) };
+      if (x.a) o.a = String(x.a).slice(0, 60);
+      if (x.ab) o.ab = String(x.ab).slice(0, 8);
+      return o;
+    };
+    const agregar = (lib: LogoBib[], items: LogoBib[]) => {
+      for (const x of items) if (!lib.concat(LOGOS_INCLUIDOS).some(y => y.id === x.id || normNombre(y.n) === normNombre(x.n))) lib.push(limpio(x));
+    };
+    agregar(L.tor = L.tor || [], c.tor || []); agregar(L.eq = L.eq || [], c.eq || []);
+    S.semilla = c.v; lockSync();
+    commit(); commitLogosEq(); commitLogosTor();
+  }).catch(() => { sembrando = false; });
 }
 const conn = connectRoom(room!, {
   onAjeno: (sub, dev, at, guardado) => PVA_UI.cambioAjeno(sub, dev, at, guardado),

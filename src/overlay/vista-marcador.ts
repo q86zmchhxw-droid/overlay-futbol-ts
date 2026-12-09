@@ -14,7 +14,10 @@ function render(fresh?: boolean) {
   safe(() => {
     const r = document.documentElement.style;
     r.setProperty('--main', S!.colors.main); r.setProperty('--dark', S!.colors.dark); r.setProperty('--accent', S!.colors.accent);
-    document.querySelectorAll<ElementoUI>('[data-t]').forEach(e => e.textContent = get(S, e.dataset.t || '') ?? '');
+    document.querySelectorAll<ElementoUI>('[data-t]').forEach(e => {
+      const v = String(get(S, e.dataset.t || '') ?? ''); e.textContent = v;
+      if (e.classList.contains('abbr')) e.style.fontSize = v.length > 5 ? Math.max(26, Math.round(200 / v.length)) + 'px' : '';   // abreviaturas largas (hasta 8): más chicas, el marcador no se alarga
+    });
   });
   safe(() => {
     if (P) { bump($('s1'), S!.team1.score); bump($('s2'), S!.team2.score); }

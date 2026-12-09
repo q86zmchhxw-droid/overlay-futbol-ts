@@ -219,3 +219,14 @@ Revisión completa: https://claude.ai/artifact/M3xC9RV7Xo4WTjBz3djxMY
 - Ya no se publican los mapas de código de la interfaz (`ui.js.map`, `overlay-ui.js.map`).
 - Peso: panel 134,7 → 132,1 KB; overlay 75,9 → 73,9 KB (comprimidos). Arranque del panel igual (medido con CPU ×4 más lenta).
 - Pendiente de decisión: pasar cada archivo a módulo con import/export explícitos (encapsulación también por dentro). Es un cambio grande; ver informe.
+
+## Partidos con asociaciones y equipos (20261208-19)
+- Catálogo normalizado: asociaciones en la biblioteca de asociaciones (`L.tor` + incluidas) y equipos en la de equipos (`L.eq`), cada equipo con `a` = id de su asociación y `ab` = abreviatura (hasta 8). Los partidos guardan solo ids (`team.logoId`, `leagueLogoId`): un logo se guarda una vez y cambiarlo lo cambia en todos los partidos.
+- Catálogo inicial `datos/catalogo.json` (no pesa en la página: se descarga solo la primera vez). Se agrega una vez por sala (`S.semilla`); lo que ya existe (mismo id o nombre) no se toca y lo borrado no vuelve. AFLP pasó a llamarse "Asoc. Los Placeres".
+- Logo sin imagen: `srcLogo` dibuja un escudo con las iniciales (SVG). `abreviar` propone la abreviatura (TRANQUE VERGARA → TVE).
+- Partido DEFAULT (`def`, no se borra). Tipo de torneo por partido (`tipo: 'asoc'` = organiza ARFA, los equipos son asociaciones; si no, de equipos: el torneo es la asociación). `elegirEquipo` pone nombre, abreviatura y logo.
+- Ahora también son de cada partido: colores (la lista de paletas sigue compartida), holograma (posición, estilo, filas, jugador) y formación (vista, hinchas). Los partidos guardados toman al migrar los valores que había.
+- Editar un partido no activo: `partidoEditado` / `vistaPartido` / `edicion` / `cambiarEdicion` (src/ui/panel/contexto.svelte.ts) muestran el estado con lo propio de ese partido; Equipos, Formaciones, Holograma, Textos y Colores lo usan. Al activar un partido, sus colores llegan también a la tanda.
+- OBS: abreviaturas de más de 5 letras se achican para que el marcador no se alargue.
+- Pruebas: `pruebas/test_catalogo.py` (29). El servidor de pruebas no entrega el catálogo (las demás pruebas parten con bibliotecas vacías).
+- Peso del panel: 135,2 KB de 137 (99 %).

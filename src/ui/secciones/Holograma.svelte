@@ -2,7 +2,7 @@
      rondas, goleadores y cuerpo técnico (con biblioteca de listas). -->
 <script lang="ts">
   import { onMount, flushSync } from 'svelte';
-  import { estado, seguir, cambiar, panel } from '../panel/contexto.svelte';
+  import { edicion as estado, seguir, cambiarEdicion as cambiar, panel, vistaPartido } from '../panel/contexto.svelte';
   import { equipo, LADOS, CTK } from '../panel/util';
   const S = $derived(estado());
   const mayus = (x: string) => (x || '').toLocaleUpperCase('es-CL');
@@ -78,9 +78,9 @@
   let guardado = $state<Record<number, boolean>>({});
   function guardarCT(n: Lado): void {
     const c = panel(); if (!c) return;
-    const H = holo(c.S, n);
+    const H = holo(vistaPartido(c.S), n);
     if (!H.staff.length) { c.toast('Primero pega o agrega el cuerpo técnico'); return; }
-    c.LIB[CTK + equipo(c.S, n).name] = staffText(H.staff); c.publicarListas();
+    c.LIB[CTK + equipo(vistaPartido(c.S), n).name] = staffText(H.staff); c.publicarListas();
     guardado[n] = true; setTimeout(() => (guardado[n] = false), 1500);
   }
   function cargarCT(n: Lado): void {
@@ -130,7 +130,7 @@
         <div class="cath">Cuerpo técnico</div>
         {#each LADOS as n (n)}
           {@const H = S ? holo(S, n) : null}
-          <div class="cc" data-hg={n}><span class="ctn" data-n={n}>{S ? equipo(S, n).name : ''}</span><textarea class="cttext" rows="4" placeholder={'Pega la lista, una persona por línea:\nDirector Técnico: Juan Pérez\nPedro Soto - Preparador Físico\nKinesiólogo Luis Rojas'} {@attach textoCT(n)} oninput={e => { const v = e.currentTarget.value; cambiar(S => { holo(S, n).staff = parseStaff(v); }, false); }} onchange={e => { const c = panel(); if (c) e.currentTarget.value = staffText(holo(c.S, n).staff); }}></textarea>
+          <div class="cc" data-hg={n}><span class="ctn" data-n={n}>{S ? equipo(S, n).name : ''}</span><textarea class="cttext" rows="4" placeholder={'Pega la lista, una persona por línea:\nDirector Técnico: Juan Pérez\nPedro Soto - Preparador Físico\nKinesiólogo Luis Rojas'} {@attach textoCT(n)} oninput={e => { const v = e.currentTarget.value; cambiar(S => { holo(S, n).staff = parseStaff(v); }, false); }} onchange={e => { const c = panel(); if (c) e.currentTarget.value = staffText(holo(vistaPartido(c.S), n).staff); }}></textarea>
             <div class="hgstaff">{#if H}{#each H.staff as x, i (i)}{@const roles = ([''] as string[]).concat(STAFF_ROLES, x.role && !(STAFF_ROLES as readonly string[]).includes(x.role) ? [x.role] : [])}<div class="gr"><select style="width:210px;flex:none" value={x.role || ''} onchange={e => integrante(n, i, 'role', e.currentTarget, true)}>{#each roles as r (r)}<option value={r}>{r || '— Cargo —'}</option>{/each}</select><input type="text" value={x.name ?? ''} placeholder="Nombre" style="flex:1" oninput={e => integrante(n, i, 'name', e.currentTarget, false)} onchange={e => integrante(n, i, 'name', e.currentTarget, true)}><button class="warn" style="padding:6px 10px" onclick={() => quitar(n, 'staff', i)}>✕</button></div>{/each}{/if}</div>
             <button data-hgadd="staff" class="addb" onclick={e => agregar(n, 'staff', e.currentTarget)}>+ Agregar integrante</button><div class="libr"><button data-ctsave onclick={() => guardarCT(n)}>{guardado[n] ? '✔ Guardado' : '💾 Guardar'}</button><select data-ctlib value={listaCT(n)} onchange={e => (elegidaCT[n] = e.currentTarget.value)}>{#if nombresCT.length}{#each nombresCT as nm (nm)}<option value={nm}>{nm}</option>{/each}{:else}<option value="">(sin listas guardadas)</option>{/if}</select><button data-ctload onclick={() => cargarCT(n)}>Cargar</button></div></div>
         {/each}

@@ -2,7 +2,7 @@
 // Constantes: valores que nunca cambian mientras corre la aplicación.
 // =====================================================================================
 
-const STATE_VERSION = '20261208-18';   // debe coincidir con ?v= en control.html y overlay.html
+const STATE_VERSION = '20261208-19';   // debe coincidir con ?v= en control.html y overlay.html
 
 // ---- Servidores MQTT ----
 // Públicos (gratis, abiertos: cualquiera puede escuchar) y uno privado (EMQX Serverless, con usuario y clave).
@@ -99,8 +99,8 @@ const VERSION_LOGOS_EQ = 2;
 /** Copia en el navegador de la biblioteca de equipos (la clave anterior, pva2_logos_equipos, queda como respaldo). */
 const BIB_EQ_LOCAL = 'logos_equipos2';   // (en este navegador: Almacen, prefijo pva2_)
 const LOGOS_INCLUIDOS: readonly LogoBib[] = [
-  { id: 'logos/quillota.png', n: 'ANFA Quillota', src: 'logos/quillota.png', alias: ['quillota'], pre: true },
-  { id: 'logos/aflp.png', n: 'AFLP', src: 'logos/aflp.png', alias: ['los placeres', 'aflp los placeres'], pre: true },
+  { id: 'logos/quillota.png', n: 'ANFA Quillota', src: 'logos/quillota.png', alias: ['quillota'], pre: true, ab: 'QUI' },
+  { id: 'logos/aflp.png', n: 'Asoc. Los Placeres', src: 'logos/aflp.png', alias: ['aflp', 'los placeres', 'aflp los placeres'], pre: true, ab: 'AFLP' },
   { id: 'logos/arfa.png', n: 'ARFA V Región', src: 'logos/arfa.png', alias: ['arfa', 'arfa v region', 'arfa quinta region'], pre: true, solo: 'torneo' },
 ];
 

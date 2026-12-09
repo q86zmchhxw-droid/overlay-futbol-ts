@@ -1,6 +1,6 @@
 <!-- Sección "Textos": textos del partido y galería de logos del torneo (hasta 15 propios). -->
 <script lang="ts">
-  import { seguir, panel, cambiar } from '../panel/contexto.svelte';
+  import { seguir, panel, cambiarEdicion as cambiar, vistaPartido } from '../panel/contexto.svelte';
   import { reducirImagen } from '../panel/util';
   import Campo from '../componentes/Campo.svelte';
   import BotonConfirmar from '../componentes/BotonConfirmar.svelte';
@@ -9,7 +9,7 @@
   interface Item { n: string; src: Url; id: string; pre?: boolean }
   const lib = (L: Logos): LogoBib[] => (Array.isArray(L.tor) ? L.tor : (L.tor = []));
   const gal = $derived(seguir(c => {
-    const propios = lib(c.L), actual = logoDelTorneo(c.S, c.L).logo.id;
+    const propios = lib(c.L), actual = logoDelTorneo(vistaPartido(c.S), c.L).logo.id;
     const items: Item[] = (LOGOS_INCLUIDOS as Item[]).concat(propios);
     return { items, actual, propios: propios.length };
   }) ?? { items: [] as Item[], actual: '', propios: 0 });
@@ -45,7 +45,7 @@
 <div class="lggal" id="lgGal">
   {#each gal.items as x, i (x.id)}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div class="lg{x.id === gal.actual ? ' on' : ''}" data-lgi={i} title={x.n} onclick={() => usar(x)}><img alt="" src={x.src}>{#if x.pre}<small>{x.n}</small>{:else}<BotonConfirmar class="x" data-lgdel={i} title="Quitar" detener accion={() => quitar(x)}>✕</BotonConfirmar>{/if}</div>
+    <div class="lg{x.id === gal.actual ? ' on' : ''}" data-lgi={i} title={x.n} onclick={() => usar(x)}><img alt="" src={srcLogo(x)}>{#if x.pre}<small>{x.n}</small>{:else}<BotonConfirmar class="x" data-lgdel={i} title="Quitar" detener accion={() => quitar(x)}>✕</BotonConfirmar>{/if}</div>
   {/each}
   {#if gal.items.length}
     <label class="lg lgadd{gal.propios >= MAX ? ' dis' : ''}"><b>＋</b>Subir logo<input type="file" accept="image/*" data-up="league" disabled={gal.propios >= MAX} onchange={subir}></label>

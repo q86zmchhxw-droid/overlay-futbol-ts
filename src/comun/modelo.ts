@@ -219,7 +219,13 @@ function logoDeEquipo(S: Partial<Estado> | null | undefined, L: Logos | null | u
   const viejo = L && L[logoKey(S, n)]; if (typeof viejo === 'string' && viejo) return { logo: { id: '', n: '', src: viejo }, modo: 'antiguo' };
   return { logo: LOGOS_INCLUIDOS[n === 1 ? 0 : 1], modo: 'omision' };
 }
-function teamLogo(S: Partial<Estado> | null | undefined, L: Logos, n: Lado): Url { return urlSegura(logoDeEquipo(S, L, n).logo.src); }
+function teamLogo(S: Partial<Estado> | null | undefined, L: Logos, n: Lado): Url { return srcLogo(logoDeEquipo(S, L, n).logo); }
+/** Imagen de un logo de la biblioteca; si aún no tiene, un escudo con sus iniciales. */
+function srcLogo(x: LogoBib): Url {
+  const u = urlSegura(x.src); if (u || !x.n) return u;
+  const t = (x.ab || abreviar(x.n)).slice(0, 4), f = t.length > 3 ? 26 : 32;
+  return 'data:image/svg+xml;base64,' + btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50 4 90 16v34c0 24-17 40-40 46C27 90 10 74 10 50V16Z" fill="#33415c" stroke="#fff" stroke-width="4"/><text x="50" y="58" font-family="Arial,sans-serif" font-weight="700" font-size="${f}" fill="#fff" text-anchor="middle">${t}</text></svg>`);
+}
 /** Logo del torneo / asociación. */
 function logoDelTorneo(S: Partial<Estado> | null | undefined, L: Logos | null | undefined): { logo: LogoBib; modo: ModoLogo } {
   const id = S && S.leagueLogoId;
@@ -227,7 +233,7 @@ function logoDelTorneo(S: Partial<Estado> | null | undefined, L: Logos | null | 
   const viejo = L && L.league; if (typeof viejo === 'string' && viejo) return { logo: { id: '', n: '', src: viejo }, modo: 'antiguo' };
   return { logo: LOGOS_INCLUIDOS[2], modo: 'omision' };
 }
-function leagueLogo(S: Partial<Estado> | null | undefined, L: Logos | null | undefined): Url { return urlSegura(logoDelTorneo(S, L).logo.src); }
+function leagueLogo(S: Partial<Estado> | null | undefined, L: Logos | null | undefined): Url { return srcLogo(logoDelTorneo(S, L).logo); }
 const idLogoNuevo = (p: 'eq' | 'tor'): string => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /** Pasa los logos del formato antiguo a las bibliotecas (una sola vez). Devuelve true si cambió algo. */
 function migrarLogos(S: Estado, L: Logos): boolean {
@@ -269,16 +275,22 @@ function withDefaults(s?: Partial<Estado> | null): Estado {
   o.partidos = (Array.isArray(o.partidos) ? o.partidos : []).filter(p => p && typeof p.id === 'string').map(p => Object.assign(nuevoPartido(p.id), p));
   if (!o.partidos.length) o.partidos.push(nuevoPartido());
   if (!o.partidos.some(p => p.id === o.partidoActivo)) o.partidoActivo = o.partidos[0].id;
+  if (!o.partidos.some(p => p.def)) o.partidos[0].def = true;
   for (const p of o.partidos) {
     if (p.id === o.partidoActivo) delete p.datos;
-    else { p.datos = p.datos ? Object.assign(datosNuevos(), p.datos) : datosNuevos(); ensureXI(p.datos.team1); ensureXI(p.datos.team2); }
+    else {   // lo que pasó a ser propio de cada partido (colores, holograma, formación) parte igual que el activo
+      const d = datosNuevos() as unknown as Record<string, unknown>;
+      if (p.datos) for (const k of CLAVES_PARTIDO) d[k] = k in p.datos ? (p.datos as unknown as Record<string, unknown>)[k] : structuredClone((o as unknown as Record<string, unknown>)[k]);
+      p.datos = d as unknown as DatosPartido; ensureXI(p.datos.team1); ensureXI(p.datos.team2);
+    }
   }
   return o;
 }
 
 // ---- partidos de la jornada ----
 const CLAVES_PARTIDO: readonly ClavePartido[] = ['team1', 'team2', 'leagueLogoId', 'subtitle', 'introTitle', 'introSub', 'resultTitle', 'halfTitle',
-  'stadium', 'champTitle', 'champSub', 'added', 'period', 'clock', 'pens'];
+  'stadium', 'champTitle', 'champSub', 'added', 'period', 'clock', 'pens',
+  'colors', 'palette', 'holoPos', 'holoStyle', 'holoRows', 'holoPlayer', 'lineupMode', 'lineupFans'];
 const MINUTOS_TIEMPO: readonly number[] = [10, 15, 20, 25, 30, 35, 40, 45];
 const MINUTOS_EXTRA: readonly number[] = [10, 12, 15];
 function datosNuevos(): DatosPartido {
@@ -312,6 +324,20 @@ function activarPartido(S: Estado, id: string): boolean {
 }
 /** Nombre corto de un partido para listas: "LOCAL vs VISITA". */
 function nombrePartido(d: DatosPartido): string { return (d.team1.name || 'Local') + ' vs ' + (d.team2.name || 'Visita'); }
+/** Abreviatura automática: iniciales de las palabras importantes (mínimo 3 letras) o las 3 primeras letras. */
+function abreviar(nombre: string): string {
+  const w = sinTildes(nombre).replace(/[^A-Z0-9 ]/g, ' ').split(' ').filter(x => x && !['CD', 'CLUB', 'DE', 'DEL', 'LA', 'LAS', 'LOS', 'EL', 'Y', 'ASOC', 'FC'].includes(x));
+  if (w.length < 2) return (w[0] || '').slice(0, 3);
+  const i = w.map(x => x[0]).join('').slice(0, 4);   // "Tranque Vergara" → TV + E = TVE
+  return i.length < 3 ? i + w[w.length - 1].slice(1, 4 - i.length) : i;
+}
+/** Elegir un equipo (o una asociación como equipo) del catálogo: pone su logo, su nombre y su abreviatura. */
+function elegirEquipo(t: EquipoConfig, x: LogoBib): void { t.logoId = x.id; t.name = x.n; t.abbr = x.ab || abreviar(x.n); }
+/** Equipos de una asociación (o los que no tienen asociación, con a = ''). */
+function equiposDe(L: Logos | null | undefined, a: string): LogoBib[] {
+  const ids = new Set(bibTorneos(L).map(x => x.id));
+  return bibEquipos(L).filter(x => (x.a && ids.has(x.a) ? x.a : '') === a);
+}
 
 // ---- periodos y reloj del partido ----
 /** Periodos del partido activo, en orden. ET = Entretiempo (también entre el 2T y el Extra Tiempo, y entre los dos Extra Tiempos). */

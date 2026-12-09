@@ -79,7 +79,7 @@ class BibliotecaRecursos {
   }
   /** Dónde se usa un logo de la galería (por su imagen). */
   static usosDeLogo(src: Url, S: Estado, L: Logos, T: Tanda | null): string[] {
-    const out: string[] = [];
+    const out: string[] = []; if (!src) return out;
     if (teamLogo(S, L, 1) === src) out.push('Equipo local');
     if (teamLogo(S, L, 2) === src) out.push('Equipo visita');
     if (leagueLogo(S, L) === src) out.push('Logo del torneo');

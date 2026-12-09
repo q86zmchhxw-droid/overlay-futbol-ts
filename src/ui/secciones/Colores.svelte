@@ -1,7 +1,7 @@
 <!-- Sección "Colores": paletas (incluidas y propias), los tres colores a mano y "Restablecer todo".
      La lógica de las paletas está en src/comun/paletas.ts (clase Paletas). -->
 <script lang="ts">
-  import { estado, cambiar, panel } from '../panel/contexto.svelte';
+  import { edicion as estado, cambiarEdicion as cambiar, panel, partidoEditado } from '../panel/contexto.svelte';
   import BotonConfirmar from '../componentes/BotonConfirmar.svelte';
   import { directo } from '../panel/util';
   const S = $derived(estado());
@@ -11,7 +11,11 @@
   // resumen en el título de la sección
   $effect(() => { if (!S) return; const e = document.getElementById('sum-colores'); if (e) e.textContent = actual ? 'Paleta: ' + actual.p.n : 'Colores personalizados'; });
 
-  function usar(p: Paleta, es: boolean): void { if (!es) panel()?.aplicarPaleta(p); }
+  /** En el partido activo la paleta cambia también los colores de la tanda; en otro partido, solo los de ese partido. */
+  function usar(p: Paleta, es: boolean): void {
+    const c = panel(); if (es || !c) return;
+    if (partidoEditado(c.S) === c.S.partidoActivo) c.aplicarPaleta(p); else cambiar(S => { Paletas.aplicar(S, null, p); });
+  }
   function borrar(p: Paleta, e: MouseEvent): void { e.stopPropagation(); cambiar(S => Paletas.borrar(S, p.n)); }
   let nombre = $state('');
   let campoNombre: HTMLInputElement;

@@ -65,11 +65,16 @@ interface TandaAlAire { on: boolean; mode: 'manual' | 'auto' | string; cur: stri
 interface Penales { t1: string[]; t2: string[]; slots: number }
 /** Lo propio de cada partido. El partido activo lo tiene en el estado; los demás guardan aquí su copia. */
 type ClavePartido = 'team1' | 'team2' | 'leagueLogoId' | 'subtitle' | 'introTitle' | 'introSub' | 'resultTitle' | 'halfTitle'
-  | 'stadium' | 'champTitle' | 'champSub' | 'added' | 'period' | 'clock' | 'pens';
+  | 'stadium' | 'champTitle' | 'champSub' | 'added' | 'period' | 'clock' | 'pens'
+  | 'colors' | 'palette' | 'holoPos' | 'holoStyle' | 'holoRows' | 'holoPlayer' | 'lineupMode' | 'lineupFans';
 type DatosPartido = Pick<Estado, ClavePartido>;
 /** Un partido de la jornada (Pre-partido → Partidos). */
 interface Partido {
   id: string;
+  /** El partido DEFAULT: existe siempre y no se puede borrar. */
+  def?: true;
+  /** Tipo de torneo: de equipos (omisión; el torneo es su asociación) o de asociaciones (lo organiza ARFA; los equipos son asociaciones). */
+  tipo?: 'asoc';
   /** Minutos por tiempo (10–45). El total es el doble. Al pasarse, el reloj se congela y corre el descuento. */
   min: number;
   /** Extra Tiempo (dos tiempos de etMin minutos) y definición a penales. */
@@ -104,6 +109,8 @@ interface Estado {
   lock?: { on: boolean; at?: number; until?: number };
   // partidos de la jornada: solo uno activo (sus datos son los del estado)
   partidos: Partido[]; partidoActivo: string;
+  /** Versión del catálogo inicial (asociaciones y equipos) ya cargada en esta sala. */
+  semilla?: number;
 }
 
 // ---------- Los tres grupos ----------
@@ -126,7 +133,13 @@ type EstadoVivo = Readonly<Omit<Estado, ClaveConfig | 'team1' | 'team2'>> & {
 interface LogoGaleria { id: string; n: string; src: Url }
 /** Un logo de una biblioteca (equipos, o asociaciones y torneos). Los incluidos usan su archivo como id. */
 /** solo: 'torneo' = logo que representa solo un campeonato (no se ofrece para equipos). */
-interface LogoBib { id: string; n: string; src: Url; alias?: string[]; pre?: boolean; solo?: 'torneo' }
+interface LogoBib {
+  id: string; n: string;
+  /** Imagen; vacía = se muestran las iniciales del nombre. */
+  src: Url; alias?: string[]; pre?: boolean; solo?: 'torneo';
+  /** Equipo: id de su asociación (en la biblioteca de asociaciones). Equipo y asociación: abreviatura (hasta 8). */
+  a?: string; ab?: string;
+}
 /** Logos e imágenes. Las bibliotecas de equipos (eq) y de asociaciones/torneos (tor) se guardan aparte
  *  (temas /logoseq y /logostor); aquí se juntan solo en memoria para dibujar. */
 interface Logos {

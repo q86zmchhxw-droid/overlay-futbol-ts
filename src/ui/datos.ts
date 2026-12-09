@@ -34,6 +34,8 @@ export interface DefSeccion {
   componente: Component;
   /** Si existe, la sección solo se muestra cuando devuelve true (p. ej. Penales, según el partido activo). */
   visible?: (S: Estado) => boolean;
+  /** Edita el partido elegido en Pre-partido → Partidos (el título dice cuál). */
+  partido?: true;
 }
 export interface DefPestana {
   clave: string;
@@ -46,11 +48,11 @@ export interface DefPestana {
 export const PESTANAS: DefPestana[] = [
   { clave: 'pre', etiqueta: '📋 Pre-partido', secciones: [
     { clave: 'partidos', titulo: 'Partidos', clase: 'wide', componente: Partidos },
-    { clave: 'equipos', titulo: 'Equipos (partido activo)', clase: 'wide', componente: Equipos },
-    { clave: 'formaciones', titulo: 'Formaciones', clase: 'wide', componente: Formaciones },
-    { clave: 'holograma', titulo: 'Holograma (camino a la final)', clase: 'wide', componente: Holograma },
-    { clave: 'textos', titulo: 'Textos', clase: 'wide', componente: Textos },
-    { clave: 'colores', titulo: 'Colores', clase: 'wide', componente: Colores },
+    { clave: 'equipos', titulo: 'Equipos', partido: true, clase: 'wide', componente: Equipos },
+    { clave: 'formaciones', titulo: 'Formaciones', partido: true, clase: 'wide', componente: Formaciones },
+    { clave: 'holograma', titulo: 'Holograma (camino a la final)', partido: true, clase: 'wide', componente: Holograma },
+    { clave: 'textos', titulo: 'Textos', partido: true, clase: 'wide', componente: Textos },
+    { clave: 'colores', titulo: 'Colores', partido: true, clase: 'wide', componente: Colores },
   ] },
   { clave: 'live', etiqueta: '🔴 Durante el partido', aire: 'Hay gráficos al aire', secciones: [
     { clave: 'mostrar', titulo: 'Mostrar en pantalla', componente: Mostrar },
