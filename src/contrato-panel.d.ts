@@ -56,8 +56,6 @@ interface ContextoPanel {
   revision(): { i: number; id: string } | null;
   /** Selector de imagen de la Biblioteca (📚). */
   elegirDeBiblioteca(boton: HTMLElement, alElegir: (src: string, ref: string) => void): void;
-  /** Imagen subida desde la tanda: queda en Tanda → Global → Imágenes (una sola vez) y se devuelve su nombre (lib:id). */
-  imagenTanda(src: string, nombre: string): string;
   /** Biblioteca de listas guardadas (planteles, once y suplentes, cuerpo técnico). Se cambia directamente. */
   readonly LIB: Planteles;
   /** Envía la biblioteca de listas y redibuja. */

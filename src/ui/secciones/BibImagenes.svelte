@@ -1,4 +1,4 @@
-<!-- Tanda → Global → Imágenes: fotos para los bloques de la tanda (botón 📚 en el editor del bloque). -->
+<!-- Biblioteca → Imágenes: fotos para los bloques de la tanda (botón 📚 en el editor del bloque). -->
 <script lang="ts">
   import { confirmar } from '../panel/confirmacion.svelte';
   import { estado, panel, cadaSegundo, seguir } from '../panel/contexto.svelte';

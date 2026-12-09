@@ -3,7 +3,7 @@
   import { panel } from '../../panel/contexto.svelte';
   import BotonConfirmar from '../../componentes/BotonConfirmar.svelte';
   import ImagenTanda from './ImagenTanda.svelte';
-  import { td, tandaFoto, estado, perfil, publicar, avisar, leerImagen } from '../../panel/tanda.svelte';
+  import { td, tandaFoto, estado, perfil, publicar, avisar } from '../../panel/tanda.svelte';
   const S = $derived(estado());
   const Tt = $derived(tandaFoto());
   const g = (k: string) => (Tt ? (k === 'stripT' ? Tt.profiles[perfil()].stripT || '' : String(Tt.g[k] ?? '')) : '');
@@ -12,7 +12,6 @@
     if (k === 'stripT') c.TT.profiles[perfil()].stripT = el.value; else c.TT.g[k] = el.value;
     publicar();
   }
-  function archivo(ev: Event): void { const el = ev.target as HTMLInputElement; if (el.type !== 'file') return; leerImagen(el.files?.[0], u => { const c = panel(); if (c && c.TT) { c.TT.g.wm = u; publicar(); } }, 1000); }
   function clic(ev: MouseEvent): void {
     const t = ev.target as HTMLElement, c = panel(); if (!c || !c.TT) return;
     if (t.matches('.rm')) { c.TT.g.wm = ''; publicar(); }
@@ -28,7 +27,7 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div oninput={escribir} onchange={archivo} onclick={clic}>
+<div oninput={escribir} onclick={clic}>
   <div class="tdl">Colores de la tanda</div>
   <div class="row">{#each [['main', 'Principal'], ['dark', 'Oscuro'], ['acc', 'Acento']] as const as [k, txt] (k)}<div class="tdf"><label>{txt}</label><input type="color" data-tdg={k} value={g(k) || '#000000'}></div>{/each}</div>
   <div class="tdf"><label>Marca de agua del fondo</label><div id="tdWm"><ImagenTanda valor={Tt?.g.wm} ruta="wm" /></div></div>

@@ -1,7 +1,7 @@
 <!-- Sección "Equipos": nombre, abreviatura y logo de cada equipo (heredado de la biblioteca de equipos); intercambiar local / visita. -->
 <script lang="ts">
   import { edicion as estado, seguir, cambiarEdicion as cambiar, panel, vistaPartido } from '../panel/contexto.svelte';
-  import { LADOS, reducirImagen } from '../panel/util';
+  import { LADOS } from '../panel/util';
   import Campo from '../componentes/Campo.svelte';
   const S = $derived(estado());
   const logo = (n: Lado) => seguir(c => teamLogo(vistaPartido(c.S), c.L, n)) ?? undefined;
@@ -13,26 +13,10 @@
   })));
   const origen = (n: Lado) => {
     const d = bib?.de[n]; if (!d) return '';
-    return d.modo === 'elegido' ? `📚 De la biblioteca: ${d.logo.n}` : d.modo === 'nombre' ? `🔗 Por su nombre: ${d.logo.n}` : d.modo === 'antiguo' ? 'Logo anterior (se pasará a la biblioteca)' : '⚠ Sin logo con este nombre en la biblioteca: súbelo o elige uno';
+    return d.modo === 'elegido' ? `📚 De la biblioteca: ${d.logo.n}` : d.modo === 'nombre' ? `🔗 Por su nombre: ${d.logo.n}` : d.modo === 'antiguo' ? 'Logo anterior (se pasará a la biblioteca)' : '⚠ Sin logo con este nombre: súbelo en Biblioteca → Logos de equipos o elige uno';
   };
 
   function ponerLogo(n: Lado, id: string): void { cambiar(S => { (n === 1 ? S.team1 : S.team2).logoId = id; }); }
-  /** "Subir": el logo queda en la biblioteca de equipos con el nombre del equipo, y el equipo lo hereda. */
-  async function subir(n: Lado, e: Event): Promise<void> {
-    const inp = e.currentTarget as HTMLInputElement, f = inp.files![0]; if (!f) return;
-    try {
-      const u = await reducirImagen(f, 300, 'webp'), c = panel();
-      if (c) {
-        const t = n === 1 ? vistaPartido(c.S).team1 : vistaPartido(c.S).team2, L = (c.L.eq = c.L.eq || []);
-        const nombre = t.name || (n === 1 ? 'Equipo local' : 'Equipo visita'), ya = L.find(x => normNombre(x.n) === normNombre(nombre));
-        let id: string;
-        if (ya) { ya.src = u; id = ya.id; } else { id = idLogoNuevo('eq'); L.push({ id, n: nombre, src: u }); }   // mismo nombre: se reemplaza su imagen
-        c.commitLogosEq(); cambiar(S => { (n === 1 ? S.team1 : S.team2).logoId = id; });
-        c.toast(`Logo de ${nombre} guardado en la biblioteca de equipos`, true);
-      }
-    } catch { panel()?.toast('No se pudo leer esa imagen'); }
-    inp.value = '';
-  }
   function intercambiar(): void {
     if (document.activeElement && document.activeElement !== document.body) (document.activeElement as HTMLElement).blur();
     cambiar(S => {
@@ -54,7 +38,6 @@
         {#if bib?.sin.length}<optgroup label="Equipos sin asociación">{#each bib.sin as x (x.id)}<option value={x.id}>{x.n}</option>{/each}</optgroup>{/if}
         {#if bib?.asociaciones.length}<optgroup label="Asociaciones (también equipos)">{#each bib.asociaciones as x (x.id)}<option value={x.id}>{x.n}</option>{/each}</optgroup>{/if}
       </select><small class="lgorg" data-lgorg={n}>{origen(n)}</small></div>
-      <div class="fld ab"><label>Otro logo</label><label class="upbtn" title="Guarda el logo en la biblioteca de equipos con el nombre del equipo">📁 Subir<input type="file" accept="image/*" data-up="team{n}" onchange={e => subir(n, e)}></label></div>
     </div>
   </div>
 {/snippet}

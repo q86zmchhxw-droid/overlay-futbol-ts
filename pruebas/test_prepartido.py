@@ -62,17 +62,14 @@ async def main():
         # ── Textos: galería de logos ──
         ok('Textos ocupa todo el ancho', await cp.evaluate("document.querySelector('[data-sec=textos]').classList.contains('wide')"))
         ok('Galería: logo activo con borde verde (ARFA por defecto)', await cp.evaluate("document.querySelectorAll('#lgGal .lg.on').length===1 && document.querySelector('#lgGal .lg.on img').src.endsWith('arfa.png')"))
-        await cp.set_input_files('#lgGal [data-up="league"]', '/tmp/lg0.png'); await W(1500)
-        ok('Subir un logo lo agrega y lo deja activo', await cp.inner_text('#lgCnt') == '1 / 15 propios' and await cp.evaluate("document.querySelector('#lgGal .lg.on img').src.startsWith('data:image/')"))
-        src = await ov.get_attribute('#bug .league img', 'src')
-        ok('El overlay usa el logo nuevo (liviano, WebP)', (src or '').startswith('data:image/webp'), (src or '')[:30])
+        ok('Sin botón para subir logos en Textos (se suben en Biblioteca)', await cp.locator('#lgGal .lgadd, #lgGal input[type=file]').count() == 0)
         await cp.click('#lgGal .lg:nth-child(1)'); await W(1200)
         ok('Tocar otro logo lo activa (y solo uno con borde verde)', await cp.evaluate("document.querySelectorAll('#lgGal .lg.on').length===1 && document.querySelector('#lgGal .lg:nth-child(1)').classList.contains('on')") and (await ov.get_attribute('#bug .league img', 'src')).endswith('quillota.png'))
         await cp.evaluate("(()=>{const L=__L(); L.tor=Array.from({length:15},(_, i)=>({id:'x'+i,n:'L'+i,src:'logos/aflp.png?'+i})); })()")
         await cp.evaluate("__commit()"); await W(500)
-        ok('Límite de 15 logos: el botón de subir se desactiva', await cp.inner_text('#lgCnt') == '15 / 15 propios' and await cp.evaluate("document.querySelector('#lgGal .lgadd').classList.contains('dis')"))
+        ok('La galería muestra los logos de la Biblioteca', await cp.inner_text('#lgCnt') == '15 propios')
         await cp.click('#lgGal .lg:nth-child(5) .x'); await cp.click('#lgGal .lg:nth-child(5) .x'); await W(800)
-        ok('Quitar un logo (con confirmación)', await cp.inner_text('#lgCnt') == '14 / 15 propios')
+        ok('Quitar un logo (con confirmación)', await cp.inner_text('#lgCnt') == '14 propios')
         await cp.click('#lgGal .lg:nth-child(3)'); await W(600)
 
         # ── Colores: paletas ──

@@ -47,12 +47,6 @@ document.addEventListener('input', ev => {
   });
 });
 document.addEventListener('focusout', () => setTimeout(() => { if (document.activeElement !== bibSugFor) bibSugClose(); }, 150));   // solo si el foco salió del campo
-/** Imagen de la tanda → Global → Imágenes (si ya está, la misma) y su nombre "lib:id" para el bloque. */
-function bibImagenTanda(src: Url, n: string, enviar = true): string {
-  let x = BibliotecaRecursos.imagenes(L).find(y => y.src === src);
-  if (!x) { x = { id: 'img' + TND_id(), n: n.slice(0, 40) || 'Imagen', src }; bibImgs().push(x); if (enviar) commitLogos(); }
-  return 'lib:' + x.id;
-}
 /** Imágenes guardadas dentro de las tandas (versiones anteriores) → Biblioteca; los bloques pasan a nombrarlas. */
 function tdImagenesALib(): boolean {
   if (!TS) return false;
@@ -60,7 +54,9 @@ function tdImagenesALib(): boolean {
   const pasar = (o: Record<string, unknown>) => {
     for (const k of Object.keys(o)) {
       const v = o[k];
-      if (typeof v === 'string' && v.startsWith('data:image/')) { o[k] = bibImagenTanda(v, 'Imagen de la tanda', false); n++; }
+      if (typeof v === 'string' && v.startsWith('data:image/')) { let x = BibliotecaRecursos.imagenes(L).find(y => y.src === v);   // (si ya está, la misma)
+        if (!x) { x = { id: 'img' + TND_id(), n: 'Imagen de la tanda', src: v }; bibImgs().push(x); }
+        o[k] = 'lib:' + x.id; n++; }
       else if (Array.isArray(v)) v.forEach(x => { if (x && typeof x === 'object') pasar(x); });
     }
   };

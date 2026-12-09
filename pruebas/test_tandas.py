@@ -1,4 +1,4 @@
-"""Una tanda por partido: filas en la pestaña Tanda (fila Global arriba), la tanda nace, se copia y se borra con su
+"""Una tanda por partido: filas en la pestaña Tanda (contenido en Biblioteca), la tanda nace, se copia y se borra con su
 partido, solo la del partido activo sale al aire (y OBS usa esa), cambiar de partido con la tanda al aire pide
 confirmación y la apaga; imágenes nombradas (lib:id) en vez de copiadas, y las antiguas pasan a la Biblioteca."""
 import asyncio, os, base64
@@ -25,7 +25,7 @@ async def main():
         r = await E("(()=>{const T=__TS(), d=__S().partidos[0].id; return [Object.keys(T.tandas).length, !!T.tandas[d], Array.isArray(T.tpl)]})()")
         ok('Sala existente: una tanda, la del partido DEFAULT', r == [1, True, True], r)
         await tab('tanda'); await W(400)
-        ok('Pestaña Tanda: fila Global arriba y la tanda DEFAULT (activa) abierta', await E("[...document.querySelectorAll('[data-sec=tandas] > .ptfila')].map(f=>f.dataset.tdfila).join()") == 'global,0' and await cp.locator('[data-tdfila="0"].abierta #tdk').count() == 1 and 'Activa' in await cp.text_content('[data-tdfila="0"] .pthead'))
+        ok('Pestaña Tanda: solo filas de partido y la tanda DEFAULT (activa) abierta', await E("[...document.querySelectorAll('[data-sec=tandas] > .ptfila')].map(f=>f.dataset.tdfila).join()") == '0' and await cp.locator('[data-tdfila="0"].abierta #tdk').count() == 1 and 'Activa' in await cp.text_content('[data-tdfila="0"] .pthead'))
         ok('Las tandas no tienen botones para crear ni borrar', await cp.locator('[data-sec="tandas"] [data-ptdel], [data-sec="tandas"] #ptNuevo').count() == 0)
 
         # ---- crear partido → su tanda (copia de la DEFAULT) ----
@@ -70,19 +70,20 @@ async def main():
         ok('Al confirmar: cambia el partido y la tanda se apaga', await E("[__S().partidoActivo, __S().tanda.on]") == [p[1], False])
         ok('OBS usa ahora la tanda del nuevo partido activo', await ov.evaluate(f"T===TND_conjunto(TC,'').tandas['{p[1]}'] && T.profiles.ent.blocks[1].on===false"))
 
-        # ---- fila Global ----
-        await tab('tanda'); await cp.click('[data-tdabrir="global"]'); await W(400)
-        ok('Fila Global: Datos, Imágenes y Videos (y ya no en Biblioteca)', await E("[...document.querySelectorAll('[data-tdfila=global] section[data-sec]')].map(s=>s.dataset.sec).join()") == 'bibdatos,bibimgs,bibvideos' and await cp.locator('[data-panel="bib"] [data-sec="bibimgs"]').count() == 0)
-        ok('La fila Global no sale al aire', await cp.locator('[data-tdfila="global"] #tdPw').count() == 0)
+        # ---- contenido en Biblioteca ----
+        await tab('bib'); await W(300)
+        ok('Datos, Imágenes y Videos están en Biblioteca (y no en Tanda)', await E("[...document.querySelectorAll('[data-panel=bib] section[data-sec]')].map(s=>s.dataset.sec).join()") == 'biblogos,biblogostor,bibdatos,bibimgs,bibvideos,bibtpl' and await cp.locator('[data-sec="tandas"] [data-sec="bibimgs"], [data-tdfila="global"]').count() == 0)
+        await tab('tanda'); await W(300)
 
         # ---- imágenes nombradas ----
         await cp.click('[data-tdabrir="1"]'); await W(400)
         j = await E("TT.blocks.findIndex(b=>b.type==='pres')")
         await cp.click('#tdk [data-tds="ed"]'); await cp.select_option('#tdSel', str(j)); await W(400)
         open('/tmp/tn_logo.png', 'wb').write(base64.b64decode(PNG.split(',')[1]))
-        await cp.set_input_files('#tdFields .imgf input[type=file]', '/tmp/tn_logo.png'); await W(1500)
+        await tab('bib'); await W(300); await cp.set_input_files('#bibImgUp', '/tmp/tn_logo.png'); await W(1500); await tab('tanda'); await W(300)
+        await cp.locator('#tdFields .imgf .bibpk').first.click(); await W(300); await cp.locator('.bibpick img').first.click(); await W(1500)
         r = await E(f"(()=>{{const v=TT.blocks[{j}].logo||''; const x=(__L().bimg||[]).find(y=>'lib:'+y.id===v); return [v.slice(0,4), !!x, x && x.n]}})()")
-        ok('Subir una imagen en la tanda: queda en Biblioteca → Imágenes y el bloque solo la nombra', r[:2] == ['lib:', True] and r[2] == 'tn_logo', r)
+        ok('Imagen de la Biblioteca en la tanda: el bloque solo la nombra', r[:2] == ['lib:', True] and r[2] == 'tn_logo', r)
         ok('El bloque nombrado se dibuja con su imagen (panel y OBS)', 'data:image' in await E(f"TND_render(TT.blocks[{j}], __S(), __L())") and 'data:image' in await ov.evaluate(f"TND_render(T.profiles.ent.blocks[{j}], S, L)"))
         ok('La Biblioteca sabe dónde se usa la imagen', 'Tanda' in await E("BibliotecaRecursos.usosDeLogo((__L().bimg||[])[0].src, __S(), __L(), TT, 'lib:'+(__L().bimg||[])[0].id).join()"))
         # imagen antigua (copiada dentro del bloque) → pasa a la Biblioteca al abrir el panel
@@ -93,6 +94,14 @@ async def main():
         ok('Imágenes antiguas dentro de la tanda pasan a la Biblioteca (el bloque pasa a nombrarlas)', r == ['lib:', True], r)
         ok('El respaldo guarda todas las tandas', await cp2.evaluate("(()=>{const b=makeBackup(); return !!(b.tanda && b.tanda.tandas && Object.keys(b.tanda.tandas).length===2)})()"))
         await cp2.close()
+        # ---- plantillas: se guardan desde el editor y se administran en Biblioteca ----
+        await tab('tanda'); await W(300); await cp.click('#tdk [data-tds="ed"]'); await W(200); await cp.click('#tdSaveTpl'); await W(600)
+        await tab('bib'); await W(300)
+        ok('La plantilla guardada aparece en Biblioteca → Plantillas de tanda', await cp.locator('#bibTpl [data-bibtpldel]').count() == 1 and len(await E("__TS().tpl")) == 1)
+        await tab('tanda'); await W(300); await cp.click('#tdk [data-tds="ctl"]'); await cp.click('#tdNew'); await W(300)
+        ok('La tanda la ofrece en "Mis plantillas" (sin botón para quitar)', await cp.locator('#tdTpl [data-t="m0"]').count() == 1 and await cp.locator('#tdTpl .tc .x').count() == 0)
+        await cp.click('#tdNew'); await tab('bib'); await W(300); await cp.click('[data-bibtpldel="0"]'); await W(600)
+        ok('Quitarla en Biblioteca la saca de todas las tandas', len(await E("__TS().tpl")) == 0 and await cp.locator('#bibTpl [data-bibtpldel]').count() == 0)
         ok('Formato anterior (una sola tanda) se entiende como la del DEFAULT', await E("(()=>{const t=TND_fix(TND_EX()); const c=TND_conjunto(t,'x'); return !!c.tandas.x && Array.isArray(c.tpl)})()"))
         ok('Sin errores de JavaScript', not [e for e in ERRS if not e.startswith('DELIVER')], ERRS[:3])
         await b.close()

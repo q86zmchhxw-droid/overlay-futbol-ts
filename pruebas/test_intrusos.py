@@ -110,7 +110,7 @@ async def main():
         ok('Un error inesperado del panel se avisa en pantalla', 'Error en el panel: falla de prueba' in (await cp.text_content('#toast') or ''))
 
         # ---- llave de GitHub ----
-        await cp.click('[data-tdabrir="global"]'); await W(300)   # (Videos está en Tanda → Global)
+        await cp.click('.tabs [data-tab="bib"]'); await W(300)   # (Videos está en Biblioteca)
         await cp.evaluate("document.querySelector('.bibgh').open = true"); await W(200)
         await cp.fill('#ghRepo', 'usuario/repo'); await cp.fill('#ghTok', 'github_pat_prueba'); await cp.click('#ghSave'); await W(300)
         ok('Llave de GitHub: por omisión NO queda guardada en el navegador', await cp.evaluate("localStorage.getItem('pva2_gh_token') || localStorage.getItem('gh_token')") is None and 'mientras esta página' in await cp.inner_text('#ghSt'))

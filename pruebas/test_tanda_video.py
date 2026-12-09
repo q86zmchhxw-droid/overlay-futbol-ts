@@ -54,7 +54,9 @@ async def main():
         ok('Mismo ángulo en dibujo y en video', s['tf']==tf_video, (s['tf'],tf_video))
         await ov.screenshot(path='/tmp/ov/promo_dibujo.png')
         # foto
-        await cp.set_input_files('#tdFields [data-tdp="img"] input[type=file]','/tmp/test_logo.png'); await cp.select_option('#tdFields select[data-tdp=media]','photo'); await ov.wait_for_timeout(1500)
+        await cp.click('.tabs [data-tab="bib"]'); await cp.wait_for_timeout(300); await cp.set_input_files('#bibImgUp','/tmp/test_logo.png'); await cp.wait_for_timeout(1500); await cp.click('.tabs [data-tab="tanda"]'); await cp.wait_for_timeout(300)   # (las imágenes se suben en Biblioteca)
+        await cp.locator('#tdFields [data-tdp="img"] .bibpk').click(); await cp.wait_for_timeout(300); await cp.locator('.bibpick img').first.click(); await cp.wait_for_timeout(1500)
+        await cp.select_option('#tdFields select[data-tdp=media]','photo'); await ov.wait_for_timeout(1500)
         ok('Opción foto: muestra la imagen subida', await ov.evaluate("!!document.querySelector('#tb-6 .mock.photo img')"))
         await cp.select_option('#tdFields select[data-tdp=media]','video'); await ov.wait_for_timeout(1800)
         s=await ov.evaluate(VS); ok('Volver a video reanuda la reproducción', s['n']==2 and not s['paused'][0], s)

@@ -205,16 +205,6 @@ export function agregarBloque(nb: BloqueTanda): void {
 // ---- editor ----
 export const leerRutaTanda = (o: any, p: string) => p.split('.').reduce((a, k) => a[k], o);
 export const ponerRutaTanda = (o: any, p: string, v: unknown) => { const ks = p.split('.'), ult = ks.pop()!; ks.reduce((a, k) => a[k], o)[ult] = v; };
-/** Reduce la imagen y la pasa a WebP (mantiene transparencia y pesa mucho menos). */
-export function leerImagen(file: File | undefined, cb: (u: string) => void, max = 640): void {
-  if (!file) return; const fr = new FileReader();
-  fr.onload = () => { const im = new Image(); im.onload = () => {
-    const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
-    const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
-    let url = c.toDataURL('image/webp', .9); if (!url.startsWith('data:image/webp')) url = c.toDataURL(/png|gif|webp|svg/.test(file.type) ? 'image/png' : 'image/jpeg', .86);
-    cb(url); }; im.src = String(fr.result); };
-  fr.readAsDataURL(file);
-}
 
 // ---- reparto del tiempo total ----
 export const cortina = (Tt: Tanda) => Tt.blocks!.find(b => b.on && b.type === 'close');

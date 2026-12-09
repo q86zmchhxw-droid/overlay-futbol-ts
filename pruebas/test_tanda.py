@@ -57,9 +57,10 @@ async def main():
         await cp.click('#tdk [data-tds="ed"]'); await cp.select_option('#tdSel','3'); await cp.wait_for_timeout(300)
         await cp.fill('#tdFields [data-tdp="head"]','PROMO\nFAMILIAR'); await cp.fill('#tdFields [data-tdp="price"]','$9.990'); await cp.wait_for_timeout(1200)
         ok('Editar un aviso llega al overlay', 'FAMILIAR' in await ov.text_content('#tb-3 .h') and '$9.990' in await ov.text_content('#tb-3 .tag'))
-        await cp.set_input_files('#tdFields [data-tdp="img"] input[type=file]','/tmp/test_logo.png'); await cp.wait_for_timeout(1500)
+        await cp.click('.tabs [data-tab="bib"]'); await cp.wait_for_timeout(300); await cp.set_input_files('#bibImgUp','/tmp/test_logo.png'); await cp.wait_for_timeout(1500); await cp.click('.tabs [data-tab="tanda"]'); await cp.wait_for_timeout(300)   # (las imágenes se suben en Biblioteca)
+        await cp.locator('#tdFields [data-tdp="img"] .bibpk').click(); await cp.wait_for_timeout(300); await cp.locator('.bibpick img').first.click(); await cp.wait_for_timeout(1500)
         src=await ov.get_attribute('#tb-3 .pic img','src') or ''
-        ok('Subir foto: llega al overlay como WebP liviana', src.startswith('data:image/webp'), src[:30])
+        ok('Foto de la Biblioteca: llega al overlay como WebP liviana', src.startswith('data:image/webp'), src[:30])
         # manual: siguiente / anterior
         await cp.click('#tdk [data-tds="ctl"]')
         await cp.click('#tdNext'); await ov.wait_for_timeout(1300); s=await ov.evaluate(OVS); ok('Siguiente', s['on'] and s['on'][0].startswith('avA'), s)

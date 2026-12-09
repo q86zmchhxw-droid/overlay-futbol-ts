@@ -11,6 +11,10 @@ import Campeon from './secciones/Campeon.svelte';
 import Musica from './secciones/Musica.svelte';
 import BibLogos from './secciones/BibLogos.svelte';
 import BibLogosTorneos from './secciones/BibLogosTorneos.svelte';
+import BibDatos from './secciones/BibDatos.svelte';
+import BibImagenes from './secciones/BibImagenes.svelte';
+import BibVideos from './secciones/BibVideos.svelte';
+import BibPlantillas from './secciones/BibPlantillas.svelte';
 import Conexion from './secciones/Conexion.svelte';
 import Sala from './secciones/Sala.svelte';
 import Respaldo from './secciones/Respaldo.svelte';
@@ -58,6 +62,10 @@ export const PESTANAS: DefPestana[] = [
   { clave: 'bib', etiqueta: '📚 Biblioteca', secciones: [
     { clave: 'biblogos', titulo: 'Logos de equipos', clase: 'wide', componente: BibLogos },
     { clave: 'biblogostor', titulo: 'Logos de asociaciones y torneos', clase: 'wide', componente: BibLogosTorneos },
+    { clave: 'bibdatos', titulo: 'Datos ({variables} para los textos)', clase: 'wide', componente: BibDatos },
+    { clave: 'bibimgs', titulo: 'Imágenes', clase: 'wide', componente: BibImagenes },
+    { clave: 'bibvideos', titulo: 'Videos', clase: 'wide', componente: BibVideos },
+    { clave: 'bibtpl', titulo: 'Plantillas de tanda', clase: 'wide', componente: BibPlantillas },
   ] },
   { clave: 'sys', etiqueta: '⚙️ Sistema', secciones: [
     { clave: 'diseno', titulo: 'Diseño del panel', clase: 'wide', componente: Diseno },

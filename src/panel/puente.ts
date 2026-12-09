@@ -36,7 +36,6 @@ PVA_UI.conectar({
   terminarRevision: tdReviewEnd,
   revision: () => TD_REV,
   elegirDeBiblioteca: bibPick,
-  imagenTanda: (src, n) => bibImagenTanda(src, n),
   previsualizar: pvSend,
   revisionTanda: () => {
     if (!TD_REV || !TT) return null;

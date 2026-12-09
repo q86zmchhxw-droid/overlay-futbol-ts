@@ -1,4 +1,4 @@
-<!-- Tanda → Global → Videos: videos propios para la tanda. Se suben al repositorio de GitHub con una llave
+<!-- Biblioteca → Videos: videos propios para la tanda. Se suben al repositorio de GitHub con una llave
      que, por omisión, solo se recuerda mientras la página esté abierta (OWASP A04); OBS los descarga y guarda solo. -->
 <script lang="ts" module>
   let llaveMemoria = '';   // llave sin "Recordar": vive solo en esta página abierta (no queda en el disco)

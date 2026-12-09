@@ -4,7 +4,7 @@
   import { panel } from '../../panel/contexto.svelte';
   import BotonConfirmar from '../../componentes/BotonConfirmar.svelte';
   import CampoBloque from './CampoBloque.svelte';
-  import { td, tandaFoto, estado, perfil, nombre, campeonTxt, mostrar, eliminar, mantenerTotal, publicar, avisar, leerRutaTanda, ponerRutaTanda, leerImagen } from '../../panel/tanda.svelte';
+  import { td, tandaFoto, estado, perfil, nombre, campeonTxt, mostrar, eliminar, mantenerTotal, publicar, avisar, leerRutaTanda, ponerRutaTanda } from '../../panel/tanda.svelte';
   const S = $derived(estado());
   const Tt = $derived(tandaFoto());
   // si se borró el último bloque, el editor pasa al anterior
@@ -32,7 +32,7 @@
   }
   function guardarPlantilla(): void {
     const c = panel(), x = real(); if (!c || !x) return;
-    const k = JSON.parse(JSON.stringify(x)); k.label = nombre(k); c.TT!.tpl.push(k); publicar(); avisar(`«${k.label}» guardado en Mis plantillas.`);
+    const k = JSON.parse(JSON.stringify(x)); k.label = nombre(k); c.TT!.tpl.push(k); publicar(); avisar(`«${k.label}» guardado en Biblioteca → Plantillas de tanda.`);
   }
   function duracionFija(): void {
     const c = panel(), x = real(); if (!c || !x) return;
@@ -41,15 +41,9 @@
 
   // ---- campos (por data-tdp, igual para todos los tipos de bloque) ----
   function escribir(ev: Event): void {
-    const el = ev.target as HTMLInputElement, p = el.dataset.tdp; if (!p || el.type === 'file') return;
+    const el = ev.target as HTMLInputElement, p = el.dataset.tdp; if (!p) return;
     const x = real(); if (!x) return;
     ponerRutaTanda(x, p, el.type === 'number' ? +el.value : el.value); publicar();
-  }
-  function archivo(ev: Event): void {
-    const el = ev.target as HTMLInputElement; if (el.type !== 'file') return;
-    const box = el.closest<HTMLElement>('.imgf')!, i = td.ed;
-    const f = el.files?.[0];
-    leerImagen(f, u => { const c = panel(), x = c?.TT?.blocks?.[i]; if (c && x) { ponerRutaTanda(x, box.dataset.tdp!, c.imagenTanda(u, (f?.name || 'Imagen').replace(/\.[^.]+$/, ''))); publicar(); } });   // queda en la Biblioteca; el bloque solo la nombra
   }
   function clic(ev: MouseEvent): void {
     const t = ev.target as HTMLElement, c = panel(), x = real(); if (!c || !x) return;
@@ -66,7 +60,7 @@
 <div class="tdcols"><div class="tdf"><label>Nombre en la lista</label><input type="text" id="tdLabel" value={b?.label ?? ''} placeholder={b ? TND_def(b.type).name : ''} oninput={e => { const x = real(); if (x) { x.label = e.currentTarget.value; publicar(); } }}></div><div class="tdf"><label>Duración en modo automático (seg)</label><input type="number" id="tdDur" min="2" max="120" value={b ? String(esVideo ? TND_secs(b) : b.dur) : ''} disabled={esVideo} title={esVideo ? 'Dura lo que dura el video' : ''} oninput={e => { const x = real(); if (x) { x.dur = Math.max(2, +e.currentTarget.value || 8); publicar(); } }} onchange={duracionFija}></div></div>
 <div id="tdSync" class="hint">{ayuda}</div>
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div id="tdFields" oninput={escribir} onchange={archivo} onclick={clic}>
+<div id="tdFields" oninput={escribir} onclick={clic}>
   {#if b}
     {#key b.id}
       {#each TND_def(b.type).f as f (f[0])}<CampoBloque {f} v={b[f[0]]} ruta="" />{/each}

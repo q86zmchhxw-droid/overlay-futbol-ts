@@ -254,3 +254,8 @@ Revisión completa: https://claude.ai/artifact/M3xC9RV7Xo4WTjBz3djxMY
 - Error corregido: el escudo con iniciales (sin logo) fallaba si la abreviatura traía caracteres fuera de Latin‑1 (emoji, Ł…); ahora usa solo A‑Z/0‑9.
 - Menos código: componente único `FilaPlegable` para las filas de Partidos y Tandas (antes la cabecera se repetía 3 veces); estilos sin uso (`.step`, `#tCh1/#tCh2`); `export` que nadie usaba; comentarios de eslint (el proyecto no usa eslint).
 - Rendimiento medido: estado con 5 partidos ≈ 8 KB, copia del estado 0,3 ms, repintado 0,85 ms. Pendiente opcional: el contenedor de tandas (≈ 40 KB con 5) se reenvía completo en cada edición.
+
+## Biblioteca: único lugar que guarda contenido (20261209-24)
+- La fila Global de Tandas desaparece: Datos (`{variables}`), Imágenes y Videos pasan a Biblioteca, junto a los logos. Mismos datos, sin migración.
+- Nueva sección Biblioteca → Plantillas de tanda: ahí se ven y se quitan; la tanda solo las usa ("＋ Nuevo bloque desde plantilla") y las guarda ("💾 Guardar como plantilla").
+- Sin atajos de subida fuera de Biblioteca: se quitaron "Otro logo" (Equipos), "＋ Subir logo" (Textos) y "📁 Subir" en las imágenes de la tanda (queda 📚 para elegir de la Biblioteca).

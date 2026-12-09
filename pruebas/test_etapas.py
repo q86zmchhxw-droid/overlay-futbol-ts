@@ -24,9 +24,8 @@ async def main():
         await cp.goto(U + '/control.html?sala=etp01&debug'); await cp.wait_for_timeout(3000)
         W = cp.wait_for_timeout
         tab = lambda t: cp.click(f'.tabs [data-tab="{t}"]')
-        async def glob():   # Datos, Imágenes y Videos están en Tanda → fila Global
-            await tab('tanda'); await W(200)
-            if not await cp.locator('[data-tdfila="global"].abierta').count(): await cp.click('[data-tdabrir="global"]'); await W(300)
+        async def glob():   # Datos, Imágenes y Videos están en Biblioteca
+            await tab('bib'); await W(200)
         async def tandaFila():   # la tanda del partido activo (primera fila de partido)
             await tab('tanda'); await W(200)
             if not await cp.locator('[data-tdfila="0"].abierta').count(): await cp.click('[data-tdabrir="0"]'); await W(300)
