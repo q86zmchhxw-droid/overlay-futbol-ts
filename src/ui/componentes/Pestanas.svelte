@@ -1,7 +1,8 @@
-<!-- Pestañas y barra con "Al aire", "Expandir todo" y "Contraer todo". -->
+<!-- Pestañas y barra con "Al aire", ＋ Crear partido (en Pre-partido) y ⇕ expandir/contraer todo. -->
 <script lang="ts">
   import { ui, guardarUI, disenoActivo } from '../estado.svelte';
   import { PESTANAS } from '../datos';
+  import { crearPartido, todoAbiertoPre, expandirPre } from '../panel/partidos';
 
   function abrir(clave: string): void { ui.tab = clave; guardarUI(); window.scrollTo({ top: 0 }); }
   /** Secciones de la pestaña abierta (o todas, en la vista 'all'). */
@@ -10,7 +11,15 @@
   }
   /** En los diseños nuevos, la pestaña del partido es su pantalla "en vivo". */
   const etiqueta = (clave: string, txt: string) => (clave === 'live' && disenoActivo() === 'consola' ? '🎛 Consola' : clave === 'live' && disenoActivo() !== 'clasico' ? '🔴 En vivo' : txt);
-  function todas(abiertas: boolean): void { for (const k of clavesVisibles()) ui.secs[k] = abiertas; guardarUI(); }
+  const conPre = $derived(ui.tab === 'pre' || ui.tab === 'all');
+  /** ¿Está todo abierto? (en Pre-partido: la fila de un partido con todas sus partes). */
+  const todoAbierto = $derived(clavesVisibles().every(k => k === 'partidos' || ui.secs[k] !== false) && (!conPre || todoAbiertoPre()));
+  /** ⇕: si algo está cerrado, abre todo; si todo está abierto, cierra todo. */
+  function alternarTodo(): void {
+    const abrir = !todoAbierto;
+    for (const k of clavesVisibles()) if (k !== 'partidos') ui.secs[k] = abrir;
+    if (conPre) expandirPre(abrir); else guardarUI();
+  }
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
@@ -19,4 +28,4 @@
     <button role="tab" data-tab={p.clave} class:on={ui.tab === p.clave} aria-selected={ui.tab === p.clave} onclick={() => abrir(p.clave)}>{etiqueta(p.clave, p.etiqueta)}{#if p.aire}<span class="airdot" title={p.aire}></span>{/if}</button>
   {/each}
 </nav>
-<div class="uibar"><span class="onair" id="onair"></span><button id="expandAll" onclick={() => todas(true)}>▾ Expandir todo</button><button id="collapseAll" onclick={() => todas(false)}>▸ Contraer todo</button></div>
+<div class="uibar"><span class="onair" id="onair"></span>{#if conPre}<button id="ptNuevo" onclick={() => crearPartido()}>＋ Crear partido</button>{/if}<button id="expandAll" class="icono" title={todoAbierto ? 'Contraer todo' : 'Expandir todo'} aria-label={todoAbierto ? 'Contraer todo' : 'Expandir todo'} onclick={alternarTodo}>⇕</button></div>

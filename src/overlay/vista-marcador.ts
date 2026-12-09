@@ -16,7 +16,7 @@ function render(fresh?: boolean) {
     r.setProperty('--main', S!.colors.main); r.setProperty('--dark', S!.colors.dark); r.setProperty('--accent', S!.colors.accent);
     document.querySelectorAll<ElementoUI>('[data-t]').forEach(e => {
       const v = String(get(S, e.dataset.t || '') ?? ''); e.textContent = v;
-      if (e.classList.contains('abbr')) e.style.fontSize = v.length > 5 ? Math.max(26, Math.round(200 / v.length)) + 'px' : '';   // abreviaturas largas (hasta 8): más chicas, el marcador no se alarga
+      if (e.classList.contains('abbr')) e.style.fontSize = v.length > 5 ? Math.max(20, Math.round(200 / v.length)) + 'px' : '';   // abreviaturas largas (hasta 12): más chicas, el marcador no se alarga
     });
   });
   safe(() => {

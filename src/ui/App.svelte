@@ -16,18 +16,12 @@
   import VivoTactil from './disenos/VivoTactil.svelte';
   import NavInferior from './disenos/NavInferior.svelte';
   import { PESTANAS } from './datos';
-  import { estado, partidoEditado } from './panel/contexto.svelte';
+  import { estado } from './panel/contexto.svelte';
   import { ui, guardarUI, apariencia, aplicarTema, disenoActivo } from './estado.svelte';
 
   $effect(() => aplicarTema(apariencia.tema));
   const activo = $derived(disenoActivo());
   const S = $derived(estado());
-  /** " · ✏️ DEFAULT (activo)": el partido que editan las secciones de Pre-partido. */
-  const editando = $derived.by(() => {
-    if (!S) return '';
-    const id = partidoEditado(S), p = S.partidos.find(x => x.id === id), d = datosDe(S, id);
-    return p && d ? ' · ✏️ ' + (p.def ? 'DEFAULT' : nombrePartido(d)) + (id === S.partidoActivo ? ' (activo)' : ' (sin activar)') : '';
-  });
   $effect(() => { document.documentElement.dataset.diseno = activo; });
   /** "Todos los controles del partido" (diseños nuevos): abierto o cerrado, se recuerda. */
   function alternarMas(e: Event): void { const o = (e.currentTarget as HTMLDetailsElement).open; if (!!ui.dzMas !== o) { ui.dzMas = o; guardarUI(); } }
@@ -50,13 +44,13 @@
               <summary>🎛 Todos los controles del partido <span>(goleadores, tarjetas, penales, campeón, tamaño del marcador, tiempo agregado…)</span></summary>
               <div class="dz-masgrid">
                 {#each p.secciones.filter(s => !s.visible || (S && s.visible(S))) as s (s.clave)}
-                  <Seccion clave={s.clave} titulo={s.partido ? s.titulo + editando : s.titulo} clase={s.clase}><s.componente /></Seccion>
+                  {#if s.sinMarco}<s.componente />{:else}<Seccion clave={s.clave} titulo={s.titulo} clase={s.clase}><s.componente /></Seccion>{/if}
                 {/each}
               </div>
             </details>
           {:else}
             {#each p.secciones.filter(s => !s.visible || (S && s.visible(S))) as s (s.clave)}
-              <Seccion clave={s.clave} titulo={s.partido ? s.titulo + editando : s.titulo} clase={s.clase}><s.componente /></Seccion>
+              {#if s.sinMarco}<s.componente />{:else}<Seccion clave={s.clave} titulo={s.titulo} clase={s.clase}><s.componente /></Seccion>{/if}
             {/each}
           {/if}
         </div>

@@ -1,11 +1,6 @@
 // Pestañas del panel y sus secciones, en orden. Para mover una sección de pestaña basta con moverla aquí.
 import type { Component } from 'svelte';
-import Equipos from './secciones/Equipos.svelte';
 import Partidos from './secciones/Partidos.svelte';
-import Formaciones from './secciones/Formaciones.svelte';
-import Holograma from './secciones/Holograma.svelte';
-import Textos from './secciones/Textos.svelte';
-import Colores from './secciones/Colores.svelte';
 import Mostrar from './secciones/Mostrar.svelte';
 import Marcador from './secciones/Marcador.svelte';
 import Cronometro from './secciones/Cronometro.svelte';
@@ -34,8 +29,8 @@ export interface DefSeccion {
   componente: Component;
   /** Si existe, la sección solo se muestra cuando devuelve true (p. ej. Penales, según el partido activo). */
   visible?: (S: Estado) => boolean;
-  /** Edita el partido elegido en Pre-partido → Partidos (el título dice cuál). */
-  partido?: true;
+  /** La sección dibuja su propio contenedor (Partidos: una fila por partido). */
+  sinMarco?: true;
 }
 export interface DefPestana {
   clave: string;
@@ -47,12 +42,7 @@ export interface DefPestana {
 
 export const PESTANAS: DefPestana[] = [
   { clave: 'pre', etiqueta: '📋 Pre-partido', secciones: [
-    { clave: 'partidos', titulo: 'Partidos', clase: 'wide', componente: Partidos },
-    { clave: 'equipos', titulo: 'Equipos', partido: true, clase: 'wide', componente: Equipos },
-    { clave: 'formaciones', titulo: 'Formaciones', partido: true, clase: 'wide', componente: Formaciones },
-    { clave: 'holograma', titulo: 'Holograma (camino a la final)', partido: true, clase: 'wide', componente: Holograma },
-    { clave: 'textos', titulo: 'Textos', partido: true, clase: 'wide', componente: Textos },
-    { clave: 'colores', titulo: 'Colores', partido: true, clase: 'wide', componente: Colores },
+    { clave: 'partidos', titulo: 'Partidos', clase: 'wide', componente: Partidos, sinMarco: true },
   ] },
   { clave: 'live', etiqueta: '🔴 Durante el partido', aire: 'Hay gráficos al aire', secciones: [
     { clave: 'mostrar', titulo: 'Mostrar en pantalla', componente: Mostrar },
@@ -60,7 +50,7 @@ export const PESTANAS: DefPestana[] = [
     { clave: 'crono', titulo: 'Cronómetro', componente: Cronometro },
     { clave: 'goles', titulo: 'Goleadores (se muestran en Resultado y Entretiempo)', clase: 'wide', componente: Goles },
     { clave: 'penales', titulo: 'Penales', clase: 'wide', componente: Penales, visible: S => partidoActivo(S).pen },
-    { clave: 'campeon', titulo: 'Campeón', clase: 'wide', componente: Campeon },
+    { clave: 'campeon', titulo: 'Campeón', clase: 'wide', componente: Campeon, visible: S => lleva(S, 'camp') },
   ] },
   { clave: 'tanda', etiqueta: '📺 Tanda', aire: 'Tanda al aire', secciones: [
     { clave: 'tanda', titulo: 'Tanda comercial de entretiempo', clase: 'wide', componente: Tanda },

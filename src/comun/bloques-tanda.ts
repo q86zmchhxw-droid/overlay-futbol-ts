@@ -21,6 +21,7 @@ interface DefBloque {
   fit?: [string, number, number?][];          // textos que se achican solos: [selector, ancho máx., alto máx.]
   firma?: (b: BloqueTanda, S: Estado, m: DatosEquipoTanda[], L?: Logos | null) => string;   // datos del marcador que usa (redibuja si cambian)
   segs?: (b: BloqueTanda) => number;          // duración en segundos (si no: la duración elegida)
+  req?: Opcional;                             // solo corre si el partido activo lo lleva (formación, holograma, campeonato)
   html: (b: BloqueTanda, ...c: CtxBloque) => string;
 }
 const TND_sigM = (b: BloqueTanda, S: Estado, m: DatosEquipoTanda[]): string => JSON.stringify(m);
@@ -51,6 +52,7 @@ const TND_TYPES = {
       <div class="info"><span>🏟️ ${e(b.venue)}</span><span>📅 ${e(b.date)}</span><span>🕒 ${e(b.time)}</span></div>`
   },
   path: {
+    req: 'holo',
     name: 'Camino a la final', sync: 'Resultados cargados en el Holograma de cada equipo (Pre-partido → Holograma).', f: [['title', 'Título', 'text']],
     ic: '🛤️',
     base: { dur: 12, title: 'CAMINO A LA FINAL' },
@@ -68,6 +70,7 @@ const TND_TYPES = {
     }
   },
   xi: {
+    req: 'form',
     name: 'Formación titular', sync: 'Titulares, esquema y DT desde Pre-partido → Formaciones y Holograma.', f: [['team', 'Equipo', 'sel', [['1', 'Equipo 1 (local)'], ['2', 'Equipo 2 (visita)']]], ['title', 'Título', 'text']],
     ic: '📋',
     base: { dur: 12, team: '1', title: 'FORMACIÓN TITULAR' },
@@ -200,6 +203,7 @@ const TND_TYPES = {
     }
   },
   champ: {
+    req: 'camp',
     name: 'Campeón', sync: 'Muestra el banner de campeón (cinta, hinchas y fuegos artificiales) con los colores del equipo. En automático, el campeón sale del marcador y, si hay empate, de los penales.', f: [['team', 'Equipo campeón', 'sel', [['auto', 'Automático: el ganador según el marcador y los penales'], ['1', 'Equipo 1'], ['2', 'Equipo 2']]], ['info', 'Bajo la cinta', 'sel', [['full', 'Nombre del campeón y resultado'], ['name', 'Solo el nombre del campeón'], ['none', 'Nada (solo la cinta)']]]],
     ic: '🏆',
     base: { dur: 12, team: 'auto', info: 'full' },

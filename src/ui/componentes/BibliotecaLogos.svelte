@@ -29,7 +29,7 @@
   /** Cambia un dato de un logo propio y lo envía. */
   function editar(x: LogoBib, f: (y: LogoBib) => void): void { const c = panel(); if (!c) return; const y = lista(c.L).find(z => z.id === x.id); if (y) { f(y); publicar(c); } }
   function renombrar(x: LogoBib, v: string): void { if (v.trim()) editar(x, y => { y.n = v.trim().slice(0, 40); }); }
-  function abreviatura(x: LogoBib, v: string): void { editar(x, y => { const a = sinTildes(v.trim()).replace(/[^A-Z0-9]/g, '').slice(0, 8); if (a) y.ab = a; else delete y.ab; }); }
+  function abreviatura(x: LogoBib, v: string): void { editar(x, y => { const a = sinTildes(v.trim()).replace(/[^A-Z0-9]/g, '').slice(0, 12); if (a) y.ab = a; else delete y.ab; }); }
   function asociacion(x: LogoBib, a: string): void { editar(x, y => { if (a) y.a = a; else delete y.a; }); }
   /** Agregar solo con el nombre (sin imagen: se ven sus iniciales hasta que subas el logo con 🔄). */
   function agregar(n: string, a: string): boolean {
@@ -94,7 +94,7 @@
 {#snippet tarjeta(x: LogoBib, uso: string, i: number, propio: boolean)}
   <div class="it{propio ? '' : ' pre'}{x.src ? '' : ' sinimg'}"><img src={srcLogo(x)} alt="">
     {#if propio}<input class="nm" data-bibname={i} value={x.n} maxlength="40" title="Nombre (los equipos con este nombre toman este logo solos)" onchange={e => renombrar(x, e.currentTarget.value)}>{:else}<div class="nm">{x.n}<small> · incluido{x.solo === 'torneo' ? ' · solo campeonato' : ''}</small></div>{/if}
-    {#if propio && x.solo !== 'torneo'}<div class="bibmeta"><input class="ab" data-bibab={i} value={x.ab || ''} maxlength="8" placeholder={abreviar(x.n)} title="Abreviatura (hasta 8): se pone sola al elegir este {tipo === 'eq' ? 'equipo' : 'logo'} en un partido" onchange={e => abreviatura(x, e.currentTarget.value)}>
+    {#if propio && x.solo !== 'torneo'}<div class="bibmeta"><input class="ab" data-bibab={i} value={x.ab || ''} maxlength="12" placeholder={abreviar(x.n)} title="Abreviatura (hasta 12): se pone sola al elegir este {tipo === 'eq' ? 'equipo' : 'logo'} en un partido" onchange={e => abreviatura(x, e.currentTarget.value)}>
       {#if tipo === 'eq'}<select data-bibasoc={i} value={x.a || ''} title="Asociación del equipo" onchange={e => asociacion(x, e.currentTarget.value)}><option value="">Sin asociación</option>{#each vista.asoc as a (a.id)}<option value={a.id}>{a.n}</option>{/each}</select>{/if}</div>{/if}
     {#if tipo === 'tor' && propio}<label class="solo" title="Logo que representa solo un campeonato: no se ofrece para equipos"><input type="checkbox" data-bibsolo={i} checked={x.solo === 'torneo'} onchange={e => soloCampeonato(x, e.currentTarget.checked)}> Solo campeonato</label>{/if}
     <div class="us">{uso}</div>

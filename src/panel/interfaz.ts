@@ -9,13 +9,13 @@ function paintSummaries() {
   const t1 = S.team1, t2 = S.team2, set = (k: string, v: string) => { const e = $('sum-' + k); if (e && e.textContent !== v) e.textContent = v; };
   const on: string[] = [];
   if (S.show.bug) on.push('Marcador'); if (S.show.intro) on.push('Presentación'); if (S.show.half) on.push('Entretiempo'); if (S.show.result) on.push('Resultado');
-  if (S.tanda && S.tanda.on && TT && !TND_plan(TT, S.tanda, now()).ended) on.push('Tanda ' + TND_PNAME[(S.tanda.prof) || 'ent']);
+  if (S.tanda && S.tanda.on && TT && !TND_plan(TT, S, now()).ended) on.push('Tanda ' + TND_PNAME[(S.tanda.prof) || 'ent']);
   if (S.show.pens) on.push('Penales'); if (S.show.lineup) on.push('Formación ' + eqS(S.show.lineup).abbr); if (S.show.holo) on.push('Holograma ' + eqS(S.show.holo).abbr); if (S.show.champ) on.push('Campeón ' + eqS(S.show.champ).abbr);
   set('mostrar', on.length ? 'En pantalla: ' + on.join(' · ') : 'Nada en pantalla');
   const oa = $('onair'); if (oa) oa.textContent = on.length ? '🔴 Al aire: ' + on.join(' · ') : 'Nada al aire';
   const lt = document.querySelector<ElementoUI>('.tabs [data-tab="live"]'); if (lt) lt.classList.toggle('air', on.some(x => x !== 'Marcador' && !x.startsWith('Tanda')));
   const tt = document.querySelector<ElementoUI>('.tabs [data-tab="tanda"]'); if (tt) tt.classList.toggle('air', on.some(x => x.startsWith('Tanda')));
-  if (TT) { const p = TND_plan(TT, S.tanda, now()), P = TT!.profiles[(S.tanda && S.tanda.prof) || 'ent']; set('tanda', p.idx >= 0 ? '🔴 Al aire (' + TND_PNAME[(S.tanda && S.tanda.prof) || 'ent'] + '): ' + tdName(P.blocks[p.idx]) + (S.tanda.mode === 'auto' ? ' (automático)' : '') : `Apagada · ${TT!.blocks!.length} bloques · ${TND_fmt(TND_total(TT).total)}`); }
+  if (TT) { const p = TND_plan(TT, S, now()), P = TT!.profiles[(S.tanda && S.tanda.prof) || 'ent']; set('tanda', p.idx >= 0 ? '🔴 Al aire (' + TND_PNAME[(S.tanda && S.tanda.prof) || 'ent'] + '): ' + tdName(P.blocks[p.idx]) + (S.tanda.mode === 'auto' ? ' (automático)' : '') : `Apagada · ${TT!.blocks!.length} bloques · ${TND_fmt(TND_total(TT).total)}`); }
   set('marcador', `${t1.abbr} ${t1.score} – ${t2.score} ${t2.abbr} · ${({s:'Chico',l:'Grande'} as Record<string, string>)[S.bugSize] || 'Mediano'} ${({pill:'cápsula',angular:'angular'} as Record<string, string>)[S.bugShape] || 'clásico'}`);
   set('goles', `${(t1.goals || []).length + (t2.goals || []).length} goles registrados`);
   const pc = (a: string[] | undefined) => (a || []).filter(x => x === 'g').length; set('penales', `${pc(S.pens.t1)} – ${pc(S.pens.t2)} · ${S.pensStyle === 'bar' ? 'Barra TV' : 'Duelo central'}`);

@@ -230,3 +230,11 @@ Revisión completa: https://claude.ai/artifact/M3xC9RV7Xo4WTjBz3djxMY
 - OBS: abreviaturas de más de 5 letras se achican para que el marcador no se alargue.
 - Pruebas: `pruebas/test_catalogo.py` (29). El servidor de pruebas no entrega el catálogo (las demás pruebas parten con bibliotecas vacías).
 - Peso del panel: 135,2 KB de 137 (99 %).
+
+## Partido como contenedor (20261209-20)
+- Pre-partido = filas de partidos (`src/ui/secciones/Partidos.svelte`); cada fila contiene sus Ajustes y las secciones Equipos, Formaciones, Holograma, Textos y Colores (ya no están sueltas en la pestaña). Una fila abierta a la vez: `ui.partidoEdit` (la primera vez, la del activo; '' = todas cerradas), que también es el partido que editan esas secciones (`vistaPartido`). Crear/abrir/expandir en `src/ui/panel/partidos.ts`.
+- Barra de pestañas: ＋ Crear partido (solo en Pre-partido; partido nuevo en blanco) y un solo botón ⇕ (si algo está cerrado abre todo; si todo está abierto, cierra).
+- Por partido: `form`, `holo`, `camp` = false si no lleva formaciones, holograma o campeonato. `botonHabilitado(S, id)` oculta sus botones (Mostrar en pantalla, Teclas al aire) y la sección Campeón; apagarlo en el partido activo saca ese gráfico de pantalla.
+- Tanda: los tipos con `req` (xi → form, path → holo, champ → camp) se saltan solos si el partido activo no lo lleva (`TND_omitido`, `TND_corre`; `TND_plan(T, S, now)` ahora recibe el estado). No cuentan en el total ni en el reparto; cada bloque así dice "Habilitado / Deshabilitado en el partido".
+- Abreviaturas: hasta 12 letras; en OBS se achican desde 6 letras.
+- Pruebas: `pruebas/test_contenedores.py` (22). Peso del panel: 136,1 de 137 KB (100 %).

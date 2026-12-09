@@ -113,12 +113,16 @@ function TND_roll(b: BloqueTanda) {
 const TND_secs = (b: BloqueTanda): number => { const f = TND_def(b.type).segs; return f ? f(b) : Math.max(2, Math.round(+(b.dur as number) || 8)); };
 const TND_segDur = (b: BloqueTanda): number => TND_secs(b) * 1000;
 interface PasoTanda { idx: number; ended?: boolean; start?: number; key?: string; prog?: number; elapsed?: number; total?: number }
-/** Qué bloque corresponde en el instante now (ctl = S.tanda). */
-function TND_plan(T: Tanda | null | undefined, c: TandaAlAire | null | undefined, now: number): PasoTanda {
-  const P = T && c && T.profiles && T.profiles[c.prof || 'ent'];
+/** El partido activo no lleva lo que muestra el bloque (formación, holograma, campeonato): se salta solo. */
+const TND_omitido = (b: BloqueTanda, S: Estado | null | undefined): boolean => { const r = TND_def(b.type)?.req; return !!(r && S && S.partidos && !lleva(S, r)); };
+/** El bloque corre en el modo automático: incluido (☑) y no omitido por el partido activo. */
+const TND_corre = (b: BloqueTanda, S: Estado | null | undefined): boolean => !!b.on && !TND_omitido(b, S);
+/** Qué bloque corresponde en el instante now (S.tanda dice qué tanda y desde cuándo). */
+function TND_plan(T: Tanda | null | undefined, S: Estado | null | undefined, now: number): PasoTanda {
+  const c = S && S.tanda, P = T && c && T.profiles && T.profiles[c.prof || 'ent'];
   if (!P || !c.on || !P.blocks.length) return { idx: -1 };
   const B = P.blocks;
-  let i = B.findIndex(b => b.id === c.cur); if (i < 0) i = Math.max(0, B.findIndex(b => b.on));
+  let i = B.findIndex(b => b.id === c.cur); if (i < 0) i = Math.max(0, B.findIndex(b => TND_corre(b, S)));
   let start = c.at || now, t = now - start;
   if (c.mode !== 'auto') {
     const b = B[i];
@@ -126,12 +130,12 @@ function TND_plan(T: Tanda | null | undefined, c: TandaAlAire | null | undefined
     return { idx: i, start, key: b.id + '@' + start };
   }
   // duración total de la secuencia que arrancó en el bloque elegido
-  let total = 0; for (let k = i, first = true; k < B.length; k++) if (first || B[k].on) { total += TND_segDur(B[k]); first = false; }
+  let total = 0; for (let k = i, first = true; k < B.length; k++) if (first || TND_corre(B[k], S)) { total += TND_segDur(B[k]); first = false; }
   const t0 = t;
   for (let guard = 0; guard < 500; guard++) {
     const b = B[i], d = TND_segDur(b);
     if (t < d) return { idx: i, start, key: b.id + '@' + start, prog: t / d, elapsed: t0, total };
-    let j = i + 1; while (j < B.length && !B[j].on) j++;
+    let j = i + 1; while (j < B.length && !TND_corre(B[j], S)) j++;
     if (j >= B.length) return T.g.endOff ? { idx: -1, ended: true } : { idx: i, start, key: b.id + '@' + start, prog: 1, elapsed: total, total };
     t -= d; start += d; i = j;
   }
@@ -142,9 +146,9 @@ function TND_plan(T: Tanda | null | undefined, c: TandaAlAire | null | undefined
 const TND_fmt = (sec: number): string => { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
 const TND_parseTime = (x: unknown): number => { const v = String(x || '').trim(); const m = v.match(/^(\d+)\s*[:.]\s*(\d{1,2})$/); if (m) return +m[1] * 60 + +m[2]; const n = parseFloat(v.replace(',', '.')); return isFinite(n) ? Math.round(n) : NaN; };
 // Suma de los bloques incluidos (☑): bloques + cortina de salida por separado
-function TND_total(T: Tanda) {
+function TND_total(T: Tanda, S?: Estado | null) {
   let blocks = 0, close = 0, count = 0, n = 0;
-  (T.blocks || []).forEach(b => { if (!b.on) return; n++; if (b.type === 'close') close += TND_secs(b); else if (b.type === 'count') count += TND_secs(b); else blocks += TND_secs(b); });
+  (T.blocks || []).forEach(b => { if (!TND_corre(b, S)) return; n++; if (b.type === 'close') close += TND_secs(b); else if (b.type === 'count') count += TND_secs(b); else blocks += TND_secs(b); });
   return { blocks, close, count, total: blocks + close + count, n };
 }
 const TND_minOf = (b: BloqueTanda): number => { const n = TND_def(b.type).min || 5; return b.type === 'credits' ? Math.max(n, TND_roll(b).need) : n; };
@@ -152,10 +156,10 @@ const TND_weight = (b: BloqueTanda): number => TND_def(b.type).base.dur * (TND_d
 // Reparte "total" segundos entre los bloques incluidos (sin la cortina de salida y sin los que tienen candado 🔒).
 // Proporcional a un peso fijo por tipo (no se acumula al repetir), respeta mínimos y suma exacto.
 // Devuelve { ok, durs: {id: seg}, min, msg }
-function TND_distribute(T: Tanda, total: number): { ok: boolean; durs?: Record<string, number>; min?: number; msg?: string } {
+function TND_distribute(T: Tanda, total: number, S?: Estado | null): { ok: boolean; durs?: Record<string, number>; min?: number; msg?: string } {
   total = Math.round(+total);
   const TB = T.blocks || [];
-  const inc = TB.filter(b => b.on && b.type !== 'close' && b.type !== 'count');
+  const inc = TB.filter(b => TND_corre(b, S) && b.type !== 'close' && b.type !== 'count');
   const fixedT = (b: BloqueTanda) => b.lock || TND_VTYPES.includes(b.type);   // los videos duran lo que dura el video
   const locked = inc.filter(fixedT), free = inc.filter(b => !fixedT(b));
   const fixed = locked.reduce((a, b) => a + TND_secs(b), 0);

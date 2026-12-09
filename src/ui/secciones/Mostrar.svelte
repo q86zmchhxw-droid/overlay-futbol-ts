@@ -11,9 +11,9 @@
 </script>
 
 <div class="row">
-  {#each SIMPLES.filter(([id]) => id !== 'tPens' || !S || partidoActivo(S).pen) as [id, txt] (id)}<button {id} class={clase(id)} onclick={() => presionar(id)}>{txt}</button>{/each}
+  {#each SIMPLES.filter(([id]) => !S || botonHabilitado(S, id)) as [id, txt] (id)}<button {id} class={clase(id)} onclick={() => presionar(id)}>{txt}</button>{/each}
 </div>
-{#each POR_EQUIPO as [base, txt] (base)}
+{#each POR_EQUIPO.filter(([base]) => !S || botonHabilitado(S, base)) as [base, txt] (base)}
   <div class="row">
     {#each LADOS as n (n)}
       {@const id = base + n}

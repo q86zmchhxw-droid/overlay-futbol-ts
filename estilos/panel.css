@@ -39,7 +39,7 @@
   @media (max-width:1100px) { .layout { grid-template-columns:1fr; } .colpv { position:static; order:-1; max-height:none; align-items:stretch; } .pvbox { width:auto !important; max-width:none; } .pvbox .preview { max-width:560px; } .pvgrip { display:none; } }
   .chev { display:inline-block; width:14px; color:var(--muted); }
   .uibar { display:flex; gap:8px; justify-content:flex-end; margin:0 0 10px; }
-  .uibar button { padding:7px 12px; font-size:13px; }
+  .uibar button { padding:7px 12px; font-size:13px; } .uibar .icono { font-size:18px; padding:4px 12px; line-height:1; }
   section h2.sh { cursor:pointer; display:flex; align-items:center; gap:8px; user-select:none; }
   section h2.sh .stt { flex:0 1 auto; min-width:0; }
   section h2.sh .sum { flex:1; min-width:0; text-align:right; text-transform:none; letter-spacing:0; font-size:13px; font-weight:600; color:var(--txt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:none; }
@@ -530,16 +530,18 @@ body.locked [data-panel="pre"] section { opacity:.5; pointer-events:none; user-s
   .intruso { position:sticky; top:calc(6px + env(safe-area-inset-top)); z-index:60; margin:0 0 10px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 8px 8px 14px; border-radius:12px; background:#7a1f16; color:#fff; border:2px solid #e74c3c; box-shadow:0 8px 24px rgba(0,0,0,.4); font-size:14px; }
   .warnbox { color:#e67e22; font-weight:600; }
   /* Partidos (Pre-partido) */
-  .ptlist { display:flex; flex-direction:column; gap:10px; }
-  .ptcard { border:1px solid var(--line); border-radius:12px; padding:10px; }
-  .ptcard.activo { border-color:#2ecc71; box-shadow:0 0 0 1px #2ecc71 inset; }
-  .pthead { display:flex; align-items:center; gap:8px; margin-bottom:8px; } .pthead .ptnom { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ptsec { display:flex; flex-direction:column; gap:10px; background:none; border:0; padding:0; box-shadow:none; }
+  .ptfila { border:1px solid var(--line); border-radius:12px; background:var(--panel, transparent); }
+  .ptfila.activo { border-color:#2ecc71; box-shadow:0 0 0 1px #2ecc71 inset; }
+  .ptfila .pthead { cursor:pointer; padding:10px 12px; margin:0; font-size:15px; } .ptfila.abierta .pthead { border-bottom:1px solid var(--line); }
+  .ptbody { display:grid; gap:10px; padding:10px; } .ptbody > section { margin:0; }
+  .pthead { display:flex; align-items:center; gap:8px; } .pthead .ptnom { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ptliga, .ptlogo img { width:32px; height:32px; object-fit:contain; } .ptbadge { color:#2ecc71; font-weight:600; }
   .ptgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px 12px; }
   .ptgrid .fld { display:flex; flex-direction:column; gap:4px; font-size:12px; } .ptlogo { display:flex; gap:6px; align-items:center; } .ptlogo input { flex:1; min-width:0; }
   .ptgrid .chk { flex-direction:row; align-items:center; } .ptgrid .chk input, .ptet input[type=number] { width:auto; } .ptet input[type=number] { width:64px; }
   .ptacc { justify-content:flex-end; margin-top:6px; }
-  .ptcard.editando { outline:2px dashed #f1c40f; outline-offset:2px; } .ptbadge.ed { color:#f1c40f; } .ptdef { font-size:11px; padding:1px 6px; border-radius:6px; background:var(--line); vertical-align:middle; }
+  .ptdef { font-size:11px; padding:1px 6px; border-radius:6px; background:var(--line); vertical-align:middle; }
   #clk .desc { font-size:.45em; margin-left:.4em; color:#e67e22; }
   .srvsel { display:flex; flex-direction:column; gap:6px; padding:8px 0 10px; border-bottom:1px solid var(--line); margin-bottom:8px; }
   .srvsel .chk { display:flex; gap:6px; align-items:baseline; } .srvsel .chk input { width:auto; }
@@ -549,5 +551,6 @@ body.locked [data-panel="pre"] section { opacity:.5; pointer-events:none; user-s
   .intruso span { flex:1 1 260px; } .intruso button { min-height:44px; } .intruso .dsx { background:transparent; color:#fff; padding:0 10px; }
   :root[data-tema="dia"] .deshacer { background:#ffffff; color:#111; border:2px solid #111; } :root[data-tema="dia"] .deshacer .dsx { color:#111; border:0; }
 .bibgrupo { margin:6px 0 12px; } .bibgrupo h4 { display:flex; align-items:center; gap:6px; margin:6px 0; font-size:13px; } .bibgrupo h4 img { width:22px; height:22px; object-fit:contain; } .bibgrupo h4 small { opacity:.7; font-weight:400; }
-.bibmeta { display:flex; gap:4px; } .bibmeta .ab { width:72px; } .bibmeta select { flex:1; min-width:0; } .bibnuevo { width:100%; max-width:340px; margin-top:6px; }
+.bibmeta { display:flex; gap:4px; } .bibmeta .ab { width:104px; } .bibmeta select { flex:1; min-width:0; } .bibnuevo { width:100%; max-width:340px; margin-top:6px; }
 [data-bibdestino] { width:auto; max-width:240px; }
+.treq { display:block; font-style:normal; font-size:11px; color:#2ecc71; } .treq.no { color:#e67e22; }

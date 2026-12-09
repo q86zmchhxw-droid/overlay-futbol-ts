@@ -51,7 +51,7 @@ function tChampHide() { tChampK = ''; if (!tChampN) return; tChampN = 0; if (S &
 function tAfterEnter(e: HTMLElement, b: BloqueTanda) {
   // si el bloque ya estaba al aire ANTES de abrir esta página (OBS se recargó a mitad), el video sigue donde iba;
   // en un cambio normal parte desde el inicio (la transición de entrada no cuenta como tiempo del video)
-  const ahora = Date.now() - clockSkew, p = T && S ? TND_plan(T, S.tanda, ahora) : null;
+  const ahora = Date.now() - clockSkew, p = T && S ? TND_plan(T, S, ahora) : null;
   const yaEstaba = !!(p && p.idx >= 0 && p.start && p.start < T_CARGA - clockSkew);
   tVideos(e, yaEstaba ? Math.max(0, (ahora - p!.start!) / 1000) : 0);
   if (b.type === 'champ') tChampShow(b); else tChampHide();
@@ -74,7 +74,7 @@ function tEsperaMusica(): boolean {
 function tandaUpdate() {
   if (!S || !T) return;
   if (T._prof !== tProf()) { TND_useProf(T, tProf()); tKey = ''; tIdx = -1; tBuild(); }   // cambió el perfil al aire
-  const now = Date.now() - clockSkew, p = TND_plan(T, S!.tanda, now), want = p.idx >= 0;
+  const now = Date.now() - clockSkew, p = TND_plan(T, S!, now), want = p.idx >= 0;
   if (want && !tTarget && tEsperaMusica()) return;   // audio y video juntos: la tanda entra cuando su música ya suena
   if (want !== tTarget) {   // encender / apagar con cortina
     tTarget = want; const w = $('wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go');

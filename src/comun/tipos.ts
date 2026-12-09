@@ -75,6 +75,8 @@ interface Partido {
   def?: true;
   /** Tipo de torneo: de equipos (omisión; el torneo es su asociación) o de asociaciones (lo organiza ARFA; los equipos son asociaciones). */
   tipo?: 'asoc';
+  /** Lo que este partido no lleva (false): formaciones, holograma (camino a la final), campeonato. */
+  form?: false; holo?: false; camp?: false;
   /** Minutos por tiempo (10–45). El total es el doble. Al pasarse, el reloj se congela y corre el descuento. */
   min: number;
   /** Extra Tiempo (dos tiempos de etMin minutos) y definición a penales. */
@@ -137,7 +139,7 @@ interface LogoBib {
   id: string; n: string;
   /** Imagen; vacía = se muestran las iniciales del nombre. */
   src: Url; alias?: string[]; pre?: boolean; solo?: 'torneo';
-  /** Equipo: id de su asociación (en la biblioteca de asociaciones). Equipo y asociación: abreviatura (hasta 8). */
+  /** Equipo: id de su asociación (en la biblioteca de asociaciones). Equipo y asociación: abreviatura (hasta 12). */
   a?: string; ab?: string;
 }
 /** Logos e imágenes. Las bibliotecas de equipos (eq) y de asociaciones/torneos (tor) se guardan aparte

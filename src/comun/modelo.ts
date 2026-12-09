@@ -331,6 +331,14 @@ function abreviar(nombre: string): string {
   const i = w.map(x => x[0]).join('').slice(0, 4);   // "Tranque Vergara" → TV + E = TVE
   return i.length < 3 ? i + w[w.length - 1].slice(1, 4 - i.length) : i;
 }
+type Opcional = 'form' | 'holo' | 'camp';
+/** ¿El partido activo lleva formaciones / holograma / campeonato? */
+const lleva = (S: Estado, k: Opcional): boolean => partidoActivo(S)[k] !== false;
+/** ¿El botón de este gráfico (Mostrar en pantalla) corresponde al partido activo? Penales, formación, holograma, campeón. */
+function botonHabilitado(S: Estado, id: string): boolean {
+  const k = id === 'tPens' ? 'pen' : /^tLu/.test(id) ? 'form' : /^tHg/.test(id) ? 'holo' : /^tCh/.test(id) ? 'camp' : '';
+  return !k || (partidoActivo(S) as unknown as Record<string, unknown>)[k] !== false;
+}
 /** Elegir un equipo (o una asociación como equipo) del catálogo: pone su logo, su nombre y su abreviatura. */
 function elegirEquipo(t: EquipoConfig, x: LogoBib): void { t.logoId = x.id; t.name = x.n; t.abbr = x.ab || abreviar(x.n); }
 /** Equipos de una asociación (o los que no tienen asociación, con a = ''). */

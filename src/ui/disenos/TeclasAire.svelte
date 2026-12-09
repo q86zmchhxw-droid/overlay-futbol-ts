@@ -7,7 +7,7 @@
   import { equipo } from '../panel/util';
   let { ids = null, clase = '' }: { ids?: string[] | null; clase?: string } = $props();
   const S = $derived(estado());
-  const lista = $derived((ids ? TECLAS.filter(t => ids!.includes(t.id)) : TECLAS).filter(t => t.id !== 'tPens' || !S || partidoActivo(S).pen));
+  const lista = $derived((ids ? TECLAS.filter(t => ids!.includes(t.id)) : TECLAS).filter(t => !S || botonHabilitado(S, t.id)));
 </script>
 
 <div class="dz-teclas {clase}">

@@ -58,7 +58,7 @@ function sembrarCatalogo() {
     const limpio = (x: LogoBib): LogoBib => {
       const o: LogoBib = { id: String(x.id).slice(0, 60), n: String(x.n).slice(0, 60), src: urlSegura(x.src) };
       if (x.a) o.a = String(x.a).slice(0, 60);
-      if (x.ab) o.ab = String(x.ab).slice(0, 8);
+      if (x.ab) o.ab = String(x.ab).slice(0, 12);
       return o;
     };
     const agregar = (lib: LogoBib[], items: LogoBib[]) => {

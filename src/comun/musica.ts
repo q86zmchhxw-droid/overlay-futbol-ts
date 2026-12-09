@@ -41,12 +41,12 @@ function musPos(m: Partial<Musica>, now: number): PosMusica {
  * durante la cortina de salida; y si se apaga la tanda, baja a 0. Es una cuenta a partir de la hora: el overlay de
  * OBS y el medidor del panel bajan exactamente igual.
  */
-function musTandaLevel(m: Musica | undefined, c: TandaAlAire | undefined, T: Tanda | null | undefined, now: number): number {
-  const run = c && (c.run || c.at);   // c.run = la tanda encendida (no cambia al pasar de un bloque a otro)
+function musTandaLevel(m: Musica | undefined, S: Estado | null | undefined, T: Tanda | null | undefined, now: number): number {
+  const c = S ? S.tanda : undefined, run = c && (c.run || c.at);   // c.run = la tanda encendida (no cambia al pasar de un bloque a otro)
   if (!m || !m.on || !m.byTanda || !c || run !== m.byTanda) return m && m.byTanda && c && run !== m.byTanda ? 0 : 1;
   if (!c.on) return 0;
   const F = Math.max(1, +m.fade || 4), Tp = T && T.profiles ? T : null;
-  const p = TND_plan(Tp, c, now);
+  const p = TND_plan(Tp, S, now);
   if (p.ended || p.idx < 0) return 0;
   let left = Infinity;
   if (c.mode === 'auto' && p.total != null) left = (p.total - p.elapsed!) / 1000;

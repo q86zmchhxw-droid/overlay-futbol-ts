@@ -198,7 +198,7 @@ async def main():
         ok('Estado OBS', 'Con un clic en esa pestaña empieza a sonar y el aviso del panel desaparece', await ov3.evaluate('MUS.ctxState') == 'running' and await ov3.evaluate('MUS.playing') and 'bloqueado' not in txt2, txt2)
         await br2.close()
         # ===== Música automática con la tanda =====
-        TT_JS = '(()=>{const S=__S(), c=S.tanda; const P=TND_plan(__TT(),c,Date.now()-clockSkew); const left=(P.total-P.elapsed); c.at=c.at-(left-4000); c.run=c.at; S.music.byTanda=c.at; __commit();})()'
+        TT_JS = '(()=>{const S=__S(), c=S.tanda; const P=TND_plan(__TT(),S,Date.now()-clockSkew); const left=(P.total-P.elapsed); c.at=c.at-(left-4000); c.run=c.at; S.music.byTanda=c.at; __commit();})()'
         CL_JS = '(()=>{const S=__S(), c=S.tanda, P=__TT().profiles[c.prof]; const cl=P.blocks.find(b=>b.type==="close"); if(!cl) return "sin cortina"; c.cur=cl.id; c.at=Date.now()-clockSkew-(TND_segDur(cl)-3000); c.run=c.at; S.music.byTanda=c.at; __commit(); return TND_segDur(cl)})()'
         if (await cp.evaluate('__S().music.on')): await cp.click('#muPlay'); await W(1800)
         await cp.evaluate("(()=>{const S=__S(); S.tanda.on=false; __commit();})()"); await W(600)
@@ -224,7 +224,7 @@ async def main():
         ok('Con la tanda', 'El medidor del panel baja igual que OBS', abs(ml - lb) < 0.2, f'panel {ml:.2f}, OBS {lb:.2f}')
         await W(4500)
         mon = await cp.evaluate('__S().music.on'); pill = await OV("document.querySelector('#np').classList.contains('show')")
-        dbg = await cp.evaluate("(()=>{const S=__S(),c=S.tanda,m=S.music;const p=TND_plan(__TT(),c,Date.now()-clockSkew);return {lvl:musTandaLevel(m,c,__TT(),Date.now()-clockSkew),p,byT:m.byTanda,at:c.at,on:c.on,mode:c.mode}})()")
+        dbg = await cp.evaluate("(()=>{const S=__S(),c=S.tanda,m=S.music;const p=TND_plan(__TT(),S,Date.now()-clockSkew);return {lvl:musTandaLevel(m,S,__TT(),Date.now()-clockSkew),p,byT:m.byTanda,at:c.at,on:c.on,mode:c.mode}})()")
         ok('Con la tanda', 'Al terminar la tanda la música queda apagada y sin aviso en pantalla', not mon and not pill, f'música {mon}, aviso {pill}, {dbg}')
         await cp.evaluate("(()=>{const S=__S(); S.tanda.on=false; __commit();})()"); await W(600)
         await cp.click('[data-tdmode="manual"]'); await cp.click('#tdPw'); await ov.wait_for_function('MUS.playing', timeout=20000); await W(1000)

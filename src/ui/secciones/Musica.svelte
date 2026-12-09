@@ -20,7 +20,7 @@
     const m = musicaDe(c.S), t = c.ahora();
     if (m.on && musPos(m, t).ended) { m.on = false; c.commit(); return; }   // modo completo: terminó el tema
     // música de la tanda: el medidor del panel baja igual que OBS, y al terminar el desvanecido se apaga
-    const tl = musTandaLevel(m, c.S.tanda, c.TT, t), F = Math.max(1, +m.fade || 4);
+    const tl = musTandaLevel(m, c.S, c.TT, t), F = Math.max(1, +m.fade || 4);
     try { motorMusica().setTandaLevel(tl, tl === 0 && c.S.tanda && !c.S.tanda.on ? F : 0); } catch { /* sin audio */ }
     if (m.on && m.byTanda && tl === 0) {
       if (!offAt) offAt = Date.now() + (c.S.tanda && !c.S.tanda.on && nivelPrevio > 0.05 ? F * 1000 + 600 : 600);   // si ya venía desvanecida (fin de la tanda), se apaga enseguida

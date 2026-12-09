@@ -67,8 +67,7 @@ async def main():
         ok('Asociación como equipo: nombre, abreviatura y logo', await E("[__S().partidos[1].datos.team1.name, __S().partidos[1].datos.team1.abbr, __S().partidos[1].datos.team2.abbr]") == ['Asoc. Forestal', 'FOR', 'QUI'])
 
         # ---- editar un partido que no está activo ----
-        await cp.click('[data-pteditar="1"]'); await W(400)
-        ok('Editar: el partido 2 queda en edición y las secciones lo dicen en su título', await cp.locator('[data-partido="1"].editando').count() == 1 and '(sin activar)' in await cp.text_content('section[data-sec="equipos"] .stt') and 'Asoc. Forestal' in await cp.text_content('section[data-sec="colores"] .stt'))
+        ok('Crear partido abre su fila (y cierra la otra): sus ajustes y secciones están dentro', await cp.locator('[data-partido="1"].abierta [data-sec="equipos"]').count() == 1 and await cp.locator('[data-partido="0"] .ptbody').count() == 0)
         ok('Equipos muestra los del partido en edición', await cp.input_value('section[data-sec="equipos"] [data-f="team1.name"]') == 'Asoc. Forestal')
         await cp.fill('section[data-sec="equipos"] [data-f="team1.abbr"]', 'FORESTAL'); await W(800)
         r = await E("[__S().partidos[1].datos.team1.abbr, __S().team1.abbr]")
@@ -90,7 +89,7 @@ async def main():
         ok('La tanda toma los colores del partido activo', await E("TT.g.main.toLowerCase()") == col2['main'].lower())
         ok('OBS: abreviatura larga más chica para que quepa', 'FORESTAL' in await ov.inner_text('#bug') and await ov.evaluate("parseInt(getComputedStyle(document.querySelector('#bug .abbr')).fontSize)") < 40)
         await tab('pre'); await W(200)
-        await cp.click('[data-pteditar="0"]'); await W(300)
+        await cp.click('[data-ptabrir="0"]'); await W(300)
         ok('Volver a editar el DEFAULT (no activo): sus datos siguen ahí', await cp.input_value('section[data-sec="equipos"] [data-f="team1.name"]') == 'TRANQUE VERGARA')
         ok('El partido activo (2) no tiene botón Borrar; el DEFAULT tampoco', await cp.locator('[data-ptdel]').count() == 0)
         ok('Sin errores de JavaScript', not [e for e in ERRS if not e.startswith('DELIVER')], ERRS[:3])

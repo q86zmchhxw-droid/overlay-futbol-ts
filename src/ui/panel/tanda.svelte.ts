@@ -109,14 +109,14 @@ export function resumen(b: BloqueTanda, S: Estado | null): string {
 
 // ---- plan: qué está al aire ----
 const tdC = (S: Estado): TandaAlAire => S.tanda || (S.tanda = { on: false, mode: 'manual', cur: '', at: 0, run: 0, prof: 'ent' });
-const habilitados = () => B().map((b, i) => (b.on ? i : -1)).filter(i => i >= 0);
+const habilitados = () => { const S = panel()?.S; return B().map((b, i) => (TND_corre(b, S) ? i : -1)).filter(i => i >= 0); };
 const ahora = () => panel()!.ahora();
 /** Lo que está al aire (cualquier perfil). */
-export const planCualquiera = (Tt: Tanda | null, S: Estado | null, t: number): PasoTanda => (Tt && S ? TND_plan(Tt, S.tanda, t) : { idx: -1 } as PasoTanda);
+export const planCualquiera = (Tt: Tanda | null, S: Estado | null, t: number): PasoTanda => (Tt && S ? TND_plan(Tt, S, t) : { idx: -1 } as PasoTanda);
 /** Al aire en el perfil que estás viendo. */
-export const planAqui = (Tt: Tanda | null, S: Estado | null, t: number): PasoTanda => (Tt && S && perfilAlAire(S) === perfil() ? TND_plan(Tt, S.tanda, t) : { idx: -1 } as PasoTanda);
+export const planAqui = (Tt: Tanda | null, S: Estado | null, t: number): PasoTanda => (Tt && S && perfilAlAire(S) === perfil() ? TND_plan(Tt, S, t) : { idx: -1 } as PasoTanda);
 /** ¿Está al aire el perfil que estás viendo? */
-export function alAireAqui(S: Estado, Tt: Tanda, t: number): boolean { const c = S.tanda; return !!c && !!c.on && !TND_plan(Tt, c, t).ended && (c.prof || 'ent') === perfil(); }
+export function alAireAqui(S: Estado, Tt: Tanda, t: number): boolean { const c = S.tanda; return !!c && !!c.on && !TND_plan(Tt, S, t).ended && (c.prof || 'ent') === perfil(); }
 
 // ---- control ----
 /** Con la tanda APAGADA (o al aire otro perfil), tocar un bloque es solo para revisarlo: se ve en la Pre-visualización
@@ -172,7 +172,7 @@ export function modo(m: string): void {   // (el modo es común a los tres perfi
 export function mantenerTotal(): void {
   const Tt = panel()?.TT; if (!Tt) return;
   const P = Tt.profiles[perfil()]; if (!Tt.g.keepTotal || !P.blocksTotal) return;
-  const r = TND_distribute(Tt, P.blocksTotal);
+  const r = TND_distribute(Tt, P.blocksTotal, panel()?.S);
   if (!r.ok) { avisar('⚠ No se pudo mantener el total: ' + r.msg); return; }
   Tt.blocks!.forEach(b => { if (r.durs![b.id] != null) b.dur = r.durs![b.id]; });
 }
@@ -216,12 +216,12 @@ export function leerImagen(file: File | undefined, cb: (u: string) => void, max 
 // ---- reparto del tiempo total ----
 export const cortina = (Tt: Tanda) => Tt.blocks!.find(b => b.on && b.type === 'close');
 export function repartir(total: number, cortinaSeg: number, callado = false): boolean {
-  const Tt = T(), r = TND_distribute(Tt, total); if (!r.ok) { if (!callado) avisar('⚠ ' + r.msg); return false; }
+  const Tt = T(), r = TND_distribute(Tt, total, panel()?.S); if (!r.ok) { if (!callado) avisar('⚠ ' + r.msg); return false; }
   const antes = Tt.blocks!.map(b => [b.id, b.dur, b.secs] as const);
   Tt.blocks!.forEach(b => { if (r.durs![b.id] != null) b.dur = r.durs![b.id]; if (b.type === 'close' && b.on && cortinaSeg) b.secs = cortinaSeg; });
   Tt.profiles[perfil()].blocksTotal = total;
   publicar();
-  if (!callado) avisar(`Tiempo repartido: la tanda dura ${TND_fmt(TND_total(Tt).total)}.`, 'Deshacer', () => {
+  if (!callado) avisar(`Tiempo repartido: la tanda dura ${TND_fmt(TND_total(Tt, panel()?.S).total)}.`, 'Deshacer', () => {
     antes.forEach(([id, d, sc]) => { const b = T().blocks!.find(x => x.id === id); if (b) { b.dur = d; if (sc != null) b.secs = sc; } }); publicar(); });
   return true;
 }

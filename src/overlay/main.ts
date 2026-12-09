@@ -111,7 +111,7 @@ function musTick() {
   if (!S) return;
   const m = S!.music || {}, P = musPos(m, Date.now() - clockSkew);
   // música lanzada por la tanda: se desvanece al final de la tanda (o al apagarla)
-  const tl = musTandaLevel(m, S!.tanda, T, Date.now() - clockSkew);
+  const tl = musTandaLevel(m, S, T, Date.now() - clockSkew);
   MUS.setTandaLevel(tl, tl === 0 && S!.tanda && !S!.tanda.on ? Math.max(1, +m.fade || 4) : 0);
   const show = !!(m.on && m.np !== false && !P.ended && MUS.playing && tl > 0.02);   // se oculta al terminar el desvanecido de la tanda
   const np = $('np'); if (np.classList.contains('show') !== show) np.classList.toggle('show', show);

@@ -12,7 +12,7 @@
   const pw = $derived(!S ? '⏻ TANDA APAGADA — encender' : aqui ? `⏻ ${TND_PNAME[perfil()].toUpperCase()} AL AIRE — apagar` : enc ? `⏻ AL AIRE: ${TND_PNAME[perfilAlAire(S)].toUpperCase()} — apagar` : `⏻ TANDA APAGADA — encender ${TND_PNAME[perfil()].toUpperCase()}`);
   const tiempos = $derived.by(() => {
     if (!Tt || !S) return { a: '⏱ 0:00', b: '', w: 0 };
-    const tt = TND_total(Tt), a = S.tanda!;
+    const tt = TND_total(Tt, S), a = S.tanda!;
     if (aqui && a.mode === 'auto' && p.total) { const el = p.elapsed! / 1000, all = p.total / 1000; return { a: `▶ ${TND_fmt(el)} de ${TND_fmt(all)}`, b: `quedan ${TND_fmt(all - el)}`, w: Math.min(100, el / all * 100) }; }
     if (aqui) return { a: `✋ Al aire hace ${TND_fmt((t - (a.at || t)) / 1000)}`, b: `en automático duraría ${TND_fmt(tt.total)}`, w: 0 };
     return { a: `⏱ Duración total: ${TND_fmt(tt.total)}`, b: `${TND_PNAME[perfil()]} · ${tt.n} bloques incluidos · bloques ${TND_fmt(tt.blocks)}${tt.count ? ` + cuenta regresiva ${TND_fmt(tt.count)}` : ''}${tt.close ? ` + cortina de salida ${TND_fmt(tt.close)}` : ''}${Tt.g.keepTotal ? ' · total fijo' : ''}`, w: 0 };
@@ -76,14 +76,14 @@
     if (td.reparto) { td.reparto = false; return; }
     const c = panel(); if (!c || !c.TT) return;
     const cb = cortina(c.TT);
-    tTotal = c.TT.profiles[perfil()].blocksTotal || TND_total(c.TT).blocks; tCortina = cb ? TND_secs(cb) : 0;
+    tTotal = c.TT.profiles[perfil()].blocksTotal || TND_total(c.TT, c.S).blocks; tCortina = cb ? TND_secs(cb) : 0;
     textoTotal = TND_fmt(tTotal); textoCortina = tCortina ? String(tCortina) : ''; mantener = !!c.TT.g.keepTotal;
     td.reparto = true; errorReparto = '';
   }
   let errorReparto = $state('');
   const vista = $derived.by(() => {
     if (!Tt || !td.reparto) return { ok: false, txt: '', hayCortina: false };
-    const cb = cortina(Tt), r = TND_distribute(Tt, tTotal);
+    const cb = cortina(Tt), r = TND_distribute(Tt, tTotal, panel()?.S);
     if (errorReparto) return { ok: false, txt: errorReparto, hayCortina: !!cb };
     if (!r.ok) return { ok: false, txt: '⚠ ' + r.msg, hayCortina: !!cb };
     return { ok: true, txt: `Total de la tanda: ${TND_fmt(tTotal + (cb ? tCortina : 0))}  (bloques ${TND_fmt(tTotal)}${cb ? ` + cortina de salida ${TND_fmt(tCortina)}` : ''})`, hayCortina: !!cb };
@@ -133,7 +133,7 @@
     {#each Tt.blocks! as b, i (b.id)}
       {@const sm = resumen(b, S)}
       <div class="bl" class:cur={aqui && i === p.idx} class:dis={!b.on} class:asking={td.ask === i} class:rev={!aqui && !!rev && i === rev.i} data-i={i}>
-        <span class="grip" title="Arrastra para cambiar el orden">⠿</span><input type="checkbox" checked={b.on} title="Incluir en el modo automático"><div class="nm">{i + 1} · {nombre(b)}<small>{TND_def(b.type).name} · {TND_secs(b)} s{b.lock ? ' · fijo' : ''}</small>{#if sm}<em class="sum" title={sm}>{sm}</em>{/if}</div>
+        <span class="grip" title="Arrastra para cambiar el orden">⠿</span><input type="checkbox" checked={b.on} title="Incluir en el modo automático"><div class="nm">{i + 1} · {nombre(b)}<small>{TND_def(b.type).name} · {TND_secs(b)} s{b.lock ? ' · fijo' : ''}</small>{#if TND_def(b.type).req}<em class="treq" class:no={TND_omitido(b, S)}>{TND_omitido(b, S) ? '⛔ Deshabilitado en el partido · se salta' : '✓ Habilitado en el partido'}</em>{/if}{#if sm}<em class="sum" title={sm}>{sm}</em>{/if}</div>
         {#if td.ask === i}<span class="ask">¿Eliminar? <button class="yes">Sí</button><button class="no">No</button></span>
         {:else}<button class="lk" class:on={!!b.lock} title={b.lock ? 'Duración fija (no se reparte)' : 'Fijar duración'}>{b.lock ? '🔒' : '🔓'}</button><button class="up" title="Subir">↑</button><button class="dn" title="Bajar">↓</button><button class="ed" title="Editar">✎</button><button class="del" title="Eliminar">🗑</button>{/if}
       </div>
