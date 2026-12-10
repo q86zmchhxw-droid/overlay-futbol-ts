@@ -68,8 +68,7 @@ async def main():
         await cp.evaluate("(()=>{const L=__L(); L.tor=Array.from({length:15},(_, i)=>({id:'x'+i,n:'L'+i,src:'logos/aflp.png?'+i})); })()")
         await cp.evaluate("__commit()"); await W(500)
         ok('La galería muestra los logos de la Biblioteca', await cp.inner_text('#lgCnt') == '15 propios')
-        await cp.click('#lgGal .lg:nth-child(5) .x'); await cp.click('#lgGal .lg:nth-child(5) .x'); await W(800)
-        ok('Quitar un logo (con confirmación)', await cp.inner_text('#lgCnt') == '14 propios')
+        ok('Los logos se quitan solo en Biblioteca (sin ✕ en la galería)', await cp.locator('#lgGal .x').count() == 0)
         await cp.click('#lgGal .lg:nth-child(3)'); await W(600)
 
         # ── Colores: paletas ──

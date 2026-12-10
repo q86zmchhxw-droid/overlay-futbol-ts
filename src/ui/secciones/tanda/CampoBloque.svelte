@@ -3,6 +3,7 @@
 <script lang="ts">
   import CampoBloque from './CampoBloque.svelte';
   import ImagenTanda from './ImagenTanda.svelte';
+  import AvisoLlaves from '../../componentes/AvisoLlaves.svelte';
   let { f, v, ruta }: { f: CampoTanda; v: any; ruta: string } = $props();
   const k = $derived(f[0]), etiqueta = $derived(f[1]), tipo = $derived(f[2]), p = $derived(ruta + f[0]);
   const icono = (k: string) => `icons/${k === 'ig' ? 'instagram' : 'whatsapp'}.png`;
@@ -11,11 +12,11 @@
 {#if tipo === 'text' && (k === 'ig' || k === 'wa')}
   <div class="tdf soc"><label><img src={icono(k)} alt="">{etiqueta}</label><div class="socin"><img src={icono(k)} alt=""><input type="text" data-tdp={p} value={v ?? ''} placeholder={k === 'ig' ? '@cuenta' : '+56 9 0000 0000'}></div></div>
 {:else if tipo === 'text'}
-  <div class="tdf"><label>{etiqueta}</label><input type="text" data-tdp={p} value={v ?? ''}></div>
+  <div class="tdf"><label>{etiqueta}</label><input type="text" data-tdp={p} value={v ?? ''}><AvisoLlaves texto={v} /></div>
 {:else if tipo === 'num'}
   <div class="tdf"><label>{etiqueta}</label><input type="number" min="3" max="60" data-tdp={p} value={v ?? ''}></div>
 {:else if tipo === 'area'}
-  <div class="tdf"><label>{etiqueta}</label><textarea data-tdp={p} value={v ?? ''}></textarea></div>
+  <div class="tdf"><label>{etiqueta}</label><textarea data-tdp={p} value={v ?? ''}></textarea><AvisoLlaves texto={v} /></div>
 {:else if tipo === 'color'}
   <div class="tdf inl"><label>{etiqueta}</label><input type="color" data-tdp={p} value={v || '#ffffff'}></div>
 {:else if tipo === 'sel'}

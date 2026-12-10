@@ -86,6 +86,10 @@ async def main():
         ok('Imagen de la Biblioteca en la tanda: el bloque solo la nombra', r[:2] == ['lib:', True] and r[2] == 'tn_logo', r)
         ok('El bloque nombrado se dibuja con su imagen (panel y OBS)', 'data:image' in await E(f"TND_render(TT.blocks[{j}], __S(), __L())") and 'data:image' in await ov.evaluate(f"TND_render(T.profiles.ent.blocks[{j}], S, L)"))
         ok('La Biblioteca sabe dónde se usa la imagen', 'Tanda' in await E("BibliotecaRecursos.usosDeLogo((__L().bimg||[])[0].src, __S(), __L(), TT, 'lib:'+(__L().bimg||[])[0].id).join()"))
+        # marca de agua: también se nombra (lib:id) y OBS la resuelve
+        await cp.click('#tdk [data-tds="gen"]'); await W(200); await cp.click('#tdWm .bibpk'); await W(300); await cp.locator('.bibpick img').first.click(); await W(1500)
+        ok('Marca de agua: se nombra desde la Biblioteca y OBS la muestra', (await E("TT.g.wm")).startswith('lib:') and (await ov.evaluate("document.getElementById('twm').getAttribute('src')||''")).startswith('data:image'))
+        await cp.click('#tdk [data-tds="ctl"]'); await W(200)
         # imagen antigua (copiada dentro del bloque) → pasa a la Biblioteca al abrir el panel
         await E(f"(()=>{{TS.tandas['{p[0]}'].profiles.ent.blocks[0].logo='{PNG[:-4]}AAAA'; tdPublish(true);}})()"); await W(800)
         cp2 = await A.new_page(); cp2.on('pageerror', lambda e: ERRS.append('CP2 ' + str(e)))

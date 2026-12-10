@@ -80,6 +80,11 @@ async def main():
         inp = cp.locator('[data-bibv="whatsapp"]'); await inp.fill('+56 9 9999 0000'); await W(1500); await ov.wait_for_timeout(1200)
         ok('Biblioteca: al cambiar el valor se actualiza solo en OBS', '+56 9 9999 0000' in await ov.evaluate("document.body.innerText"))
         ok('Biblioteca: muestra dónde se usa el dato', 'Textos del partido' in await cp.inner_text('#bibDatos'))
+        # {llave} que no existe: OBS no la muestra y el editor avisa
+        await cp.evaluate("(()=>{const S=__S(); S.subtitle='ESCRÍBENOS {whatsapp}{noexiste}'; __commit();})()"); await ov.wait_for_timeout(1500)
+        ok('Dato inexistente: no se muestra en OBS', '{noexiste}' not in await ov.evaluate("document.body.innerText") and '+56 9 9999 0000' in await ov.evaluate("document.body.innerText"))
+        ok('Dato inexistente: el editor lo avisa', '{noexiste}' in await cp.evaluate("[...document.querySelectorAll('.llaveaviso')].map(e=>e.textContent).join()"))
+        await cp.evaluate("(()=>{const S=__S(); S.subtitle='ESCRÍBENOS {whatsapp}'; __commit();})()"); await W(500)
         # {llaves} en un bloque de la tanda
         await tandaFila()
         i = await cp.evaluate("__TT().blocks.findIndex(b=>b.type==='promo')")

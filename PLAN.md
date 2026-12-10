@@ -259,3 +259,8 @@ Revisión completa: https://claude.ai/artifact/M3xC9RV7Xo4WTjBz3djxMY
 - La fila Global de Tandas desaparece: Datos (`{variables}`), Imágenes y Videos pasan a Biblioteca, junto a los logos. Mismos datos, sin migración.
 - Nueva sección Biblioteca → Plantillas de tanda: ahí se ven y se quitan; la tanda solo las usa ("＋ Nuevo bloque desde plantilla") y las guarda ("💾 Guardar como plantilla").
 - Sin atajos de subida fuera de Biblioteca: se quitaron "Otro logo" (Equipos), "＋ Subir logo" (Textos) y "📁 Subir" en las imágenes de la tanda (queda 📚 para elegir de la Biblioteca).
+
+## Biblioteca, cierre (20261209-25)
+- Los logos de torneo se quitan solo en Biblioteca (la galería de Textos ya no tiene ✕).
+- La marca de agua de la tanda se nombra (`lib:id`) como los bloques; las copias antiguas pasan solas a Biblioteca → Imágenes.
+- `{llave}` que no existe en Biblioteca → Datos: ya no se muestra en OBS, y el panel avisa bajo el texto que la usa.

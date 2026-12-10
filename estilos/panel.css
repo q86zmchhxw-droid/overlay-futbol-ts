@@ -68,6 +68,7 @@
   .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
   input[type=file] { width:100%; font-size:12px; color:var(--muted); }
   .hint { font-size:12px; color:var(--muted); margin-top:8px; }
+  .llaveaviso { display:block; font-size:12px; color:var(--yel); margin-top:3px; } :root[data-tema="dia"] .llaveaviso { color:#8a5a00; }
   .grow { flex:1; }
   .st { font-size:13px; font-weight:700; padding:5px 10px; border-radius:20px; background:#5a4a12; color:#ffe58a; }
   .st.ok { background:#16502b; color:#9ff0b9; }

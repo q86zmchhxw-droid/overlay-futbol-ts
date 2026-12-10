@@ -24,7 +24,6 @@ function tBuild() {
   if (!T) { box.innerHTML = ''; tTarget = tOn = false; $('tanda').classList.add('off'); return; }
   const st = $('tanda').style, wp = $('wipe').style;
   for (const [k, v] of TND_vars(T.g)) { st.setProperty(k, v); wp.setProperty(k, v); }   // la paleta afecta a toda la tanda
-  $('twm').src = T.g.wm || ''; $('twm').style.display = T.g.wm ? '' : 'none';
   const onId = tIdx >= 0 && box.children[tIdx] ? (box.children[tIdx] as HTMLElement).dataset.id : '';
   box.innerHTML = T.blocks!.map((b, i) => `<div class="blk k-${b.type}" id="tb-${i}" data-id="${escHtml(b.id)}"></div>`).join('');
   const sv = tS(); tSigs = T.blocks!.map((b, i) => { const e = tEl(i); e!.innerHTML = TND_render(b, sv, L); TND_fit(e!); return TND_sig(b, sv, L); });
@@ -36,6 +35,8 @@ function tBuild() {
 // datos del marcador global → bloques que los muestran (resumen, cortinas, franja)
 function tandaSync() {
   if (!T || !S) return;
+  const wm = (BibliotecaRecursos.resolver(T.g.wm, L) as string) || '', im = $('twm');   // marca de agua (lib:id → la imagen de la Biblioteca)
+  if (im.getAttribute('src') !== wm) { im.src = wm; im.style.display = wm ? '' : 'none'; }
   T.blocks!.forEach((b, i) => {
     const sv = tS(), sg = TND_sig(b, sv, L); if (sg === tSigs[i]) return;
     tSigs[i] = sg; const e = tEl(i); if (!e) return;

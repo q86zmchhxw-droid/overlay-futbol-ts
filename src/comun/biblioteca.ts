@@ -14,22 +14,22 @@ class BibliotecaRecursos {
   }
   static datos(S: Partial<Estado> | null | undefined): Record<string, string> { return (S && S.bib && S.bib.datos) || {}; }
 
-  /** Reemplaza {llave} por su valor. Las llaves que no existen quedan tal cual (para que se note el error). */
+  /** Reemplaza {llave} por su valor. Las llaves que no existen no se muestran (el editor avisa: faltantes). */
   static expandir(texto: unknown, S: Partial<Estado> | null | undefined): string {
     const t = String(texto ?? ''); if (t.indexOf('{') < 0) return t;
     const d = BibliotecaRecursos.datos(S);
-    return t.replace(/\{([a-z][a-z0-9_]{0,23})\}/g, (m, k: string) => Object.prototype.hasOwnProperty.call(d, k) ? d[k] : m);
+    return t.replace(/\{([a-z][a-z0-9_]{0,23})\}/g, (m, k: string) => Object.prototype.hasOwnProperty.call(d, k) ? d[k] : '');
   }
   /** Copia del estado con las {llaves} de los textos del partido reemplazadas (solo para mostrar). */
   static expandirEstado(S: Estado): Estado {
-    const d = BibliotecaRecursos.datos(S); if (!Object.keys(d).length) return S;
+    const ks = (['subtitle', 'introTitle', 'introSub', 'resultTitle', 'halfTitle', 'stadium', 'champTitle', 'champSub'] as const).filter(k => String(S[k] ?? '').indexOf('{') >= 0);
+    if (!ks.length) return S;
     const o = Object.assign({}, S) as Estado;
-    for (const k of ['subtitle', 'introTitle', 'introSub', 'resultTitle', 'halfTitle', 'stadium', 'champTitle', 'champSub'] as const) o[k] = BibliotecaRecursos.expandir(S[k], S);
+    for (const k of ks) o[k] = BibliotecaRecursos.expandir(S[k], S);
     return o;
   }
   /** Copia de un bloque de la tanda con las {llaves} reemplazadas en todos sus textos (incluidas las listas). */
   static expandirBloque<B extends BloqueTanda>(b: B, S: Partial<Estado> | null | undefined): B {
-    const d = BibliotecaRecursos.datos(S); if (!Object.keys(d).length) return b;
     const ex = (v: unknown): unknown => typeof v === 'string' ? BibliotecaRecursos.expandir(v, S)
       : Array.isArray(v) ? v.map(x => x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, ex(y)])) : ex(x)) : v;
     const o = {} as Record<string, unknown>;
@@ -51,8 +51,11 @@ class BibliotecaRecursos {
     return true;
   }
   private static firmaVideos = '';
-  /** Llaves usadas en un texto. */
-  static llavesEn(texto: unknown): string[] { return [...String(texto ?? '').matchAll(/\{([a-z][a-z0-9_]{0,23})\}/g)].map(m => m[1]); }
+  /** Llaves de un texto que no existen en Biblioteca → Datos (no se muestran: el editor avisa). */
+  static faltantes(texto: unknown, S: Partial<Estado> | null | undefined): string[] {
+    const d = BibliotecaRecursos.datos(S);
+    return [...new Set([...String(texto ?? '').matchAll(/\{([a-z][a-z0-9_]{0,23})\}/g)].map(m => m[1]).filter(k => !Object.prototype.hasOwnProperty.call(d, k)))];
+  }
 
   static ponerDato(S: Estado, clave: string, valor: string): { ok: boolean; msg?: string; clave?: string } {
     const k = BibliotecaRecursos.normalizarClave(clave);

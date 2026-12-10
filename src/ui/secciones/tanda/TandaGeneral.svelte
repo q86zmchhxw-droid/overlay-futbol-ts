@@ -15,7 +15,7 @@
   function clic(ev: MouseEvent): void {
     const t = ev.target as HTMLElement, c = panel(); if (!c || !c.TT) return;
     if (t.matches('.rm')) { c.TT.g.wm = ''; publicar(); }
-    if (t.matches('.bibpk')) c.elegirDeBiblioteca(t, u => { const k = panel(); if (k && k.TT) { k.TT.g.wm = u; publicar(); } });
+    if (t.matches('.bibpk')) c.elegirDeBiblioteca(t, (_u, ref) => { const k = panel(); if (k && k.TT) { k.TT.g.wm = ref; publicar(); } });   // (la nombra: lib:id)
   }
   function alternar(k: 'strip' | 'endOff'): void { const c = panel(); if (c && c.TT) { c.TT.g[k] = !c.TT.g[k]; publicar(); } }
   function restablecer(): void {

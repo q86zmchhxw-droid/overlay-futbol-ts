@@ -60,7 +60,7 @@ function tdImagenesALib(): boolean {
       else if (Array.isArray(v)) v.forEach(x => { if (x && typeof x === 'object') pasar(x); });
     }
   };
-  for (const T of Object.values(TS.tandas)) for (const [p] of TND_PROFS) T.profiles[p].blocks.forEach(b => pasar(b as unknown as Record<string, unknown>));
+  for (const T of Object.values(TS.tandas)) { pasar(T.g as unknown as Record<string, unknown>); for (const [p] of TND_PROFS) T.profiles[p].blocks.forEach(b => pasar(b as unknown as Record<string, unknown>)); }   // (marca de agua y bloques)
   TS.tpl.forEach(b => pasar(b as unknown as Record<string, unknown>));
   return n > 0;
 }
